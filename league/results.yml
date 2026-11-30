@@ -1,0 +1,24 @@
+# =============================================================================
+# THE ROLL CALL — each party's nominee
+# -----------------------------------------------------------------------------
+# docs/design.md section 7. The Chair records a party's nominee here when the
+# nominee is formally nominated at the convention and accepts, citing a source.
+# The nominee's stakes pay lot_contracts x settlement_payout; every other
+# candidate in that party pays 0. scripts/31_roll_call.mjs reads this file and
+# writes league/ledger/roll-call.yml.
+#
+# One record per party. A party with no record is unresolved (its stakes stay
+# awaiting_result), never a loss for everyone.
+#
+# Shape is enforced by config/schema/results.schema.js. Example (fictional):
+#
+#   - party: D
+#     winner: D-ZZALPHA
+#     source: "Convention roll call and acceptance speech, party release 2028-08-09"
+#     recorded_by: the-chair
+#     recorded_at: 2028-08-10T09:00
+#     nominated_on: 2028-08-09
+# =============================================================================
+meta:
+  version: 1.0.0
+nominees: []

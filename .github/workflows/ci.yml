@@ -1,0 +1,41 @@
+name: check
+
+# Config validation, the full test suite, and generated-artefact freshness.
+# Runs entirely on fixtures: CI never makes a live request, which is why
+# SKIP_LIVE_DATA is pinned true here rather than left to the default.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      SKIP_LIVE_DATA: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - name: Validate configs and league records
+        run: npm run validate
+      - name: Test
+        run: npm test
+      - name: Generated artefacts are current
+        # Belt and braces: the suite already fails on a stale bundle or rulebook,
+        # but regenerating here makes the diff visible in the log when it does.
+        run: |
+          npm run bundle
+          npm run rulebook
+          npm run firebase-rules
+          git diff --exit-code -- generated/config.js docs/rulebook.md firebase/database.rules.json
+      - name: Rehearse a season end to end (temp dir, fictional data)
+        run: npm run rehearse
+      - name: Single-file bundles build without external requests
+        run: |
+          node scripts/21_build_site.mjs --out="$RUNNER_TEMP/site"
+          node scripts/24_bundle_site.mjs "$RUNNER_TEMP/superdelegates-site.html" --from="$RUNNER_TEMP/site"
+          npm run bundle:pledge

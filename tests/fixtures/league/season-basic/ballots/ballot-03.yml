@@ -1,0 +1,73 @@
+# FIXTURE — fictional candidates only (reserved ZZ prefix). Not a measurement.
+meta:
+  ballot: 3
+  price_lock_sha256: fixture
+  seed: fixture-seed-3
+  commit_hashes: []
+  resolved_at: 2027-04-26T21:05
+managers:
+  - { id: m1, wealth_in: 140.5, spent: 105.0, cash_left: 35.5, card_status: revealed }
+  - { id: m2, wealth_in: 70.0, spent: 64.0, cash_left: 6.0, card_status: revealed }
+  - { id: m3, wealth_in: 54.0, spent: 6.0, cash_left: 48.0, card_status: revealed }
+lots:
+  - lot_id: b03-D-ZZALPHA-1
+    candidate: D-ZZALPHA
+    party: D
+    reserve: 93.0
+    p_lock: 0.93
+    winner: m1
+    price: 95.0
+    second_bid: 95.0
+    pass: 1
+  - lot_id: b03-R-ZZBRAVO-1
+    candidate: R-ZZBRAVO
+    party: R
+    reserve: 10.0
+    p_lock: 0.10
+    winner: m1
+    price: 10.0
+    second_bid: null
+    pass: 2
+  - lot_id: b03-D-ZZCHARLIE-1
+    candidate: D-ZZCHARLIE
+    party: D
+    reserve: 4.0
+    p_lock: 0.04
+    winner: m2
+    price: 4.0
+    second_bid: null
+    pass: 2
+  - lot_id: b03-R-ZZDELTA-1
+    candidate: R-ZZDELTA
+    party: R
+    reserve: 60.0
+    p_lock: 0.60
+    winner: m2
+    price: 60.0
+    second_bid: null
+    pass: 1
+  - lot_id: b03-D-ZZECHO-1
+    candidate: D-ZZECHO
+    party: D
+    reserve: 1.0
+    p_lock: 0.01
+    winner: m3
+    price: 1.0
+    second_bid: null
+    pass: 2
+  - lot_id: b03-R-ZZGOLF-1
+    candidate: R-ZZGOLF
+    party: R
+    reserve: 5.0
+    p_lock: 0.05
+    winner: m3
+    price: 5.0
+    second_bid: null
+    pass: 1
+audit:
+  - "m1 won D-ZZALPHA at 95.0 (pass 1)"
+  - "m1 won R-ZZBRAVO at 10.0 (pass 2)"
+  - "m2 won D-ZZCHARLIE at 4.0 (pass 2)"
+  - "m2 won R-ZZDELTA at 60.0 (pass 1)"
+  - "m3 won D-ZZECHO at 1.0 (pass 2)"
+  - "m3 won R-ZZGOLF at 5.0 (pass 1)"

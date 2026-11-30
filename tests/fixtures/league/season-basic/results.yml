@@ -1,0 +1,14 @@
+# FIXTURE — fictional candidates only (reserved ZZ prefix). Not a measurement.
+meta:
+  version: 1.0.0
+nominees:
+  - party: D
+    winner: D-ZZALPHA
+    source: "fixture: convention roll call"
+    recorded_by: the-chair
+    recorded_at: 2028-08-10T09:00
+  - party: R
+    winner: R-ZZDELTA
+    source: "fixture: convention roll call"
+    recorded_by: the-chair
+    recorded_at: 2028-08-20T09:00

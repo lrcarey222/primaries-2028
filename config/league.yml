@@ -1,0 +1,248 @@
+# =============================================================================
+# SUPERDELEGATES — league constitution
+# -----------------------------------------------------------------------------
+# A private fantasy league for the 2028 US presidential nominations, both parties.
+# Delegates (managers) buy stakes in candidates through sealed-bid auctions held
+# once per ballot, priced off live prediction-market odds. Virtual currency only.
+#
+# Everything structural lives here: the season lifecycle, the seat range, the
+# holding rules and the calendar. Every number the scorer needs lives in
+# config/scoring.yml. docs/design.md is the specification this file implements.
+#
+# GUARDRAIL 1: this file names no candidate and asserts nothing about one.
+# Contest dates under calendar.events are calendar facts, not candidate facts.
+# =============================================================================
+
+league:
+  name: Superdelegates
+  season: 2028
+
+  # Season lifecycle. A SEASON-level state, changed by hand by the Chair:
+  #
+  #   setup     before the First Ballot's price lock. Configs may still change.
+  #   active    from the First Ballot's lock until both parties have closed
+  #             (docs/design.md section 7). Ballots run on the calendar below.
+  #   settling  both parties closed; waiting for the Roll Call (each nominee
+  #             recorded in league/results.yml).
+  #   settled   both nominees recorded and final scores written. Nothing changes.
+  #
+  # Where a ballot stands (pledging, revealing, holding) is NOT stored here. It
+  # is derived from the calendar by lib/calendar.js currentBallot(), so nobody has
+  # to remember to flip a flag twice a month.
+  status: setup
+
+  commissioner_title: the Chair
+  # Optional display label for whoever is Chair. Not an account of any kind.
+  commissioner: null
+
+# -----------------------------------------------------------------------------
+# Delegates (managers)
+# -----------------------------------------------------------------------------
+# Only the SHAPE of the league is configured. Delegates are not named here.
+#
+# max 9 is checked at every price lock against the pool: managers x holdings.min
+# lots must be on offer overall, and managers x holdings.party_min per open party
+# (docs/design.md section 4). That is a RUNTIME check in scripts/10_price_lock.mjs,
+# because pool supply depends on live prices; config/schema/league.schema.js
+# exports requiredLots() for it.
+# -----------------------------------------------------------------------------
+managers:
+  min: 6
+  max: 9
+  expected: 8
+
+# The two nominations. A party is "open" until it closes (design section 7).
+parties: [D, R]
+
+# -----------------------------------------------------------------------------
+# Holdings per delegate per ballot
+# -----------------------------------------------------------------------------
+# At least `min` and at most `max` stakes, with at least `party_min` from each
+# OPEN party. After a party closes, party_min applies only to the open one.
+# -----------------------------------------------------------------------------
+holdings:
+  min: 2
+  max: 3
+  party_min: 1
+
+# Pledge Cards: the sealed bid sheet each delegate submits per ballot.
+cards:
+  # Bids per card, ordered by preference.
+  max_bids: 8
+
+# -----------------------------------------------------------------------------
+# Calendar
+# -----------------------------------------------------------------------------
+# An explicit list of ballots. A rogue New Hampshire or Iowa date is a config
+# edit here, never a code change. lib/calendar.js buildBallots() reads this and
+# derives every window; nothing else computes a date.
+#
+# price_lock is a civil DATE in America/New_York. The lock is the END of that
+# day (23:59:59 ET): a price dated that day counts, the next day's does not.
+# A datetime (YYYY-MM-DDTHH:MM) may be given instead to lock at a specific time.
+#
+# commit_deadline / reveal_deadline may be omitted for a ballot, in which case
+# they are derived from `defaults`: commit = lock day + 2 days at 21:00, reveal =
+# commit + 1 day at 21:00. They are written out below so the Chair can read the
+# whole season in one place.
+#
+# `parties` on a ballot marks it as that party's LAST scheduled ballot (a party
+# may close earlier on the presumptive threshold, design section 7). A party not
+# marked anywhere closes at the final ballot in the list.
+#
+# Every ballot is `proposed` until the Chair confirms it.
+# -----------------------------------------------------------------------------
+calendar:
+  timezone: America/New_York
+  # Locks are expected on this weekday. A lock on any other day is a warning,
+  # not an error, because a holiday move is legitimate.
+  lock_weekday: friday
+
+  defaults:
+    commit_after_lock_days: 2
+    commit_time: "21:00"
+    reveal_after_commit_days: 1
+    reveal_time: "21:00"
+
+  ballots:
+    # Season opener, before an early-January announcement window.
+    - label: First Ballot
+      price_lock: 2026-12-11
+      commit_deadline: 2026-12-13T21:00
+      reveal_deadline: 2026-12-14T21:00
+      status: proposed
+    # After the year-end FEC reports (due Jan 31).
+    - label: Second Ballot
+      price_lock: 2027-02-12
+      commit_deadline: 2027-02-14T21:00
+      reveal_deadline: 2027-02-15T21:00
+      status: proposed
+    # After the Q1 FEC reports (Apr 15).
+    - label: Third Ballot
+      price_lock: 2027-04-23
+      commit_deadline: 2027-04-25T21:00
+      reveal_deadline: 2027-04-26T21:00
+      status: proposed
+    # After the Q2 FEC reports (Jul 15); around the likely first debates.
+    - label: Fourth Ballot
+      price_lock: 2027-07-23
+      commit_deadline: 2027-07-25T21:00
+      reveal_deadline: 2027-07-26T21:00
+      status: proposed
+    # After the Q3 FEC reports (Oct 15); the first dropouts.
+    - label: Fifth Ballot
+      price_lock: 2027-10-22
+      commit_deadline: 2027-10-24T21:00
+      reveal_deadline: 2027-10-25T21:00
+      status: proposed
+    # Before the Republican Iowa caucuses and the Democratic South Carolina primary.
+    - label: Sixth Ballot
+      price_lock: 2028-01-07
+      commit_deadline: 2028-01-09T21:00
+      reveal_deadline: 2028-01-10T21:00
+      status: proposed
+    # After Iowa (R), South Carolina (D) and Nevada (D).
+    - label: Seventh Ballot
+      price_lock: 2028-02-04
+      commit_deadline: 2028-02-06T21:00
+      reveal_deadline: 2028-02-07T21:00
+      status: proposed
+    # Super Tuesday eve.
+    - label: Eighth Ballot
+      price_lock: 2028-03-03
+      commit_deadline: 2028-03-05T21:00
+      reveal_deadline: 2028-03-06T21:00
+      status: proposed
+    # After the March contests.
+    - label: Ninth Ballot
+      price_lock: 2028-03-24
+      commit_deadline: 2028-03-26T21:00
+      reveal_deadline: 2028-03-27T21:00
+      status: proposed
+    # Last scheduled ballot for both parties. Stakes bought here are held to the
+    # Roll Call rather than cashed out.
+    - label: Tenth Ballot
+      price_lock: 2028-05-19
+      commit_deadline: 2028-05-21T21:00
+      reveal_deadline: 2028-05-22T21:00
+      status: proposed
+      parties: [D, R]
+
+  # ---------------------------------------------------------------------------
+  # Contest calendar — context for the site and the Floor Report, never scored.
+  # `status` describes the DATE: confirmed, proposed, or tbd (date not yet set,
+  # in which case `date` is null). `date_end` marks a multi-day event.
+  # The Roll Call follows each party's convention (design section 7).
+  # ---------------------------------------------------------------------------
+  events:
+    - id: dem_south_carolina
+      label: Democratic primary, South Carolina
+      kind: contest
+      party: D
+      date: 2028-01-22
+      status: confirmed
+      note: Early-state order confirmed by DNC vote, 2026-08-15.
+    - id: dem_nevada
+      label: Democratic caucuses, Nevada
+      kind: contest
+      party: D
+      date: 2028-02-01
+      status: confirmed
+      note: Early-state order confirmed by DNC vote, 2026-08-15.
+    - id: dem_new_hampshire
+      label: Democratic primary, New Hampshire
+      kind: contest
+      party: D
+      date: 2028-02-08
+      status: confirmed
+      note: Early-state order confirmed by DNC vote, 2026-08-15.
+    - id: dem_new_mexico
+      label: Democratic primary, New Mexico
+      kind: contest
+      party: D
+      date: 2028-02-15
+      status: confirmed
+      note: Early-state order confirmed by DNC vote, 2026-08-15.
+    - id: dem_michigan
+      label: Democratic primary, Michigan
+      kind: contest
+      party: D
+      date: 2028-02-22
+      status: confirmed
+      note: Early-state order confirmed by DNC vote, 2026-08-15.
+    - id: dem_virginia
+      label: Democratic primary, Virginia
+      kind: contest
+      party: D
+      date: 2028-02-29
+      status: confirmed
+      note: Early-state order confirmed by DNC vote, 2026-08-15.
+    - id: gop_iowa
+      label: Republican caucuses, Iowa
+      kind: contest
+      party: R
+      date: null
+      status: tbd
+      note: First in the Republican order (order confirmed); date not yet set, expected January 2028.
+    - id: super_tuesday
+      label: Super Tuesday
+      kind: contest
+      party: null
+      date: 2028-03-07
+      status: confirmed
+      note: Date confirmed; the participating states are still proposed.
+    - id: dnc_convention
+      label: Democratic National Convention
+      kind: convention
+      party: D
+      date: 2028-08-07
+      date_end: 2028-08-10
+      status: confirmed
+      note: Dates confirmed; host city to be announced.
+    - id: rnc_convention
+      label: Republican National Convention
+      kind: convention
+      party: R
+      date: null
+      status: tbd
+      note: Host city confirmed as Houston; dates to be announced.

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: The rulebook
+    url: https://github.com/lrcarey222/primaries-2028/blob/main/docs/rulebook.md
+    about: Generated from the configs, so it cannot drift from the scorer.
+  - name: The design spec
+    url: https://github.com/lrcarey222/primaries-2028/blob/main/docs/design.md
+    about: How the league works, and why.

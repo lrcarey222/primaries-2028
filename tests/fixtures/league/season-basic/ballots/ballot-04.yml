@@ -1,0 +1,43 @@
+# FIXTURE — fictional candidates only (reserved ZZ prefix). Not a measurement.
+meta:
+  ballot: 4
+  price_lock_sha256: fixture
+  seed: fixture-seed-4
+  commit_hashes: []
+  resolved_at: 2027-07-26T21:05
+managers:
+  - { id: m1, wealth_in: 60.5, spent: 21.0, cash_left: 39.5, card_status: revealed }
+  - { id: m2, wealth_in: 81.0, spent: 70.0, cash_left: 11.0, card_status: revealed }
+  - { id: m3, wealth_in: 55.0, spent: 2.0, cash_left: 53.0, card_status: revealed }
+lots:
+  - lot_id: b04-R-ZZBRAVO-1
+    candidate: R-ZZBRAVO
+    party: R
+    reserve: 20.0
+    p_lock: 0.20
+    winner: m1
+    price: 21.0
+    second_bid: 21.0
+    pass: 1
+  - lot_id: b04-R-ZZDELTA-1
+    candidate: R-ZZDELTA
+    party: R
+    reserve: 70.0
+    p_lock: 0.70
+    winner: m2
+    price: 70.0
+    second_bid: null
+    pass: 1
+  - lot_id: b04-R-ZZGOLF-1
+    candidate: R-ZZGOLF
+    party: R
+    reserve: 2.0
+    p_lock: 0.02
+    winner: m3
+    price: 2.0
+    second_bid: null
+    pass: 2
+audit:
+  - "m1 won R-ZZBRAVO at 21.0 (pass 1)"
+  - "m2 won R-ZZDELTA at 70.0 (pass 1)"
+  - "m3 won R-ZZGOLF at 2.0 (pass 2)"

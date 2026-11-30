@@ -1,0 +1,115 @@
+name: Price lock and score
+
+# A ballot's price lock (docs/design.md section 2, steps 1-2):
+#   10_price_lock   -> league/prices/ballot-NN.yml, sealed write-once
+#   11_score_ballot -> league/ledger/ballot-NN.yml and generated/state.js
+#   03_export_pool  -> generated/pool.js (the Pledge Card's pool)
+#   21_build_site
+#
+# The lock time is computed from civil Eastern Time by the scripts, not from
+# this cron: 10_price_lock refuses to run before the ballot's locks_at and
+# refuses again once the lock is sealed, so the schedule only has to be "soon
+# after". The Saturday run works out which ballot is due by itself; a manual run
+# names the ballot.
+on:
+  workflow_dispatch:
+    inputs:
+      ballot:
+        description: "Ballot number (1-based)"
+        required: true
+        type: number
+      managers:
+        description: "Delegate count for lot rationing (blank: the script's default)"
+        required: false
+        type: string
+  schedule:
+    - cron: "15 6 * * 6" # Saturday 01:15 / 02:15 ET, just after a Friday lock
+
+permissions:
+  contents: write
+
+concurrency:
+  group: price-lock
+  cancel-in-progress: false
+
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    env:
+      SKIP_LIVE_DATA: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - name: Which ballot?
+        id: which
+        env:
+          INPUT_BALLOT: ${{ inputs.ballot }}
+        run: |
+          n="$INPUT_BALLOT"
+          if [ -z "$n" ]; then
+            n=$(node scripts/22_current_ballot.mjs | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const j=JSON.parse(s);console.log(j.phase==='pledging'?j.ballot:'')})")
+          fi
+          lock=true
+          if [ -n "$n" ]; then
+            tag=$(printf '%02d' "$n")
+            if [ -f "league/prices/ballot-$tag.yml" ]; then
+              lock=false
+              # Sealed already. A manual run (or a scheduled run that finds no
+              # ledger yet, because scoring failed last time) still re-runs the
+              # derived steps; a scheduled run with a ledger has nothing to do.
+              if [ -z "$INPUT_BALLOT" ] && [ -f "league/ledger/ballot-$tag.yml" ]; then
+                echo "ballot $n is sealed and scored"; n=""
+              else
+                echo "ballot $n is already sealed: re-running the scoring and site steps only"
+              fi
+            fi
+          else
+            echo "no ballot is due"
+          fi
+          echo "ballot=$n" >> "$GITHUB_OUTPUT"
+          echo "lock=$lock" >> "$GITHUB_OUTPUT"
+      - name: Git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Price lock (sealed)
+        if: steps.which.outputs.ballot != '' && steps.which.outputs.lock == 'true'
+        env:
+          BALLOT: ${{ steps.which.outputs.ballot }}
+          MANAGERS: ${{ inputs.managers }}
+        run: node scripts/10_price_lock.mjs --ballot="$BALLOT" ${MANAGERS:+--managers="$MANAGERS"}
+      # The seal is pushed ON ITS OWN, before anything that may fail: a lock
+      # thrown away with the runner could only be retaken later against
+      # different live quotes (the /book and /midpoint spread test is not
+      # historical), which would quietly break write-once (GUARDRAIL 5).
+      - name: Push the sealed price lock
+        if: steps.which.outputs.ballot != '' && steps.which.outputs.lock == 'true'
+        env:
+          BALLOT: ${{ steps.which.outputs.ballot }}
+        run: |
+          bash .github/scripts/push-with-retry.sh "Ballot ${BALLOT}: sealed price lock" "" league/prices league/aliases.yml
+      # 11 fails while ballot N-1 has no resolved record (the Chair has not run
+      # resolve yet). The lock is already pushed; re-run this workflow by hand
+      # for the same ballot once it is resolved, and only these steps run.
+      - name: Score the closing window
+        if: steps.which.outputs.ballot != ''
+        env:
+          BALLOT: ${{ steps.which.outputs.ballot }}
+        run: node scripts/11_score_ballot.mjs "$BALLOT"
+      - name: Export the pool for the Pledge Card
+        if: steps.which.outputs.ballot != ''
+        run: node scripts/03_export_pool.mjs
+      - name: Build the site
+        if: steps.which.outputs.ballot != ''
+        run: node scripts/21_build_site.mjs
+      - name: Commit the derived files
+        if: steps.which.outputs.ballot != ''
+        env:
+          BALLOT: ${{ steps.which.outputs.ballot }}
+        run: >-
+          bash .github/scripts/push-with-retry.sh "Ballot ${BALLOT}: score, pool and site"
+          "node scripts/11_score_ballot.mjs $BALLOT && node scripts/03_export_pool.mjs && node scripts/21_build_site.mjs"
+          league/ledger generated/state.js generated/pool.js site

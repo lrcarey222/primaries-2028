@@ -1,0 +1,135 @@
+# SYNTHETIC. See tests/fixtures/README.md. Every name, id and number here is made up.
+# SHAPE: PredictIt's documented /api/marketdata/all/ response. NOT checked against a
+# live response: the source is needs_verification, so no live request was made.
+# bestBuyYesCost is the ask (cost to buy YES), bestSellYesCost the bid. Zeb Zzecho
+# has no bid, so its mid is NA. Z. Zzcharlie only matches by surname. The party
+# election market must be ignored by the nomination filter.
+markets:
+  - id: 79001
+    name: Who will win the 2028 Democratic presidential nomination?
+    shortName: 2028 Democratic nominee?
+    image: https://example.invalid/zz.png
+    url: https://example.invalid/markets/79001
+    status: Open
+    timeStamp: '2026-12-11T19:00:00.000'
+    contracts:
+      - id: 70101
+        dateEnd: N/A
+        image: https://example.invalid/zz.png
+        name: Zara Zzalpha
+        shortName: Zara Zzalpha
+        status: Open
+        lastTradePrice: 0.24
+        bestBuyYesCost: 0.24
+        bestBuyNoCost: 0.79
+        bestSellYesCost: 0.22
+        bestSellNoCost: 0.76
+        lastClosePrice: 0.24
+        displayOrder: 1
+      - id: 70102
+        dateEnd: N/A
+        image: https://example.invalid/zz.png
+        name: Zoe Zzdelta
+        shortName: Zoe Zzdelta
+        status: Open
+        lastTradePrice: 0.13
+        bestBuyYesCost: 0.13
+        bestBuyNoCost: 0.9
+        bestSellYesCost: 0.11
+        bestSellNoCost: 0.87
+        lastClosePrice: 0.13
+        displayOrder: 2
+      - id: 70103
+        dateEnd: N/A
+        image: https://example.invalid/zz.png
+        name: Zeb Zzecho
+        shortName: Zeb Zzecho
+        status: Open
+        lastTradePrice: 0.02
+        bestBuyYesCost: 0.02
+        bestBuyNoCost: 0.99
+        bestSellYesCost: null
+        bestSellNoCost: null
+        lastClosePrice: 0.02
+        displayOrder: 3
+      - id: 70104
+        dateEnd: N/A
+        image: https://example.invalid/zz.png
+        name: Zack Zzgolf
+        shortName: Zack Zzgolf
+        status: Open
+        lastTradePrice: 0.04
+        bestBuyYesCost: 0.04
+        bestBuyNoCost: 0.98
+        bestSellYesCost: 0.03
+        bestSellNoCost: 0.96
+        lastClosePrice: 0.04
+        displayOrder: 4
+  - id: 79002
+    name: Who will win the 2028 Republican presidential nomination?
+    shortName: 2028 Republican nominee?
+    image: https://example.invalid/zz.png
+    url: https://example.invalid/markets/79002
+    status: Open
+    timeStamp: '2026-12-11T19:00:00.000'
+    contracts:
+      - id: 70201
+        dateEnd: N/A
+        image: https://example.invalid/zz.png
+        name: Zane Zzbravo
+        shortName: Zane Zzbravo
+        status: Open
+        lastTradePrice: 0.36
+        bestBuyYesCost: 0.36
+        bestBuyNoCost: 0.67
+        bestSellYesCost: 0.34
+        bestSellNoCost: 0.64
+        lastClosePrice: 0.36
+        displayOrder: 1
+      - id: 70202
+        dateEnd: N/A
+        image: https://example.invalid/zz.png
+        name: Z. Zzcharlie
+        shortName: Z. Zzcharlie
+        status: Open
+        lastTradePrice: 0.13
+        bestBuyYesCost: 0.13
+        bestBuyNoCost: 0.89
+        bestSellYesCost: 0.12
+        bestSellNoCost: 0.87
+        lastClosePrice: 0.13
+        displayOrder: 2
+  - id: 79003
+    name: Which party will win the 2028 presidential election?
+    shortName: Party 2028?
+    image: https://example.invalid/zz.png
+    url: https://example.invalid/markets/79003
+    status: Open
+    timeStamp: '2026-12-11T19:00:00.000'
+    contracts:
+      - id: 70301
+        dateEnd: N/A
+        image: https://example.invalid/zz.png
+        name: Democratic
+        shortName: Democratic
+        status: Open
+        lastTradePrice: 0.5
+        bestBuyYesCost: 0.5
+        bestBuyNoCost: 0.52
+        bestSellYesCost: 0.49
+        bestSellNoCost: 0.5
+        lastClosePrice: 0.5
+        displayOrder: 1
+      - id: 70302
+        dateEnd: N/A
+        image: https://example.invalid/zz.png
+        name: Republican
+        shortName: Republican
+        status: Open
+        lastTradePrice: 0.51
+        bestBuyYesCost: 0.51
+        bestBuyNoCost: 0.51
+        bestSellYesCost: 0.5
+        bestSellNoCost: 0.49
+        lastClosePrice: 0.51
+        displayOrder: 2

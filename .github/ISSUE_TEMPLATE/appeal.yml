@@ -1,0 +1,55 @@
+name: Open an appeal
+description: Ask the Chair to rule on a ledger row or a lock price.
+title: "[Appeal] Ballot NN — <row id>"
+labels: ["appeal"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The Chair rules. A ruling becomes a record in `league/overrides.yml`
+        that the scorer **replays on every future run** — so an upheld appeal
+        survives a re-score rather than being quietly undone the next time the
+        ballot is recomputed. Sealed price locks and ballot results are never
+        edited; a correction is always a ruling applied on top.
+
+  - type: input
+    id: manager
+    attributes:
+      label: Your delegate id
+    validations:
+      required: true
+
+  - type: input
+    id: row
+    attributes:
+      label: Ledger row id, or ballot and candidate for a lock price
+      description: >-
+        Format `bNN:<delegate>:<candidate or _>:<kind>`, where kind is mark,
+        premium, cash_carry, stipend or settlement, e.g. `b03:m4:D-ZZALPHA:mark`
+        or `b03:m4:_:stipend`. Copy it from The Record; every figure in the Floor
+        Report cites one. For a lock price, use `bNN:price:<candidate>`.
+      placeholder: "b03:m4:D-ZZALPHA:mark"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What are you asking for
+      options:
+        - The value is wrong and should be replaced (cite a source below)
+        - The value is wrong and should be adjusted
+        - This row should not count at all
+        - Something happened that the pipeline could not record
+    validations:
+      required: true
+
+  - type: textarea
+    id: grounds
+    attributes:
+      label: Grounds and source
+      description: >-
+        What the pipeline recorded, what you say actually happened, and where the
+        right number comes from. A replacement value needs a cited source.
+    validations:
+      required: true

@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Pledge Card · Superdelegates</title>
+<meta name="description" content="Build and seal your Pledge Card for this ballot's sealed-bid auction.">
+<link rel="stylesheet" href="../site/theme.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="masthead">
+  <p class="kicker">Superdelegates</p>
+  <h1>Pledge Card</h1>
+  <p class="sub" id="ballot-line">Loading the ballot…</p>
+</header>
+
+<main id="app">
+  <div id="banner" class="banner" hidden></div>
+
+  <section class="panel" id="signin-panel" aria-labelledby="signin-h" hidden>
+    <h2 id="signin-h"><span class="step">0</span> Sign in</h2>
+
+    <div id="signin-out" hidden>
+      <p class="help">Sign in with your email to submit your Pledge Card straight to the league. We email you a
+        link; open it on this device and you are signed in. No password.</p>
+      <div class="who-row">
+        <label class="field">
+          <span>Email</span>
+          <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com">
+        </label>
+        <button id="send-link" class="primary" type="button">Email me a sign-in link</button>
+      </div>
+      <p class="help" id="signin-sent" role="status" hidden></p>
+    </div>
+
+    <div id="signin-confirm" hidden>
+      <p class="help">You opened a sign-in link. Enter the email address you asked for it with to finish.</p>
+      <div class="who-row">
+        <label class="field">
+          <span>Email</span>
+          <input id="confirm-email" type="email" inputmode="email" autocomplete="email">
+        </label>
+        <button id="finish-signin" class="primary" type="button">Finish signing in</button>
+      </div>
+    </div>
+
+    <div id="signin-in" hidden>
+      <p class="help">Signed in as <strong id="signed-email"></strong>.
+        <button id="sign-out" type="button">Sign out</button></p>
+      <p class="help" id="seat" role="status"></p>
+    </div>
+
+    <div id="claim" hidden>
+      <h3>Claim your delegate seat</h3>
+      <p class="help" id="claim-help">Choose the delegate id you will use all season (m1, m2, …) and the name the
+        league will know you by. You can do this once, before the First Ballot's commit deadline; the Chair then
+        confirms the roster.</p>
+      <div class="who-row">
+        <label class="field">
+          <span>Delegate id</span>
+          <input id="claim-id" inputmode="text" autocomplete="off" placeholder="m4" maxlength="32">
+        </label>
+        <label class="field">
+          <span>Display name</span>
+          <input id="claim-name" autocomplete="nickname" maxlength="40">
+        </label>
+        <button id="claim-btn" class="primary" type="button">Claim this seat</button>
+      </div>
+    </div>
+
+    <p class="error" id="signin-error" role="alert" hidden></p>
+  </section>
+
+  <section class="panel" id="who" aria-labelledby="who-h">
+    <h2 id="who-h"><span class="step">1</span> Who are you?</h2>
+    <div class="who-row">
+      <label class="field">
+        <span>Delegate</span>
+        <select id="manager"></select>
+      </label>
+      <label class="field" id="new-id-field" hidden>
+        <span>New delegate id</span>
+        <input id="new-id" inputmode="text" autocomplete="off" placeholder="m9" maxlength="32">
+      </label>
+      <div class="wealth">
+        <span class="label">Wealth this ballot</span>
+        <strong id="wealth">—</strong>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="pool-panel" aria-labelledby="pool-h">
+    <h2 id="pool-h"><span class="step">2</span> The pool</h2>
+    <p class="help">Each stake is <strong id="lot-size">100</strong> contracts on one candidate. The reserve is the
+      lowest bid allowed. Bids are in steps of <strong id="tick">ƒ0.1</strong>.</p>
+    <input id="search" class="search" type="search" placeholder="Filter by name or id" aria-label="Filter the pool">
+    <ul id="pool" class="pool" aria-live="polite"></ul>
+  </section>
+
+  <section class="panel" id="card-panel" aria-labelledby="card-h">
+    <h2 id="card-h"><span class="step">3</span> Your card <span class="count" id="count"></span></h2>
+    <p class="help">Order is preference: on a tie, your higher entry wins. You can list more than you can afford —
+      affordability is checked as stakes are awarded — but you can only ever be given a candidate you listed.</p>
+    <ol id="card" class="card"></ol>
+    <p class="empty" id="card-empty">No entries yet. Add candidates from the pool.</p>
+    <ul id="hints" class="hints"></ul>
+  </section>
+
+  <section class="panel" id="seal-panel" aria-labelledby="seal-h">
+    <h2 id="seal-h"><span class="step">4</span> Seal it</h2>
+    <p class="help">Sealing makes a random salt on this device and a commitment from it. Submit the
+      <strong>commitment</strong> now. Keep the <strong>reveal</strong> private and submit it after the commit deadline.
+      If you change the card, seal again and submit the new commitment — the last one before the deadline counts.</p>
+    <button id="seal" class="primary" type="button">Seal my Pledge Card</button>
+    <p class="error" id="seal-error" role="alert" hidden></p>
+
+    <div id="submit" class="submit" hidden>
+      <h3>Submit to the league</h3>
+      <div class="who-row">
+        <button id="submit-commit" class="primary" type="button">Submit commitment</button>
+        <button id="submit-reveal" class="primary" type="button">Submit reveal</button>
+        <button id="refresh-status" type="button">Check again</button>
+      </div>
+      <ul id="status" class="hints status" aria-live="polite"></ul>
+      <p class="error" id="submit-error" role="alert" hidden></p>
+    </div>
+
+    <div id="blocks" hidden>
+      <div class="block">
+        <div class="block-head">
+          <h3>Commitment <span class="tag post">submit now</span></h3>
+          <button type="button" class="copy" data-copy="commit-text">Copy</button>
+        </div>
+        <pre id="commit-text" tabindex="0"></pre>
+        <p class="help" id="commit-where"></p>
+      </div>
+      <div class="block">
+        <div class="block-head">
+          <h3>Reveal <span class="tag keep">keep private</span></h3>
+          <button type="button" class="copy" data-copy="reveal-text">Copy</button>
+        </div>
+        <pre id="reveal-text" tabindex="0"></pre>
+        <p class="help" id="reveal-where"></p>
+      </div>
+    </div>
+
+    <div id="saved" class="saved" hidden>
+      <h3>Reveal saved on this device</h3>
+      <p class="help" id="saved-note"></p>
+      <div class="block">
+        <div class="block-head">
+          <h3>Reveal <span class="tag keep">keep private</span></h3>
+          <button type="button" class="copy" data-copy="saved-text">Copy</button>
+        </div>
+        <pre id="saved-text" tabindex="0"></pre>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="colophon">
+  <p>Virtual currency only. Favors (ƒ) have no cash value. Prices are frozen at each ballot's price lock.</p>
+</footer>
+
+<script type="module" src="pledge.js"></script>
+</body>
+</html>

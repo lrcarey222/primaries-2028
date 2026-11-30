@@ -1,0 +1,21 @@
+node_modules/
+*.tmp-*
+.DS_Store
+Thumbs.db
+.env
+.env.*
+!.env.example
+
+# Kalshi authenticates with an RSA key pair. The private key is shown ONCE at
+# creation and is never retrievable, so it will be sitting in a file somewhere on
+# whatever machine created it. It must never reach this repo.
+*.pem
+*.key
+*.p8
+*.p12
+kalshi-*.txt
+secrets/
+data/cache/
+*.log
+.claude/settings.local.json
+dist/

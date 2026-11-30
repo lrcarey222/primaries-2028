@@ -1,0 +1,13 @@
+# FIXTURE — fictional candidates only (reserved ZZ prefix). Not a measurement.
+meta:
+  ballot: 2
+  locks_at: 2027-02-13T00:00
+  source: polymarket_clob
+candidates:
+  - { id: D-ZZALPHA, name: Zara Alpha, party: D, p: 0.25, eligible: true, lots: 1, needs_review: false }
+  - { id: D-ZZCHARLIE, name: Zola Charlie, party: D, p: 0.28, eligible: true, lots: 1, needs_review: false }
+  - { id: R-ZZBRAVO, name: Zeke Bravo, party: R, p: 0.06, eligible: true, lots: 1, needs_review: false }
+  - { id: R-ZZDELTA, name: Zane Delta, party: R, p: 0.46, eligible: true, lots: 1, needs_review: false }
+  - { id: D-ZZECHO, name: Zia Echo, party: D, p: 0.08, eligible: true, lots: 1, needs_review: false }
+  - { id: R-ZZFOXTROT, name: Zed Foxtrot, party: R, p: null, eligible: false, lots: 1, needs_review: false }
+  - { id: R-ZZGOLF, name: Zuri Golf, party: R, p: 0.10, eligible: true, lots: 1, needs_review: false }

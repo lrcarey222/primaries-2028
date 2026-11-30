@@ -1,0 +1,29 @@
+# SYNTHETIC. Mirrors what scripts/ingesters/fec.mjs collects from openFEC:
+# per mapped FEC id, /v1/filings/?form_type=F2 results and
+# /v1/candidate/{id}/committees/?designation=P results (field names checked
+# live 2026-11-29). FEC ids are obviously fictional (P00ZZ...). No real person.
+failures: []
+results:
+  # Declared for the 2028 cycle (two Form 2 filings; the earlier one dates the badge).
+  - subject: D-ZZALPHA
+    fec_id: P00ZZ0001
+    filings:
+      - {form_type: F2, receipt_date: '2026-12-02T00:00:00', election_year: 2028, amendment_indicator: A, cycle: 2026}
+      - {form_type: F2, receipt_date: '2026-11-20T00:00:00', election_year: 2028, amendment_indicator: N, cycle: 2026}
+    committees:
+      - {committee_id: C00ZZ0001, designation: P, filing_frequency: Q, cycles: [2026, 2028], last_file_date: '2026-12-02'}
+  # Declared, then the principal committee terminated: Out.
+  - subject: R-ZZBRAVO
+    fec_id: P00ZZ0002
+    filings:
+      - {form_type: F2, receipt_date: '2026-10-05T00:00:00', election_year: 2028, amendment_indicator: N, cycle: 2026}
+    committees:
+      - {committee_id: C00ZZ0002, designation: P, filing_frequency: T, cycles: [2026], last_file_date: '2026-12-09'}
+  # An old campaign: a Form 2 for an earlier election and a terminated committee
+  # from that cycle. Neither badge applies to 2028.
+  - subject: D-ZZCHARLIE
+    fec_id: P00ZZ0003
+    filings:
+      - {form_type: F2, receipt_date: '2019-03-01T00:00:00', election_year: 2020, amendment_indicator: N, cycle: 2020}
+    committees:
+      - {committee_id: C00ZZ0003, designation: P, filing_frequency: T, cycles: [2018, 2020], last_file_date: '2021-06-30'}

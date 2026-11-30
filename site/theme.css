@@ -1,0 +1,291 @@
+/* ============================================================================
+   Superdelegates — the CONVENTION theme. One token set for the whole league.
+   ----------------------------------------------------------------------------
+   Loaded first by every site page (then site/site.css) and by the Pledge Card
+   (pledge/index.html links ../site/theme.css, then pledge/styles.css). Both
+   single-file bundles inline it, so the site and the Pledge Card cannot drift
+   apart. Every colour in the league lives HERE: site.css and pledge/styles.css
+   use var(--…) only (tests/unit/theme.test.mjs).
+
+   A national-convention floor: white paper, Old Glory Blue and Old Glory Red,
+   bunting along the masthead, stars as ornaments, delegation placards (white
+   card, coloured top band, bold condensed uppercase label) for party chips and
+   status. System fonts only — no font download, no external request.
+
+   Light is the default. Dark (deep navy floor, white text, red accents) follows
+   prefers-color-scheme unless the page pins data-theme="light"; data-theme=
+   "dark" forces it. The two dark blocks below must stay identical.
+
+   The REHEARSAL and DEMO banners are deliberately OFF-theme (caution yellow
+   and black hazard stripes, the same in light and dark) so they always read
+   as warnings, never as decoration.
+   ============================================================================ */
+
+:root {
+  /* the flag: constant in both modes */
+  --og-blue: #0a3161;
+  --og-red: #b31942;
+  --og-white: #ffffff;
+
+  /* paper and ink */
+  --paper: #f8f7f3;
+  --surface: #ffffff;
+  --surface-2: #f0f2f6;
+  --ink: #0e1a2e;
+  --muted: #4c586b;
+  --line: #d8dce4;
+  --line-strong: #aab3c2;
+
+  /* roles */
+  --accent: #b31942;          /* red: ornaments, current state, emphasis */
+  --band: #0a3161;            /* a blue top band on a panel or card */
+  --link: #0a3161;
+  --link-hover: #b31942;
+  --action-bg: #b31942;       /* primary buttons */
+  --action-bg-hover: #0a3161;
+  --action-ink: #ffffff;
+  --brand-bg: #0a3161;        /* the masthead band */
+  --brand-ink: #ffffff;
+  --brand-muted: #c9d6ea;
+  --thead-bg: #0a3161;
+  --thead-ink: #ffffff;
+  --party-d: #0a3161;         /* party text on the page */
+  --party-r: #b31942;
+  --placard-bg: #ffffff;      /* placards are white cards in both modes */
+  --placard-ink: #0e1a2e;
+  --placard-line: #c3c9d4;
+  --placard-d: #0a3161;
+  --placard-r: #b31942;
+  --placard-neutral: #6b778a;
+  --up: #146c36;
+  --down: #b31942;
+  --bad: #b31942;
+  --note-warn-bg: #fff3cf;
+  --note-warn-ink: #4f3a00;
+  --note-info-bg: #e6edf7;
+  --note-info-ink: #0a3161;
+  --code-bg: #f0f2f6;
+  --focus: #0a3161;
+  --focus-on-brand: #ffffff;
+  --shadow: rgba(14, 26, 46, .08);
+
+  /* warnings: off-theme on purpose, identical in dark mode */
+  --caution-bg: #ffd23f;
+  --caution-ink: #111111;
+  --caution-stripe: #111111;
+
+  /* type: system faces only */
+  --serif: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, "Times New Roman", serif;
+  --display: "Bahnschrift SemiBold Condensed", "Bahnschrift Condensed", "Avenir Next Condensed", "Helvetica Neue Condensed Bold", "Roboto Condensed", "Arial Narrow", "Liberation Sans Narrow", system-ui, sans-serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+
+  --radius: 4px;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #061226;
+    --surface: #0c1d38;
+    --surface-2: #11264a;
+    --ink: #f5f7fb;
+    --muted: #b3bfd2;
+    --line: #22395e;
+    --line-strong: #3d5784;
+    --accent: #ff6378;
+    --band: #5b8ad6;
+    --link: #a8c6ff;
+    --link-hover: #ff8a9a;
+    --action-bg: #b31942;
+    --action-bg-hover: #d0244f;
+    --action-ink: #ffffff;
+    --brand-bg: #0a3161;
+    --brand-ink: #ffffff;
+    --brand-muted: #c9d6ea;
+    --thead-bg: #0a3161;
+    --thead-ink: #ffffff;
+    --party-d: #a8c6ff;
+    --party-r: #ff8a9a;
+    --placard-bg: #f5f7fb;
+    --placard-ink: #0e1a2e;
+    --placard-line: #f5f7fb;
+    --placard-d: #0a3161;
+    --placard-r: #b31942;
+    --placard-neutral: #6b778a;
+    --up: #6bd896;
+    --down: #ff8a9a;
+    --bad: #ff8a9a;
+    --note-warn-bg: #3b3112;
+    --note-warn-ink: #ffe08a;
+    --note-info-bg: #11264a;
+    --note-info-ink: #d3e2ff;
+    --code-bg: #091830;
+    --focus: #ffffff;
+    --focus-on-brand: #ffffff;
+    --shadow: rgba(0, 0, 0, .35);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #061226;
+  --surface: #0c1d38;
+  --surface-2: #11264a;
+  --ink: #f5f7fb;
+  --muted: #b3bfd2;
+  --line: #22395e;
+  --line-strong: #3d5784;
+  --accent: #ff6378;
+  --band: #5b8ad6;
+  --link: #a8c6ff;
+  --link-hover: #ff8a9a;
+  --action-bg: #b31942;
+  --action-bg-hover: #d0244f;
+  --action-ink: #ffffff;
+  --brand-bg: #0a3161;
+  --brand-ink: #ffffff;
+  --brand-muted: #c9d6ea;
+  --thead-bg: #0a3161;
+  --thead-ink: #ffffff;
+  --party-d: #a8c6ff;
+  --party-r: #ff8a9a;
+  --placard-bg: #f5f7fb;
+  --placard-ink: #0e1a2e;
+  --placard-line: #f5f7fb;
+  --placard-d: #0a3161;
+  --placard-r: #b31942;
+  --placard-neutral: #6b778a;
+  --up: #6bd896;
+  --down: #ff8a9a;
+  --bad: #ff8a9a;
+  --note-warn-bg: #3b3112;
+  --note-warn-ink: #ffe08a;
+  --note-info-bg: #11264a;
+  --note-info-ink: #d3e2ff;
+  --code-bg: #091830;
+  --focus: #ffffff;
+  --focus-on-brand: #ffffff;
+  --shadow: rgba(0, 0, 0, .35);
+  color-scheme: dark;
+}
+
+/* ---------------------------------------------------------------- base */
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px/1.55 var(--sans);
+  overflow-x: hidden;
+}
+a { color: var(--link); text-underline-offset: .15em; }
+a:hover { color: var(--link-hover); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+::selection { background: var(--og-blue); color: var(--og-white); }
+code { font-family: var(--mono); font-size: .88em; overflow-wrap: anywhere; }
+
+/* ---------------------------------------------------------------- warnings (off-theme) */
+/* The rehearsal banner (site) and the DEMO banner (Pledge Card): caution
+   yellow between two hazard-striped edges, the same in both modes. */
+.rehearsal-banner, .banner.demo {
+  color: var(--caution-ink);
+  font-family: var(--sans);
+  font-weight: 700;
+  letter-spacing: .02em;
+  border: solid transparent;
+  border-width: 6px 0;
+  background:
+    linear-gradient(var(--caution-bg), var(--caution-bg)) padding-box,
+    repeating-linear-gradient(-45deg, var(--caution-stripe) 0 10px, var(--caution-bg) 10px 20px) border-box;
+}
+
+/* ---------------------------------------------------------------- the masthead */
+/* A blue band: red-and-white stripes along its top edge, a row of
+   red-white-and-blue bunting fans hanging from its bottom edge. The page
+   leaves --masthead-width for its own content width. */
+.masthead {
+  --focus: var(--focus-on-brand);
+  position: relative;
+  background: var(--brand-bg);
+  color: var(--brand-ink);
+  padding: calc(15px + 1rem) max(16px, calc((100% - var(--masthead-width, 1120px)) / 2 + 16px)) 1rem;
+  margin: 0 0 30px;
+}
+.masthead::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 15px;
+  background: repeating-linear-gradient(180deg, var(--og-red) 0 3px, var(--og-white) 3px 6px);
+}
+.masthead::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto 0;
+  height: 22px;
+  background:
+    radial-gradient(circle at 50% 0, var(--og-red) 0 7px, var(--og-white) 7px 10px, var(--og-red) 10px 13px, var(--og-white) 13px 16px, var(--og-blue) 16px 21px, transparent 21.5px)
+    0 0 / 44px 22px repeat-x;
+  pointer-events: none;
+}
+.masthead a { color: var(--brand-ink); }
+.masthead h1 {
+  margin: 0;
+  font: 700 clamp(1.75rem, 6vw, 2.6rem)/1.05 var(--serif);
+  letter-spacing: .015em;
+  color: var(--brand-ink);
+}
+.masthead h1 a { color: inherit; text-decoration: none; }
+.masthead .kicker {
+  margin: 0 0 .2rem;
+  font: 600 .82rem/1.2 var(--display);
+  font-stretch: condensed;
+  text-transform: uppercase;
+  letter-spacing: .16em;
+  color: var(--brand-muted);
+}
+.masthead .kicker::before, .masthead .kicker::after {
+  content: "★";
+  content: "★" / "";
+  color: var(--og-white);
+  letter-spacing: 0;
+}
+.masthead .kicker::before { margin-right: .5em; }
+.masthead .kicker::after { margin-left: .5em; }
+
+/* ---------------------------------------------------------------- placards */
+/* A delegation placard: white card, coloured top band, bold condensed
+   uppercase label. Party placards keep their D/R letter in the label, so
+   colour is never the only cue. */
+.placard {
+  display: inline-block;
+  background: var(--placard-bg);
+  color: var(--placard-ink);
+  border: 1px solid var(--placard-line);
+  border-top: 4px solid var(--placard-band, var(--placard-neutral));
+  border-radius: 2px;
+  box-shadow: 0 1px 2px var(--shadow);
+  font: 700 .78rem/1.25 var(--display);
+  font-stretch: condensed;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  padding: .06rem .42rem .1rem;
+  white-space: nowrap;
+  vertical-align: .05em;
+}
+.placard.party-D { --placard-band: var(--placard-d); color: var(--placard-d); }
+.placard.party-R { --placard-band: var(--placard-r); color: var(--placard-r); }
+
+/* ---------------------------------------------------------------- the footer rule */
+/* Red, white and blue: the masthead's bunting, echoed under the last word. */
+.colophon { position: relative; }
+.colophon::before {
+  content: "";
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: 0;
+  height: 9px;
+  background: repeating-linear-gradient(180deg, var(--og-red) 0 3px, var(--paper) 3px 6px, var(--band) 6px 9px);
+}

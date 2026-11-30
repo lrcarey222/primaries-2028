@@ -1,0 +1,77 @@
+name: Resolve a ballot
+
+# After a ballot's reveal deadline (docs/design.md section 2, step 4):
+#   33_pull_pledges   -> copies the ballot's commitments and reveals from Firebase
+#                        into league/pledges/ballot-NN/ (only uids bound in
+#                        league/roster.yml; does nothing when Firebase is
+#                        disabled in config/firebase.yml, and files the Chair
+#                        dropped in by hand are kept)
+#   30_resolve_ballot -> verifies every reveal against its commitment, runs the
+#                        sealed-bid resolver, seals league/ballots/ballot-NN.yml
+#   11_score_ballot   -> refreshes generated/state.js with the new holdings
+#   20_write_briefing -> The Floor Report, if a week is due (never blocks)
+#   21_build_site
+#
+# 30 refuses to run before the reveal deadline or without a sealed price lock,
+# and refuses to overwrite a sealed result.
+on:
+  workflow_dispatch:
+    inputs:
+      ballot:
+        description: "Ballot number (blank: the latest ballot whose reveal deadline has passed)"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: resolve
+  cancel-in-progress: false
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    env:
+      SKIP_LIVE_DATA: "false"
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - name: Git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      # Unauthenticated reads only: commitments are public, and reveals become
+      # readable once the reveal deadline has passed. Nothing is written to Firebase.
+      - name: Pull pledges from Firebase
+        env:
+          BALLOT: ${{ inputs.ballot }}
+        run: node scripts/33_pull_pledges.mjs ${BALLOT:+--ballot "$BALLOT"}
+      - name: Push the pulled pledges
+        run: |
+          bash .github/scripts/push-with-retry.sh "Resolve: pledges pulled from Firebase" "" league/pledges
+      - name: Resolve (sealed)
+        env:
+          BALLOT: ${{ inputs.ballot }}
+        run: node scripts/30_resolve_ballot.mjs ${BALLOT:+--ballot "$BALLOT"}
+      # The sealed result is pushed on its own, before anything that may fail,
+      # so a later failure never throws it away with the runner.
+      - name: Push the sealed ballot result
+        run: |
+          bash .github/scripts/push-with-retry.sh "Resolve: sealed ballot result" "" league/ballots
+      - name: Refresh holdings in generated/state.js
+        run: node scripts/11_score_ballot.mjs
+      - name: The Floor Report
+        continue-on-error: true
+        run: node scripts/20_write_briefing.mjs
+      - name: Build the site
+        run: node scripts/21_build_site.mjs
+      - name: Commit the derived files
+        run: >-
+          bash .github/scripts/push-with-retry.sh "Resolve: state and site"
+          "node scripts/11_score_ballot.mjs && node scripts/21_build_site.mjs"
+          league/ledger league/briefings generated/state.js site

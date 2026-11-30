@@ -1,0 +1,90 @@
+# SYNTHETIC. Mirrors the GDELT DOC 2.0 artlist response (confirmed live
+# 2026-11-29): {articles: [{url, url_mobile, title, seendate, socialimage,
+# domain, language, sourcecountry}]}, wrapped per candidate query the way
+# scripts/ingesters/gdelt.mjs returns it. No real person or outlet is named;
+# candidates use the reserved ZZ prefix. See tests/fixtures/README.md.
+timespan: 2d
+fetched_at: 2026-12-10T06:00
+failures: []
+results:
+  - subject: D-ZZALPHA
+    query: '"Zara Alpha" AND (2028 OR president OR presidential OR primary)'
+    articles:
+      - url: https://a.example/alpha-endorsement
+        url_mobile: ''
+        title: Zara Alpha wins endorsement from fictional state party chair
+        seendate: 20261208T120000Z
+        socialimage: https://a.example/img/1.jpg
+        domain: a.example
+        language: English
+        sourcecountry: United States
+      - url: https://b.example/alpha-endorsement
+        url_mobile: https://m.b.example/alpha-endorsement
+        title: Zara Alpha wins endorsement from fictional state party chair - B Wire
+        seendate: 20261208T130000Z
+        socialimage: ''
+        domain: b.example
+        language: English
+        sourcecountry: United States
+      - url: https://c.example/alpha-endorsement
+        url_mobile: ''
+        title: Zara Alpha wins new endorsement from the fictional state party chair
+        seendate: 20261208T150000Z
+        socialimage: ''
+        domain: c.example
+        language: English
+        sourcecountry: United Kingdom
+      - url: https://d.example/alpha-poll
+        url_mobile: ''
+        title: New poll shows Zara Alpha leading fictional primary field
+        seendate: 20261209T090000Z
+        socialimage: ''
+        domain: d.example
+        language: English
+        sourcecountry: United States
+      - url: https://e.example/alpha-bridge
+        url_mobile: ''
+        title: Zara Alpha cuts ribbon on county bridge repair
+        seendate: 20261209T100000Z
+        socialimage: ''
+        domain: e.example
+        language: English
+        sourcecountry: United States
+      - url: https://f.example/undated
+        url_mobile: ''
+        title: Undated record that must be dropped
+        seendate: ''
+        socialimage: ''
+        domain: f.example
+        language: English
+        sourcecountry: United States
+      - url: https://g.example/untitled
+        url_mobile: ''
+        title: ''
+        seendate: 20261209T110000Z
+        socialimage: ''
+        domain: g.example
+        language: English
+        sourcecountry: United States
+  - subject: R-ZZBRAVO
+    query: '"Zeke Bravo" AND (2028 OR president OR presidential OR primary)'
+    articles:
+      - url: https://h.example/bravo-fundraising
+        url_mobile: ''
+        title: Zeke Bravo reports record quarterly fundraising haul
+        seendate: 20261207T140000Z
+        socialimage: ''
+        domain: h.example
+        language: English
+        sourcecountry: United States
+      - url: https://i.example/bravo-exit
+        url_mobile: ''
+        title: Zeke Bravo suspends his presidential campaign
+        seendate: 20261209T200000Z
+        socialimage: ''
+        domain: i.example
+        language: English
+        sourcecountry: United States
+  - subject: D-ZZCHARLIE
+    query: '"Zoe Charlie" AND (2028 OR president OR presidential OR primary)'
+    articles: []

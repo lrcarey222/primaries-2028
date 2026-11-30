@@ -1,0 +1,7 @@
+# SYNTHETIC. See tests/fixtures/README.md.
+source: fixture
+retrieved_at: 2026-09-01T12:00
+races:
+  - { id: SEN-ZZ, candidate: Fixture Candidate A, p: 0.52 }
+  - { id: SEN-QQ, candidate: Fixture Candidate B, p: 0.17 }
+  - { id: GOV-ZZ, candidate: Fixture Candidate C, p: 0.88 }

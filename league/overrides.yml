@@ -1,0 +1,43 @@
+# =============================================================================
+# THE CHAIR'S RULINGS
+# -----------------------------------------------------------------------------
+# GUARDRAIL 4: manual overrides must survive recomputation.
+#
+# A ruling is an INPUT to scoring, never an edit to its output. The scorer reads
+# this file on every run and applies these records after computing the automated
+# value (lib/overrides.js), so re-scoring ballot 4 replays ballot 4's rulings
+# rather than erasing them.
+#
+# Shape is enforced by config/schema/overrides.schema.js. Kinds:
+#   set_value      replace the computed value outright (cite a `source`)
+#   adjust         add to it, leaving the automated part visible underneath
+#   void           refuse to count the row at all (not the same as zero)
+#   manual_award   record something the pipeline cannot reach
+#
+# target.kind is a ledger row kind (mark, premium, cash_carry, stipend,
+# settlement) or `price` for a lock price flagged needs_review (no manager).
+#
+# Examples, for reference — append, never edit a past ruling (supersede it):
+#
+#   - id: ovr-b04-price-d-zzalpha
+#     kind: set_value
+#     target: { ballot: 4, candidate: D-ZZALPHA, kind: price }
+#     value: 0.214
+#     source: "Polymarket /midpoint at 23:58 ET, screenshot in issue #12"
+#     reason: Cross-check flagged a stale history point; the live midpoint is used.
+#     ruled_by: the-chair
+#     ruled_at: 2027-07-24T10:00
+#     appeal_issue: 12
+#
+#   - id: ovr-b05-m3-mark-r-zzbravo
+#     kind: set_value
+#     target: { ballot: 5, manager: m3, candidate: R-ZZBRAVO, kind: mark, ledger_row: "b05:m3:R-ZZBRAVO:mark" }
+#     value: -1.2
+#     source: "Polymarket prices-history, six valid days re-fetched 2027-10-23"
+#     reason: The lock price was NA (four days missing); recomputed from the re-fetch.
+#     ruled_by: the-chair
+#     ruled_at: 2027-10-23T18:00
+# =============================================================================
+meta:
+  version: 1.0.0
+overrides: []

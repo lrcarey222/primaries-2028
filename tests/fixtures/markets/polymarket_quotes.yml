@@ -1,0 +1,127 @@
+# SYNTHETIC. See tests/fixtures/README.md. Every name, id, token and number here is
+# made up (ZZ prefix). The SHAPE mirrors the live response checked on 2026-11-29:
+# GET clob.polymarket.com/midpoint?token_id= -> {mid: "0.0155"} (a string), and
+# GET /book?token_id= -> {market, asset_id, timestamp, hash, bids, asks, ...} with string prices,
+# bids ascending and asks descending. Keyed here by YES token.
+results:
+  zz-token-zzalpha-yes:
+    midpoint:
+      mid: '0.222'
+    book:
+      market: 0xzzmarket
+      asset_id: zz-asset
+      timestamp: '1797000000000'
+      hash: zzhash
+      bids: [{price: '0.001', size: '1000'}, {price: '0.221', size: '250.5'}]
+      asks: [{price: '0.999', size: '1000'}, {price: '0.223', size: '120'}]
+      min_order_size: '5'
+      tick_size: '0.001'
+      neg_risk: true
+      last_trade_price: '0.221'
+    fetched_at: 2026-12-12T00:05
+  zz-token-zzdelta-yes:
+    midpoint:
+      mid: '0.0535'
+    book:
+      market: 0xzzmarket
+      asset_id: zz-asset
+      timestamp: '1797000000000'
+      hash: zzhash
+      bids: [{price: '0.001', size: '1000'}, {price: '0.053', size: '250.5'}]
+      asks: [{price: '0.999', size: '1000'}, {price: '0.054', size: '120'}]
+      min_order_size: '5'
+      tick_size: '0.001'
+      neg_risk: true
+      last_trade_price: '0.053'
+    fetched_at: 2026-12-12T00:05
+  zz-token-zzfoxtrot-yes:
+    midpoint:
+      mid: '0.0205'
+    book:
+      market: 0xzzmarket
+      asset_id: zz-asset
+      timestamp: '1797000000000'
+      hash: zzhash
+      bids: [{price: '0.001', size: '1000'}, {price: '0.02', size: '250.5'}]
+      asks: [{price: '0.999', size: '1000'}, {price: '0.021', size: '120'}]
+      min_order_size: '5'
+      tick_size: '0.001'
+      neg_risk: true
+      last_trade_price: '0.02'
+    fetched_at: 2026-12-12T00:05
+  zz-token-zzgolf-yes:
+    midpoint:
+      mid: '0.0305'
+    book:
+      market: 0xzzmarket
+      asset_id: zz-asset
+      timestamp: '1797000000000'
+      hash: zzhash
+      bids: [{price: '0.001', size: '1000'}, {price: '0.03', size: '250.5'}]
+      asks: [{price: '0.999', size: '1000'}, {price: '0.031', size: '120'}]
+      min_order_size: '5'
+      tick_size: '0.001'
+      neg_risk: true
+      last_trade_price: '0.03'
+    fetched_at: 2026-12-12T00:05
+  zz-token-zzhotel-yes:
+    midpoint:
+      mid: '0.04'
+    book:
+      market: 0xzzmarket
+      asset_id: zz-asset
+      timestamp: '1797000000000'
+      hash: zzhash
+      bids: [{price: '0.001', size: '1000'}, {price: '0.02', size: '250.5'}]
+      asks: [{price: '0.999', size: '1000'}, {price: '0.06', size: '120'}]
+      min_order_size: '5'
+      tick_size: '0.001'
+      neg_risk: true
+      last_trade_price: '0.02'
+    fetched_at: 2026-12-12T00:05
+  zz-token-zzbravo-yes:
+    midpoint:
+      mid: '0.35'
+    book:
+      market: 0xzzmarket
+      asset_id: zz-asset
+      timestamp: '1797000000000'
+      hash: zzhash
+      bids: [{price: '0.001', size: '1000'}, {price: '0.349', size: '250.5'}]
+      asks: [{price: '0.999', size: '1000'}, {price: '0.351', size: '120'}]
+      min_order_size: '5'
+      tick_size: '0.001'
+      neg_risk: true
+      last_trade_price: '0.349'
+    fetched_at: 2026-12-12T00:05
+  zz-token-zzcharlie-yes:
+    midpoint:
+      mid: '0.12'
+    book:
+      market: 0xzzmarket
+      asset_id: zz-asset
+      timestamp: '1797000000000'
+      hash: zzhash
+      bids: [{price: '0.001', size: '1000'}, {price: '0.119', size: '250.5'}]
+      asks: [{price: '0.999', size: '1000'}, {price: '0.121', size: '120'}]
+      min_order_size: '5'
+      tick_size: '0.001'
+      neg_risk: true
+      last_trade_price: '0.119'
+    fetched_at: 2026-12-12T00:05
+  zz-token-zzindia-yes:
+    midpoint:
+      mid: '0.03'
+    book:
+      market: 0xzzmarket
+      asset_id: zz-asset
+      timestamp: '1797000000000'
+      hash: zzhash
+      bids: [{price: '0.001', size: '1000'}, {price: '0.029', size: '250.5'}]
+      asks: [{price: '0.999', size: '1000'}, {price: '0.031', size: '120'}]
+      min_order_size: '5'
+      tick_size: '0.001'
+      neg_risk: true
+      last_trade_price: '0.029'
+    fetched_at: 2026-12-12T00:05
+failures: []

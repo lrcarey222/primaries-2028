@@ -1,0 +1,14 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "superdelegates-site",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "-e",
+        "const h=require('http'),f=require('fs'),p=require('path');const R=process.cwd();let N=null;try{N=JSON.parse(f.readFileSync(p.join(R,'package.json'),'utf8')).name}catch{}if(N!=='superdelegates'){console.error('refusing to serve '+R+': not the superdelegates repo root');process.exit(1);}const T={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.md':'text/plain; charset=utf-8','.svg':'image/svg+xml'};h.createServer((q,s)=>{let u;try{u=decodeURIComponent(q.url.split('?')[0]);}catch{s.writeHead(400);return s.end();}if(u.endsWith('/'))u+='index.html';const x=p.join(R,u);const r=p.relative(R,x);if(r.startsWith('..')||p.isAbsolute(r)){s.writeHead(403);return s.end();}f.readFile(x,(e,b)=>{if(e){s.writeHead(404);return s.end('not found');}s.writeHead(200,{'content-type':T[p.extname(x)]||'application/octet-stream','cache-control':'no-store'});s.end(b);});}).listen(8137,'127.0.0.1');"
+      ],
+      "port": 8137
+    }
+  ]
+}

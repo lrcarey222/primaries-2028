@@ -1,0 +1,104 @@
+<!doctype html>
+<!-- GENERATED FILE — written by scripts/21_build_site.mjs from league/ and generated/. Do not edit; re-run `npm run site`. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Rules · Superdelegates</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="masthead">
+  <div class="brand">
+    <p class="kicker">2028 nominations</p>
+    <h1><a href="index.html">Superdelegates</a></h1>
+  </div>
+  <nav aria-label="Site"><a href="index.html">The Floor</a><a href="the-wire.html">The Wire</a><a href="floor-report.html">The Floor Report</a><a href="the-record.html">The Record</a><a href="rules.html" aria-current="page">Rules</a><a class="pledge-link" href="../pledge/index.html">Pledge Card</a></nav>
+</header>
+<section class="strip" aria-label="Season calendar">
+  <p class="phase"><span class="dot" aria-hidden="true"></span>Pre-season</p>
+  <dl class="deadlines"><div class="deadline"><dt>Next price lock</dt><dd><time>2026-12-11 23:59</time> ET <span class="muted">First Ballot</span></dd></div></dl>
+  <ol class="ballots"><li class="upcoming" title="First Ballot: lock 2026-12-11 23:59 ET"><span class="n">1</span><span class="d">2026-12-11</span></li><li class="upcoming" title="Second Ballot: lock 2027-02-12 23:59 ET"><span class="n">2</span><span class="d">2027-02-12</span></li><li class="upcoming" title="Third Ballot: lock 2027-04-23 23:59 ET"><span class="n">3</span><span class="d">2027-04-23</span></li><li class="upcoming" title="Fourth Ballot: lock 2027-07-23 23:59 ET"><span class="n">4</span><span class="d">2027-07-23</span></li><li class="upcoming" title="Fifth Ballot: lock 2027-10-22 23:59 ET"><span class="n">5</span><span class="d">2027-10-22</span></li><li class="upcoming" title="Sixth Ballot: lock 2028-01-07 23:59 ET"><span class="n">6</span><span class="d">2028-01-07</span></li><li class="upcoming" title="Seventh Ballot: lock 2028-02-04 23:59 ET"><span class="n">7</span><span class="d">2028-02-04</span></li><li class="upcoming" title="Eighth Ballot: lock 2028-03-03 23:59 ET"><span class="n">8</span><span class="d">2028-03-03</span></li><li class="upcoming" title="Ninth Ballot: lock 2028-03-24 23:59 ET"><span class="n">9</span><span class="d">2028-03-24</span></li><li class="upcoming" title="Tenth Ballot: lock 2028-05-19 23:59 ET · last for D, R"><span class="n">10</span><span class="d">2028-05-19</span></li></ol>
+</section>
+<main id="main">
+<article class="rulebook">
+<h2 id="superdelegates-rulebook">Superdelegates — Rulebook</h2>
+<p>A private fantasy league for the 2028 US presidential nominations, both parties (D and R). 6–9 delegates (planned around 8). All times America/New_York.</p>
+<p>You are a <strong>delegate</strong>. The Chair runs the league. The currency is <strong>Favors</strong>, written ƒ. Virtual only: nothing here is money and nothing here is a forecast.</p>
+<p>Every number in this document is read from the configs at generation time, and the worked example is computed from them. There is no second copy of the rules to fall out of date.</p>
+<p>Scoring version <strong>0.1.0</strong> — <strong>provisional</strong>: the economy has not been calibrated yet, so these values may change before the First Ballot.</p>
+<h3 id="how-a-ballot-works">How a ballot works</h3>
+<p>The season is a series of <strong>ballots</strong>. Each one:</p>
+<ol><li><strong>Price lock.</strong> At the end of the lock day, every candidate&#39;s reference price is fixed from the prediction market and the pool of candidates on offer is frozen. The lock file is sealed: it cannot be edited afterwards.</li><li><strong>Cash-out.</strong> Stakes bought at the previous ballot are valued at the new lock price. Your wealth for this ballot is your cash, plus your stakes at the new prices, plus the stipend.</li><li><strong>Pledge window.</strong> You fill in a <strong>Pledge Card</strong>: up to <strong>8</strong> bids, in order of preference. You post its commitment hash before the commit deadline, then reveal the card after it.</li><li><strong>Resolution.</strong> Every reveal is checked against its commitment, and the sealed-bid auction is run. The result is sealed too.</li><li><strong>Hold</strong> until the next lock. Prices shown between locks are for display; nothing between locks scores.</li></ol>
+<h3 id="the-calendar">The calendar</h3>
+<p>A lock dated a day takes that day&#39;s prices: the lock is the end of that day. Every ballot is <em>proposed</em> until the Chair confirms it.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Ballot</th><th scope="col">Price lock</th><th scope="col">Commit by</th><th scope="col">Reveal by</th><th scope="col">Status</th></tr></thead><tbody><tr><td>1</td><td>First Ballot</td><td>2026-12-11</td><td>2026-12-13 21:00</td><td>2026-12-14 21:00</td><td>proposed</td></tr><tr><td>2</td><td>Second Ballot</td><td>2027-02-12</td><td>2027-02-14 21:00</td><td>2027-02-15 21:00</td><td>proposed</td></tr><tr><td>3</td><td>Third Ballot</td><td>2027-04-23</td><td>2027-04-25 21:00</td><td>2027-04-26 21:00</td><td>proposed</td></tr><tr><td>4</td><td>Fourth Ballot</td><td>2027-07-23</td><td>2027-07-25 21:00</td><td>2027-07-26 21:00</td><td>proposed</td></tr><tr><td>5</td><td>Fifth Ballot</td><td>2027-10-22</td><td>2027-10-24 21:00</td><td>2027-10-25 21:00</td><td>proposed</td></tr><tr><td>6</td><td>Sixth Ballot</td><td>2028-01-07</td><td>2028-01-09 21:00</td><td>2028-01-10 21:00</td><td>proposed</td></tr><tr><td>7</td><td>Seventh Ballot</td><td>2028-02-04</td><td>2028-02-06 21:00</td><td>2028-02-07 21:00</td><td>proposed</td></tr><tr><td>8</td><td>Eighth Ballot</td><td>2028-03-03</td><td>2028-03-05 21:00</td><td>2028-03-06 21:00</td><td>proposed</td></tr><tr><td>9</td><td>Ninth Ballot</td><td>2028-03-24</td><td>2028-03-26 21:00</td><td>2028-03-27 21:00</td><td>proposed</td></tr><tr><td>10</td><td>Tenth Ballot (last for D, R)</td><td>2028-05-19</td><td>2028-05-21 21:00</td><td>2028-05-22 21:00</td><td>proposed</td></tr></tbody></table></div>
+<p>Each party&#39;s last scheduled ballot: D ballot 10, R ballot 10. A party can close earlier (see <em>The endgame</em>).</p>
+<p>Contests, for context only (they never score):</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">Date</th><th scope="col">Event</th><th scope="col">Status</th></tr></thead><tbody><tr><td>2028-01-22</td><td>Democratic primary, South Carolina — Early-state order confirmed by DNC vote, 2026-08-15.</td><td>confirmed</td></tr><tr><td>2028-02-01</td><td>Democratic caucuses, Nevada — Early-state order confirmed by DNC vote, 2026-08-15.</td><td>confirmed</td></tr><tr><td>2028-02-08</td><td>Democratic primary, New Hampshire — Early-state order confirmed by DNC vote, 2026-08-15.</td><td>confirmed</td></tr><tr><td>2028-02-15</td><td>Democratic primary, New Mexico — Early-state order confirmed by DNC vote, 2026-08-15.</td><td>confirmed</td></tr><tr><td>2028-02-22</td><td>Democratic primary, Michigan — Early-state order confirmed by DNC vote, 2026-08-15.</td><td>confirmed</td></tr><tr><td>2028-02-29</td><td>Democratic primary, Virginia — Early-state order confirmed by DNC vote, 2026-08-15.</td><td>confirmed</td></tr><tr><td>2028-03-07</td><td>Super Tuesday — Date confirmed; the participating states are still proposed.</td><td>confirmed</td></tr><tr><td>2028-08-07 – 2028-08-10</td><td>Democratic National Convention — Dates confirmed; host city to be announced.</td><td>confirmed</td></tr><tr><td>TBD</td><td>Republican caucuses, Iowa — First in the Republican order (order confirmed); date not yet set, expected January 2028.</td><td>tbd</td></tr><tr><td>TBD</td><td>Republican National Convention — Host city confirmed as Houston; dates to be announced.</td><td>tbd</td></tr></tbody></table></div>
+<h3 id="the-reference-price">The reference price</h3>
+<p>Prices are probabilities between 0 and 1, from Polymarket (CLOB API, price history and quotes).</p>
+<ul><li>Take the daily prices for the <strong>7 days</strong> ending on the lock day, carrying the last price forward over days with no data.</li><li>At least <strong>4</strong> of those days must have a real price, or the candidate&#39;s price is <strong>NA</strong> (unknown) — never zero.</li><li>Drop the <strong>1</strong> highest and <strong>1</strong> lowest day, average the rest, and round to <strong>0.001</strong>.</li><li>Cross-check: PredictIt (public market data feed). If the two disagree by more than the larger of <strong>0.02</strong> and <strong>0.25 × the price</strong>, the candidate is flagged for the Chair to review. A flag never changes a price by itself; a correction is a recorded ruling. <em>(Not yet running: this source&#39;s terms are still being checked.)</em></li></ul>
+<h3 id="the-pool">The pool</h3>
+<p>A candidate is on offer at a ballot only if, at the lock:</p>
+<ul><li>the reference price is at least <strong>0.01</strong>;</li><li>the market has been listed for at least <strong>14 days</strong>;</li><li>the market is active and its spread is at most the larger of <strong>0.01</strong> and <strong>0.5 × the midpoint</strong>;</li><li>the market has traded at least <strong>10,000</strong> (USD) in lifetime volume;</li><li>the candidate&#39;s party is still open.</li></ul>
+<p>Normally one stake is offered per candidate. When a party&#39;s field narrows, each of its candidates offers <code>max(1, ceil(delegates × 1 ÷ eligible candidates))</code> identical stakes, so that every delegate can always meet the holding rules.</p>
+<h3 id="pledge-cards-and-the-auction">Pledge Cards and the auction</h3>
+<p>A <strong>stake</strong> is <strong>100 contracts</strong> on one candidate. Its <strong>reserve</strong> is 100 × the lock price (a 0.220 candidate&#39;s reserve is ƒ22.0). Bids are multiples of <strong>ƒ0.1</strong> and must be at least the reserve.</p>
+<p>Each ballot you must end up holding <strong>2–3 stakes</strong>, with at least <strong>1</strong> from each open party. Your card lists at most <strong>8</strong> bids in order of preference; the total may exceed your wealth — affordability is checked as stakes are awarded.</p>
+<p><strong>Sealed bids.</strong> Your card is hashed with a secret salt in your browser. Post the hash (the commitment) before the commit deadline; post the card and salt (the reveal) after it and before the reveal deadline. A reveal posted early is rejected — it would show everyone your card. A missing or non-matching reveal counts as an empty card, and your cash carries over.</p>
+<p><strong>Resolution.</strong></p>
+<ol><li><em>Highest bid first, second price.</em> Among all valid bids on all unsold stakes, the highest wins. You pay the larger of the reserve and the best bid on that stake from a different delegate, rounded up to the tick — never more than you bid. A bid is valid only if you could still afford the cheapest way to complete your holdings after winning it. Ties go to the bid ranked higher on its card, then to a seeded draw whose seed is built from every commitment and every revealed salt, so no one can steer it. Repeat until no valid bids remain.</li><li><em>Minimum fill at reserve.</em> A delegate still short of the holding rules is given their highest-ranked remaining card entry that is unsold and affordable, at reserve. Nobody is ever given a candidate they did not list.</li></ol>
+<p>The amount paid above the reserve is the <strong>premium</strong>. Premiums are destroyed — the only money that leaves the league.</p>
+<h3 id="wealth">Wealth</h3>
+<p>Everyone starts with <strong>ƒ100.0</strong>. After each ballot:</p>
+<pre><code>cash        = wealth − prices paid
+next wealth = cash × 1
+            + Σ 100 × (each stake&#39;s price at the next lock)
+            + ƒ5.0 stipend</code></pre>
+<p>A stake&#39;s gain is bounded: it can never be worth more than ƒ100.0. There are no percentage returns: a candidate moving from 0.001 to 0.003 is worth ƒ0.2, not &quot;+200%&quot;.</p>
+<p>The stipend (ƒ5.0) is at least twice the price of the cheapest possible stake plus a tick (ƒ2.2), so nobody can be frozen out.</p>
+<p>Every change to your wealth is a ledger row you can check: <code>mark</code> (price movement of a stake), <code>premium</code>, <code>cash_carry</code>, <code>stipend</code> and, at the end, <code>settlement</code>. If a price is NA, your row and your wealth are NA until the Chair records a ruling.</p>
+<h4 id="worked-example">Worked example</h4>
+<p>Fictional candidates, made-up prices; every rule is the configured one.</p>
+<p>You enter a ballot with <strong>ƒ100.0</strong>. At the lock, Zara Alpha (<code>D-ZZALPHA</code>) is 0.220 (reserve ƒ22.0) and Zeke Bravo (<code>R-ZZBRAVO</code>) is 0.090 (reserve ƒ9.0).</p>
+<ul><li>You bid ƒ24.5 on Zara Alpha; the best rival bid is ƒ23.5. You win and pay <strong>ƒ23.5</strong> — a premium of <strong>ƒ1.5</strong>.</li><li>You win Zeke Bravo in the minimum fill at reserve: <strong>ƒ9.0</strong>, no premium.</li><li>Cash left: ƒ100.0 − ƒ23.5 − ƒ9.0 = <strong>ƒ67.5</strong>.</li></ul>
+<p>At the next lock Zara Alpha is 0.250 and Zeke Bravo is 0.060:</p>
+<ul><li>Next wealth = ƒ67.5 × 1 + ƒ25.0 + ƒ6.0 + ƒ5.0 = <strong>ƒ103.5</strong>.</li></ul>
+<div class="table-wrap"><table><thead><tr><th scope="col">Ledger row</th><th scope="col">Value</th></tr></thead><tbody><tr><td><code>mark</code> D-ZZALPHA: 100 × (0.250 − 0.220)</td><td>+ƒ3.0</td></tr><tr><td><code>mark</code> R-ZZBRAVO: 100 × (0.060 − 0.090)</td><td>−ƒ3.0</td></tr><tr><td><code>premium</code></td><td>−ƒ1.5</td></tr><tr><td><code>cash_carry</code></td><td>ƒ0.0</td></tr><tr><td><code>stipend</code></td><td>+ƒ5.0</td></tr><tr><td><strong>Change</strong> (ƒ103.5 − ƒ100.0)</td><td><strong>+ƒ3.5</strong></td></tr></tbody></table></div>
+<h3 id="the-endgame">The endgame</h3>
+<p>A party <strong>closes</strong> at the first lock where any candidate is at <strong>0.9</strong> or above, or at its last scheduled ballot, whichever comes first. Stakes bought at a party&#39;s final ballot are not cashed out: they are <strong>held to The Roll Call</strong>. After a party closes, only the open party&#39;s minimum applies.</p>
+<p><strong>The Roll Call.</strong> When each nominee is formally nominated and accepts, the Chair records it, citing a source. The nominee&#39;s stakes pay <strong>ƒ100.0</strong> each (100 × 1); every other candidate in that party pays ƒ0.0. No stipend after the final ballot.</p>
+<p><strong>Final score</strong> = cash + settled stakes, once both parties have settled. The winner takes <strong>The Gavel</strong>. Tiebreaks: smaller total premiums paid, then the best single-ballot gain, then a seeded draw by delegate id.</p>
+<h3 id="awards">Awards</h3>
+<p>Awarded after every ballot and again for the season, each citing the ledger rows behind it. Ties share an award; an award nobody earned is left empty.</p>
+<ul><li><strong>Kingmaker</strong>: the biggest gain on a single stake (its value at the next lock, or at The Roll Call, minus the price paid).</li><li><strong>Buyer&#39;s Remorse</strong>: the largest premium paid on a stake whose price then fell.</li><li><strong>Dark Horse</strong>: the best gain on a stake whose reserve was under ƒ5.0 (0.05 of a full stake).</li><li><strong>Floor Fight</strong>: the candidate with the most competing bids, if at least 2.</li><li><strong>The Gavel</strong>: the season&#39;s winner, after The Roll Call.</li></ul>
+<h3 id="the-wire-and-the-floor-report-never-scored">The Wire and the Floor Report (never scored)</h3>
+<p>The market already prices the news, so news never scores. <strong>The Wire</strong> collects coverage of each pooled candidate, collapses republished stories into one, and tags each with one of: <code>launch</code>, <code>exploratory</code>, <code>endorsement</code>, <code>poll</code>, <code>fundraising</code>, <code>debate</code>, <code>early_state_travel</code>, <code>staff</code>, <code>legal</code>, <code>withdrawal</code>, <code>other</code>. When a held candidate moves by <strong>0.03</strong> or more over 7 days, the top 3 stories from that window are shown as context, not cause.</p>
+<p><strong>The Floor Report</strong> is a weekly note (300–600 words) about the delegates&#39; decisions, never about real people beyond what the sources report. Every figure in it cites a ledger or ballot row; if it cannot, it is not published that week.</p>
+<h3 id="sources">Sources</h3>
+<div class="table-wrap"><table><thead><tr><th scope="col">Source</th><th scope="col">Used for</th><th scope="col">Status</th></tr></thead><tbody><tr><td>Polymarket (Gamma API, market metadata)</td><td>scoring</td><td>verified</td></tr><tr><td>Polymarket (CLOB API, price history and quotes)</td><td>scoring</td><td>verified</td></tr><tr><td>PredictIt (public market data feed)</td><td>crosscheck</td><td>needs verification</td></tr><tr><td>GDELT DOC 2.0 API</td><td>context</td><td>verified</td></tr><tr><td>FEC API (openFEC)</td><td>context</td><td>verified</td></tr><tr><td>Wikimedia pageviews API</td><td>context</td><td>needs verification</td></tr><tr><td>The Chair&#39;s manual entry</td><td>results</td><td>verified</td></tr></tbody></table></div>
+<p>A source is fetched live only once someone has read its terms. Blocked sources are never used.</p>
+<h3 id="rulings-and-sealed-records">Rulings and sealed records</h3>
+<p>Price locks and ballot results are <strong>sealed</strong> when written: each has a hash beside it, and any later edit fails the league&#39;s checks. A correction is never an edit. The Chair records a <strong>ruling</strong> in <code>league/overrides.yml</code>, keyed by ballot and citing a source, and the scorer applies it on top every time it runs — so re-scoring a ballot never silently reverses a ruling.</p>
+<p>A ruling on a <strong>lock price</strong> (for example after a cross-check flag) also sets that candidate&#39;s reserve for that ballot&#39;s auction, but only if it is recorded before the <strong>commit deadline</strong>: the Pledge Card shows the ruled reserve, and a ruling made after cards are sealed corrects the mark at that lock but never moves the auction&#39;s reserves.</p>
+<p>To <strong>appeal</strong>, open the Appeal form and cite the ledger row: <code>bNN:&lt;delegate&gt;:&lt;candidate or _&gt;:&lt;kind&gt;</code> (for example <code>b03:m4:D-ZZALPHA:mark</code>). Every row is listed on The Record.</p>
+<h3 id="where-things-are">Where things are</h3>
+<ul><li><strong>The Floor</strong>: the leaderboard, the price board (mark now, mark at the lock, change, owners, badges) and the calendar.</li><li><strong>The Wire</strong>: news by candidate, for context only.</li><li><strong>The Floor Report</strong>: the weekly archive.</li><li><strong>The Record</strong>: every sealed ballot result with its audit lines, every ledger row, every ruling.</li><li><strong>The Pledge Card</strong>: build and seal your card, sign in with an email link, and submit the commitment (before the commit deadline) and later the reveal (between the deadlines) to the league. If the league server is switched off or unreachable, send the blocks the page shows to the Chair, who files them for you; the last submission counts.</li></ul>
+</article>
+</main>
+<footer class="colophon">
+  <p>Built 2026-11-30 13:47 ET from the committed league records. Scoring version 0.1.0 (provisional).</p>
+  <p class="attribution">Prices: Polymarket public API (scoring), PredictIt (cross-check, when run).
+  News via <a href="https://www.gdeltproject.org/">the GDELT Project</a>.
+  Filings via the <a href="https://api.open.fec.gov/developers/">FEC</a>.</p>
+  <p class="fineprint">A private league played in Favors (ƒ), a virtual currency. Nothing here is money,
+  a forecast, or a statement about any real person beyond what the cited sources report.
+  Every figure traces to a sealed record or a ledger row on The Record.</p>
+</footer>
+</body>
+</html>

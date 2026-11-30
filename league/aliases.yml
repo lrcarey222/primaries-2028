@@ -1,0 +1,47 @@
+# =============================================================================
+# SUPERDELEGATES — candidate aliases (docs/design.md section 3)
+# -----------------------------------------------------------------------------
+# One entry per candidate id (<party>-<SURNAME-SLUG>). The ids come from the
+# scoring venue's display name (the Polymarket market title) the first time a
+# candidate is seen at a price lock. Once an id is used it is never reassigned.
+#
+# WHO WRITES THIS FILE
+#   scripts/10_price_lock.mjs adds an entry for each NEW Polymarket listing it
+#   sees (live runs only), with confirmed: false.
+#   scripts/13_daily_snapshot.mjs also adds new listings the same way. When a
+#   PredictIt contract's name matches a candidate it PROPOSES the mapping (listed
+#   in that day's snapshot and printed) but never edits an entry here: the Chair
+#   copies it in as a `predictit:` block.
+#   The Chair checks each proposal and sets confirmed: true, confirmed_by and
+#   confirmed_at. Scripts only ever ADD entries; they never edit or remove one.
+#
+# Fields (schema: lib/aliases.js aliasesSchema):
+#   party, label           party letter and display name
+#   confirmed              the Chair has checked this identity
+#   match_basis            new_listing | market_id | normalised_name | surname | manual
+#   proposed_at/_by        when and by which script the entry was proposed
+#   confirmed_by/_at       the Chair's sign-off
+#   polymarket             { market_id, title }  the scoring market
+#   predictit              { contract_id, name, confirmed, match_basis }  cross-check
+#   fec                    { candidate_id, confirmed }  the Declared/Out badges
+#   news_query             GDELT query override for The Wire; null = derived
+#   note                   free text
+#
+# Example (fictional; real entries never go in this comment):
+#   D-ZZALPHA:
+#     party: D
+#     label: Zara Zzalpha
+#     confirmed: true
+#     match_basis: new_listing
+#     confirmed_by: the Chair
+#     confirmed_at: 2026-12-12T09:00
+#     polymarket: { market_id: "900101", title: Zara Zzalpha }
+#     predictit: { contract_id: 70101, name: Zara Zzalpha, confirmed: true, match_basis: normalised_name }
+#     fec: { candidate_id: P00ZZ0001, confirmed: true }
+#     news_query: null
+#
+# `candidates` must stay the LAST key in this file: scripts append new entries
+# to the end of it so that the comments above survive.
+# =============================================================================
+version: 1
+candidates:

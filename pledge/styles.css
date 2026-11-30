@@ -1,0 +1,157 @@
+/* The Pledge Card's layout and components. The tokens, base styles, masthead,
+   DEMO banner and placards come from ../site/theme.css (the league's shared
+   CONVENTION theme), which index.html loads first and the single-file bundle
+   inlines. Colours come from theme tokens only. */
+
+:root { --masthead-width: 760px; }
+main, .colophon { max-width: 760px; margin: 0 auto; padding: 0 16px; }
+
+.masthead h1 { margin: 2px 0 6px; }
+.sub { margin: 0; color: var(--brand-muted); font-variant-numeric: tabular-nums; }
+
+/* ---------------------------------------------------------------- panels */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--band);
+  border-radius: var(--radius);
+  box-shadow: 0 1px 3px var(--shadow);
+  padding: 16px;
+  margin: 18px 0;
+}
+#signin-panel, #seal-panel { border-top-color: var(--og-red); }
+h2 { margin: 0 0 8px; font: 700 1.3rem/1.2 var(--serif); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+h3 { margin: 0; font: 700 1.05rem/1.25 var(--serif); }
+.panel h3::before, .saved h3::before {
+  content: "★";
+  content: "★" / "";
+  color: var(--accent);
+  font-size: .75em;
+  margin-right: .4em;
+  vertical-align: .1em;
+}
+.step {
+  display: inline-grid; place-items: center;
+  width: 1.75em; height: 1.75em; border-radius: 50%;
+  background: var(--og-blue); color: var(--og-white);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--og-red);
+  font: 700 .95rem/1 var(--display); font-stretch: condensed;
+}
+.count {
+  margin-left: auto; color: var(--muted);
+  font: 600 .85rem/1.2 var(--display); font-stretch: condensed; text-transform: uppercase; letter-spacing: .08em;
+}
+.help { color: var(--muted); font-size: 0.92rem; margin: 4px 0 12px; }
+
+/* ---------------------------------------------------------------- banners */
+.banner { border-radius: var(--radius); padding: 12px 14px; margin: 16px 0; font-weight: 500; }
+.banner.warn { background: var(--note-warn-bg); color: var(--note-warn-ink); border-left: 4px solid currentColor; }
+.banner.info { background: var(--note-info-bg); color: var(--note-info-ink); border-left: 4px solid currentColor; }
+.banner.demo { border-radius: 0; }
+
+/* ---------------------------------------------------------------- forms */
+.who-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+.who-row > * { min-width: 0; }
+.field {
+  display: grid; gap: 4px; color: var(--muted);
+  font: 600 .8rem/1.2 var(--display); font-stretch: condensed; text-transform: uppercase; letter-spacing: .08em;
+}
+select, input {
+  font: inherit; font-family: var(--sans); font-size: 1rem; font-weight: 400; text-transform: none; letter-spacing: 0;
+  color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line-strong); border-radius: var(--radius); padding: 8px 10px; min-height: 42px;
+  max-width: 100%;
+}
+select:focus-visible, input:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; border-color: var(--focus); }
+input.bad { border-color: var(--bad); outline-color: var(--bad); box-shadow: inset 0 0 0 1px var(--bad); }
+.wealth { margin-left: auto; text-align: right; }
+.wealth .label {
+  display: block; color: var(--muted);
+  font: 600 .8rem/1.2 var(--display); font-stretch: condensed; text-transform: uppercase; letter-spacing: .08em;
+}
+.wealth strong { font: 700 1.7rem/1.1 var(--display); font-stretch: condensed; font-variant-numeric: tabular-nums; color: var(--accent); }
+
+/* ---------------------------------------------------------------- pool and card */
+.search { width: 100%; margin-bottom: 8px; }
+.pool, .card, .hints { list-style: none; margin: 0; padding: 0; }
+.pool-row, .entry {
+  display: grid; align-items: center; gap: 8px;
+  padding: 10px 0; border-top: 1px solid var(--line);
+}
+.pool-row { grid-template-columns: auto 1fr auto auto 2.2em auto; }
+.pool-row:first-child, .entry:first-child { border-top: 0; }
+.who { display: grid; min-width: 0; }
+.who strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who small { color: var(--muted); font-size: 0.8rem; }
+.num { font-variant-numeric: tabular-nums; text-align: right; color: var(--muted); font-size: 0.92rem; }
+.num.reserve { color: var(--ink); font-weight: 700; }
+.lots { color: var(--muted); font-size: 0.85rem; }
+/* The party letter is a placard (site/theme.css): white card, party band, D or R. */
+.party {
+  display: inline-grid; place-items: center; width: 2em; height: 2em; padding: 0;
+  font-size: .9rem; line-height: 1;
+}
+
+/* ---------------------------------------------------------------- buttons */
+button {
+  font: 600 .95rem/1.2 var(--display); font-stretch: condensed; text-transform: uppercase; letter-spacing: .06em;
+  cursor: pointer; border-radius: var(--radius); min-height: 42px; padding: 6px 12px;
+  border: 1px solid var(--line-strong); background: var(--surface); color: var(--link);
+}
+button:hover:not(:disabled) { border-color: var(--link); background: var(--surface-2); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+button.add { min-width: 4.8em; }
+button.primary {
+  background: var(--action-bg); color: var(--action-ink); border-color: var(--action-bg);
+  font-weight: 700; width: 100%; padding: 12px; font-size: 1.1rem; letter-spacing: .08em;
+  box-shadow: 0 2px 0 var(--og-blue);
+}
+button.primary:hover:not(:disabled) { background: var(--action-bg-hover); border-color: var(--action-bg-hover); color: var(--action-ink); }
+.who-row button.primary { width: auto; flex: 1 1 14rem; }
+#signin-in button { min-height: 34px; padding: 4px 10px; margin-left: 6px; }
+#signin-panel .field { flex: 1 1 12rem; }
+#signin-panel .field input { width: 100%; }
+
+.entry { grid-template-columns: 1.6em auto 1fr 7.5em auto; }
+.rank { font: 700 1.15rem/1 var(--display); font-stretch: condensed; color: var(--accent); text-align: center; }
+.amount { display: flex; align-items: center; gap: 4px; }
+.amount .f { color: var(--muted); }
+.amount input { width: 100%; text-align: right; font-variant-numeric: tabular-nums; }
+.moves { display: flex; gap: 4px; }
+.moves button { min-width: 40px; padding: 6px; font-family: var(--sans); }
+.problem { grid-column: 3 / -1; margin: 0; color: var(--bad); font-size: 0.88rem; }
+.empty { color: var(--muted); font-style: italic; }
+.hints li { padding: 8px 10px; border-radius: var(--radius); margin-top: 8px; font-size: 0.92rem; border-left: 4px solid currentColor; }
+.hints li.warn { background: var(--note-warn-bg); color: var(--note-warn-ink); }
+.hints li.info { background: var(--note-info-bg); color: var(--note-info-ink); }
+
+/* ---------------------------------------------------------------- sealing and submitting */
+.submit { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.submit h3 { margin-bottom: 10px; }
+.error { color: var(--bad); font-weight: 700; }
+.block { margin-top: 16px; }
+.block-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.tag {
+  font: 700 .72rem/1.2 var(--display); font-stretch: condensed; text-transform: uppercase; letter-spacing: 0.08em;
+  padding: 2px 6px; border-radius: 2px; margin-left: 6px; vertical-align: middle; border-left: 3px solid currentColor;
+}
+.tag.post { background: var(--note-info-bg); color: var(--note-info-ink); }
+.tag.keep { background: var(--note-warn-bg); color: var(--note-warn-ink); }
+pre {
+  margin: 0; padding: 12px; background: var(--code-bg); border: 1px solid var(--line); border-radius: var(--radius);
+  overflow-x: auto; font: 0.85rem/1.45 var(--mono);
+  white-space: pre-wrap; word-break: break-all;
+}
+.saved { margin-top: 20px; padding-top: 12px; border-top: 1px dashed var(--line-strong); }
+
+.colophon { color: var(--muted); font-size: 0.85rem; padding-top: 18px; padding-bottom: 32px; margin-top: 24px; }
+
+@media (max-width: 560px) {
+  .pool-row { grid-template-columns: auto 1fr auto auto; }
+  .pool-row .num:not(.reserve), .pool-row .lots { display: none; }
+  .entry { grid-template-columns: 1.4em auto 1fr; }
+  .entry .amount { grid-column: 2 / 4; }
+  .entry .moves { grid-column: 2 / 4; justify-content: flex-end; }
+  .problem { grid-column: 2 / -1; }
+  .wealth { margin-left: 0; text-align: left; width: 100%; }
+}

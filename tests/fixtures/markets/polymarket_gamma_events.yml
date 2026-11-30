@@ -1,0 +1,378 @@
+# SYNTHETIC. See tests/fixtures/README.md. Every name, id, token and number here is
+# made up (ZZ prefix). The SHAPE mirrors the live response checked on 2026-11-29:
+# GET gamma-api.polymarket.com/events?slug=... (an array of one event per party).
+# Keyed here by party; the ingester's live fetch returns the same { responses, failures }.
+responses:
+  D:
+    - id: '900001'
+      ticker: zz-democratic-fixture-nominee
+      slug: zz-democratic-fixture-nominee
+      title: ZZ Fixture Democratic Nominee
+      startDate: '2025-07-11T18:35:56.805Z'
+      creationDate: '2025-07-11T18:41:17.827389Z'
+      negRisk: true
+      active: true
+      closed: false
+      volume: 123456789.5
+      enableOrderBook: true
+      markets:
+        - id: '900101'
+          question: Will Zara Zzalpha win the 2028 ZZ Fixture Party presidential nomination?
+          conditionId: 0xzz900101
+          slug: will-zara-zzalpha-win-zz-fixture
+          startDate: '2025-07-11T18:35:56.805Z'
+          createdAt: '2025-07-03T20:36:58.88434Z'
+          outcomes: '["Yes", "No"]'
+          outcomePrices: '["0.222","0.778"]'
+          volume: '2500000.25'
+          volumeNum: 2500000.25
+          active: true
+          closed: false
+          archived: false
+          acceptingOrders: true
+          groupItemTitle: Zara Zzalpha
+          groupItemThreshold: '0'
+          enableOrderBook: true
+          orderPriceMinTickSize: 0.001
+          orderMinSize: 5
+          clobTokenIds: '["zz-token-zzalpha-yes","zz-token-zzalpha-no"]'
+          negRisk: true
+          spread: 0.002
+          lastTradePrice: 0.222
+          bestBid: 0.221
+          bestAsk: 0.223
+        - id: '900102'
+          question: Will Zoe Zzdelta win the 2028 ZZ Fixture Party presidential nomination?
+          conditionId: 0xzz900102
+          slug: will-zoe-zzdelta-win-zz-fixture
+          startDate: '2025-07-11T18:35:56.805Z'
+          createdAt: '2025-07-03T20:36:58.88434Z'
+          outcomes: '["Yes", "No"]'
+          outcomePrices: '["0.053","0.947"]'
+          volume: '980000.5'
+          volumeNum: 980000.5
+          active: true
+          closed: false
+          archived: false
+          acceptingOrders: true
+          groupItemTitle: Zoe Zzdelta
+          groupItemThreshold: '0'
+          enableOrderBook: true
+          orderPriceMinTickSize: 0.001
+          orderMinSize: 5
+          clobTokenIds: '["zz-token-zzdelta-yes","zz-token-zzdelta-no"]'
+          negRisk: true
+          spread: 0.001
+          lastTradePrice: 0.053
+          bestBid: 0.053
+          bestAsk: 0.054
+        - id: '900103'
+          question: Will Zeb Zzecho win the 2028 ZZ Fixture Party presidential nomination?
+          conditionId: 0xzz900103
+          slug: will-zeb-zzecho-win-zz-fixture
+          startDate: '2025-07-11T18:35:56.805Z'
+          createdAt: '2025-07-03T20:36:58.88434Z'
+          outcomes: '["Yes", "No"]'
+          outcomePrices: '["0.001","0.999"]'
+          volume: '1400000'
+          volumeNum: 1400000
+          active: true
+          closed: false
+          archived: false
+          acceptingOrders: true
+          groupItemTitle: Zeb Zzecho
+          groupItemThreshold: '0'
+          enableOrderBook: true
+          orderPriceMinTickSize: 0.001
+          orderMinSize: 5
+          clobTokenIds: '["zz-token-zzecho-yes","zz-token-zzecho-no"]'
+          negRisk: true
+          spread: 0.001
+          lastTradePrice: 0.001
+          bestAsk: 0.001
+        - id: '900104'
+          question: Will Zia Zzfoxtrot win the 2028 ZZ Fixture Party presidential nomination?
+          conditionId: 0xzz900104
+          slug: will-zia-zzfoxtrot-win-zz-fixture
+          startDate: '2025-07-11T18:35:56.805Z'
+          createdAt: '2025-07-03T20:36:58.88434Z'
+          outcomes: '["Yes", "No"]'
+          outcomePrices: '["0.02","0.98"]'
+          volume: '760000'
+          volumeNum: 760000
+          active: true
+          closed: false
+          archived: false
+          acceptingOrders: true
+          groupItemTitle: Zia Zzfoxtrot
+          groupItemThreshold: '0'
+          enableOrderBook: true
+          orderPriceMinTickSize: 0.001
+          orderMinSize: 5
+          clobTokenIds: '["zz-token-zzfoxtrot-yes","zz-token-zzfoxtrot-no"]'
+          negRisk: true
+          spread: 0.001
+          lastTradePrice: 0.02
+          bestBid: 0.02
+          bestAsk: 0.021
+        - id: '900105'
+          question: Will Zack Zzgolf win the 2028 ZZ Fixture Party presidential nomination?
+          conditionId: 0xzz900105
+          slug: will-zack-zzgolf-win-zz-fixture
+          startDate: '2025-07-11T18:35:56.805Z'
+          createdAt: '2025-07-03T20:36:58.88434Z'
+          outcomes: '["Yes", "No"]'
+          outcomePrices: '["0.03","0.97"]'
+          volume: '45000'
+          volumeNum: 45000
+          active: true
+          closed: false
+          archived: false
+          acceptingOrders: true
+          groupItemTitle: Zack Zzgolf
+          groupItemThreshold: '0'
+          enableOrderBook: true
+          orderPriceMinTickSize: 0.001
+          orderMinSize: 5
+          clobTokenIds: '["zz-token-zzgolf-yes","zz-token-zzgolf-no"]'
+          negRisk: true
+          spread: 0.001
+          lastTradePrice: 0.03
+          bestBid: 0.03
+          bestAsk: 0.031
+        - id: '900106'
+          question: Will Zola Zzhotel win the 2028 ZZ Fixture Party presidential nomination?
+          conditionId: 0xzz900106
+          slug: will-zola-zzhotel-win-zz-fixture
+          startDate: '2025-07-11T18:35:56.805Z'
+          createdAt: '2025-07-03T20:36:58.88434Z'
+          outcomes: '["Yes", "No"]'
+          outcomePrices: '["0.04","0.96"]'
+          volume: '300000'
+          volumeNum: 300000
+          active: true
+          closed: false
+          archived: false
+          acceptingOrders: true
+          groupItemTitle: Zola Zzhotel
+          groupItemThreshold: '0'
+          enableOrderBook: true
+          orderPriceMinTickSize: 0.001
+          orderMinSize: 5
+          clobTokenIds: '["zz-token-zzhotel-yes","zz-token-zzhotel-no"]'
+          negRisk: true
+          spread: 0.04
+          lastTradePrice: 0.04
+          bestBid: 0.02
+          bestAsk: 0.06
+        - id: '900107'
+          question: Will Zed Q. Zzomega Jr. win the 2028 ZZ Fixture Party presidential nomination?
+          conditionId: 0xzz900107
+          slug: will-zed-q-zzomega-jr--win-zz-fixture
+          startDate: '2025-07-11T18:35:56.805Z'
+          createdAt: '2025-07-03T20:36:58.88434Z'
+          outcomes: '["Yes", "No"]'
+          outcomePrices: '["0.004","0.996"]'
+          volume: '1100000'
+          volumeNum: 1100000
+          active: true
+          closed: false
+          archived: false
+          acceptingOrders: true
+          groupItemTitle: Zed Q. Zzomega Jr.
+          groupItemThreshold: '0'
+          enableOrderBook: true
+          orderPriceMinTickSize: 0.001
+          orderMinSize: 5
+          clobTokenIds: '["zz-token-zzomega-yes","zz-token-zzomega-no"]'
+          negRisk: true
+          spread: 0.002
+          lastTradePrice: 0.004
+          bestBid: 0.003
+          bestAsk: 0.005
+        - id: '900190'
+          question: Will Person AC win the 2028 ZZ Fixture Party presidential nomination?
+          conditionId: 0xzz900190
+          slug: will-person-ac-win-zz-fixture
+          startDate: '2025-07-11T18:35:56.805Z'
+          createdAt: '2025-07-03T20:36:58.88434Z'
+          outcomes: '["Yes", "No"]'
+          outcomePrices: '["0","1"]'
+          volume: '0'
+          volumeNum: 0
+          active: false
+          closed: false
+          archived: false
+          acceptingOrders: true
+          groupItemTitle: Person AC
+          groupItemThreshold: '90'
+          enableOrderBook: true
+          orderPriceMinTickSize: 0.001
+          orderMinSize: 5
+          clobTokenIds: '["zz-token-placeholder-ac-yes","zz-token-placeholder-ac-no"]'
+          negRisk: true
+          spread: 1
+          lastTradePrice: 0
+          bestBid: 0
+          bestAsk: 1
+        - id: '900191'
+          question: Will Person AD win the 2028 ZZ Fixture Party presidential nomination?
+          conditionId: 0xzz900191
+          slug: will-person-ad-win-zz-fixture
+          startDate: '2025-07-11T18:35:56.805Z'
+          createdAt: '2025-07-03T20:36:58.88434Z'
+          outcomes: '["Yes", "No"]'
+          outcomePrices: '["0","1"]'
+          volume: '0'
+          volumeNum: 0
+          active: false
+          closed: false
+          archived: false
+          acceptingOrders: true
+          groupItemTitle: Person AD
+          groupItemThreshold: '91'
+          enableOrderBook: true
+          orderPriceMinTickSize: 0.001
+          orderMinSize: 5
+          clobTokenIds: '["zz-token-placeholder-ad-yes","zz-token-placeholder-ad-no"]'
+          negRisk: true
+          spread: 1
+          lastTradePrice: 0
+          bestBid: 0
+          bestAsk: 1
+  R:
+    - id: '900002'
+      ticker: zz-republican-fixture-nominee
+      slug: zz-republican-fixture-nominee
+      title: ZZ Fixture Republican Nominee
+      startDate: '2025-07-11T18:35:56.805Z'
+      creationDate: '2025-07-11T18:41:17.827389Z'
+      negRisk: true
+      active: true
+      closed: false
+      volume: 123456789.5
+      enableOrderBook: true
+      markets:
+        - id: '900201'
+          question: Will Zane Zzbravo win the 2028 ZZ Fixture Party presidential nomination?
+          conditionId: 0xzz900201
+          slug: will-zane-zzbravo-win-zz-fixture
+          startDate: '2025-07-11T18:35:56.805Z'
+          createdAt: '2025-07-03T20:36:58.88434Z'
+          outcomes: '["Yes", "No"]'
+          outcomePrices: '["0.35","0.65"]'
+          volume: '3100000'
+          volumeNum: 3100000
+          active: true
+          closed: false
+          archived: false
+          acceptingOrders: true
+          groupItemTitle: Zane Zzbravo
+          groupItemThreshold: '0'
+          enableOrderBook: true
+          orderPriceMinTickSize: 0.001
+          orderMinSize: 5
+          clobTokenIds: '["zz-token-zzbravo-yes","zz-token-zzbravo-no"]'
+          negRisk: true
+          spread: 0.002
+          lastTradePrice: 0.35
+          bestBid: 0.349
+          bestAsk: 0.351
+        - id: '900202'
+          question: Will Zed Zzcharlie win the 2028 ZZ Fixture Party presidential nomination?
+          conditionId: 0xzz900202
+          slug: will-zed-zzcharlie-win-zz-fixture
+          startDate: '2025-07-11T18:35:56.805Z'
+          createdAt: '2025-07-03T20:36:58.88434Z'
+          outcomes: '["Yes", "No"]'
+          outcomePrices: '["0.12","0.88"]'
+          volume: '1250000'
+          volumeNum: 1250000
+          active: true
+          closed: false
+          archived: false
+          acceptingOrders: true
+          groupItemTitle: Zed Zzcharlie
+          groupItemThreshold: '0'
+          enableOrderBook: true
+          orderPriceMinTickSize: 0.001
+          orderMinSize: 5
+          clobTokenIds: '["zz-token-zzcharlie-yes","zz-token-zzcharlie-no"]'
+          negRisk: true
+          spread: 0.002
+          lastTradePrice: 0.12
+          bestBid: 0.119
+          bestAsk: 0.121
+        - id: '900203'
+          question: Will Zuri Zzindia win the 2028 ZZ Fixture Party presidential nomination?
+          conditionId: 0xzz900203
+          slug: will-zuri-zzindia-win-zz-fixture
+          startDate: '2025-07-11T18:35:56.805Z'
+          createdAt: '2025-07-03T20:36:58.88434Z'
+          outcomes: '["Yes", "No"]'
+          outcomePrices: '["0.03","0.97"]'
+          volume: '5000'
+          volumeNum: 5000
+          active: true
+          closed: false
+          archived: false
+          acceptingOrders: true
+          groupItemTitle: Zuri Zzindia
+          groupItemThreshold: '0'
+          enableOrderBook: true
+          orderPriceMinTickSize: 0.001
+          orderMinSize: 5
+          clobTokenIds: '["zz-token-zzindia-yes","zz-token-zzindia-no"]'
+          negRisk: true
+          spread: 0.002
+          lastTradePrice: 0.03
+          bestBid: 0.029
+          bestAsk: 0.031
+        - id: '900204'
+          question: Will Zane Zzbravo win the 2028 ZZ Fixture Party presidential nomination?
+          conditionId: 0xzz900204
+          slug: will-zane-zzbravo-win-zz-fixture
+          startDate: '2025-07-11T18:35:56.805Z'
+          createdAt: '2025-07-03T20:36:58.88434Z'
+          outcomes: '["Yes", "No"]'
+          outcomePrices: '["0","1"]'
+          active: false
+          closed: false
+          archived: false
+          acceptingOrders: true
+          groupItemTitle: Zane Zzbravo
+          groupItemThreshold: '24'
+          enableOrderBook: true
+          orderPriceMinTickSize: 0.001
+          orderMinSize: 5
+          clobTokenIds: '["zz-token-zzbravo-phantom-yes","zz-token-zzbravo-phantom-no"]'
+          negRisk: true
+          spread: 0.98
+          lastTradePrice: 0
+          bestAsk: 0.98
+        - id: '900290'
+          question: Will Person BJ win the 2028 ZZ Fixture Party presidential nomination?
+          conditionId: 0xzz900290
+          slug: will-person-bj-win-zz-fixture
+          startDate: '2025-07-11T18:35:56.805Z'
+          createdAt: '2025-07-03T20:36:58.88434Z'
+          outcomes: '["Yes", "No"]'
+          outcomePrices: '["0","1"]'
+          volume: '0'
+          volumeNum: 0
+          active: false
+          closed: false
+          archived: false
+          acceptingOrders: true
+          groupItemTitle: Person BJ
+          groupItemThreshold: '91'
+          enableOrderBook: true
+          orderPriceMinTickSize: 0.001
+          orderMinSize: 5
+          clobTokenIds: '["zz-token-placeholder-bj-yes","zz-token-placeholder-bj-no"]'
+          negRisk: true
+          spread: 1
+          lastTradePrice: 0
+          bestBid: 0
+          bestAsk: 1
+failures: []

@@ -1,0 +1,59 @@
+# FIXTURE — eight delegates' Pledge Cards for ballot 1 against price_lock.yml.
+# Fictional candidates (ZZ prefix); salts are made-up hex. Every delegate opens
+# the First Ballot at a starting wealth of 60 (the tests pin it; config is now 100).
+#   m7 commits but never reveals (missing -> empty card).
+#   m8 reveals with the wrong salt (mismatch -> empty card).
+#   m6 lists only D candidates (stays short on R).
+#   m5 bids below reserve and off-tick on two entries (those bids are dropped).
+cards:
+  m1:
+    salt: 0a1b2c3d4e5f60718293a4b5c6d7e8f9
+    bids:
+      - { candidate: D-ZZALPHA, max: 26.0 }
+      - { candidate: R-ZZDELTA, max: 21.5 }
+      - { candidate: R-ZZJULIET, max: 6.0 }
+  m2:
+    salt: 1b2c3d4e5f60718293a4b5c6d7e8f90a
+    bids:
+      - { candidate: R-ZZBRAVO, max: 38.0 }
+      - { candidate: D-ZZALPHA, max: 24.0 }
+      - { candidate: D-ZZGOLF, max: 2.5 }
+  m3:
+    salt: 2c3d4e5f60718293a4b5c6d7e8f90a1b
+    bids:
+      - { candidate: D-ZZALPHA, max: 24.0 }
+      - { candidate: R-ZZBRAVO, max: 36.0 }
+      - { candidate: R-ZZINDIA, max: 9.5 }
+      - { candidate: D-ZZECHO, max: 8.5 }
+  m4:
+    salt: 3d4e5f60718293a4b5c6d7e8f90a1b2c
+    bids:
+      - { candidate: D-ZZCHARLIE, max: 17.0 }
+      - { candidate: R-ZZDELTA, max: 20.0 }
+      - { candidate: D-ZZFOXTROT, max: 4.5 }
+      - { candidate: R-ZZKILO, max: 3.5 }
+  m5:
+    salt: 4e5f60718293a4b5c6d7e8f90a1b2c3d
+    bids:
+      - { candidate: D-ZZCHARLIE, max: 14.0 }
+      - { candidate: R-ZZINDIA, max: 9.25 }
+      - { candidate: D-ZZECHO, max: 9.0 }
+      - { candidate: R-ZZLIMA, max: 2.0 }
+      - { candidate: R-ZZJULIET, max: 5.0 }
+  m6:
+    salt: 5f60718293a4b5c6d7e8f90a1b2c3d4e
+    bids:
+      - { candidate: D-ZZALPHA, max: 30.0 }
+      - { candidate: D-ZZCHARLIE, max: 16.0 }
+      - { candidate: D-ZZHOTEL, max: 1.5 }
+  m7:
+    salt: 60718293a4b5c6d7e8f90a1b2c3d4e5f
+    reveal: false
+    bids:
+      - { candidate: R-ZZBRAVO, max: 40.0 }
+  m8:
+    salt: 718293a4b5c6d7e8f90a1b2c3d4e5f60
+    wrong_salt: ffffffffffffffffffffffffffffffff
+    bids:
+      - { candidate: D-ZZALPHA, max: 35.0 }
+      - { candidate: R-ZZBRAVO, max: 22.0 }

@@ -1,0 +1,528 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "superdelegates": {
+      "claimed_ids": {
+        ".read": "auth != null && auth.token.email_verified === true",
+        "$id": {
+          ".write": "auth != null && auth.token.email_verified === true && !data.exists() && newData.exists() && now < 1797213600000",
+          ".validate": "newData.isString() && newData.val() === auth.uid && $id.matches(/^[A-Za-z][A-Za-z0-9_-]*$/) && $id.length <= 32 && newData.parent().parent().child('claims').child(auth.uid).child('id').val() === $id"
+        }
+      },
+      "claims": {
+        ".read": "auth != null && auth.token.email_verified === true",
+        "$uid": {
+          ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && !data.exists() && newData.exists() && now < 1797213600000",
+          ".validate": "newData.hasChildren(['id', 'name', 'at']) && newData.parent().parent().child('claimed_ids').child(newData.child('id').val()).val() === $uid",
+          "id": {
+            ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z][A-Za-z0-9_-]*$/) && newData.val().length <= 32"
+          },
+          "name": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+          },
+          "at": {
+            ".validate": "newData.val() === now"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "ballots": {
+        "b01": {
+          "commits": {
+            ".read": true,
+            "$uid": {
+              ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && newData.exists() && now >= 1797051600000 && now < 1797213600000",
+              ".validate": "newData.hasChildren(['manager', 'commitment', 'at']) && newData.child('manager').val() === root.child('superdelegates').child('claims').child($uid).child('id').val()",
+              "manager": {
+                ".validate": "newData.isString()"
+              },
+              "commitment": {
+                ".validate": "newData.isString() && newData.val().length === 64 && newData.val().matches(/^[0-9a-f]+$/)"
+              },
+              "at": {
+                ".validate": "newData.val() === now"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "reveals": {
+            ".read": "now >= 1797300000000",
+            "$uid": {
+              ".read": "auth != null && auth.token.email_verified === true && auth.uid === $uid",
+              ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && newData.exists() && now >= 1797213600000 && now < 1797300000000",
+              ".validate": "newData.hasChildren(['manager', 'card', 'salt', 'at']) && newData.child('manager').val() === root.child('superdelegates').child('claims').child($uid).child('id').val() && root.child('superdelegates').child('ballots').child('b01').child('commits').child($uid).exists()",
+              "manager": {
+                ".validate": "newData.isString()"
+              },
+              "card": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 1120"
+              },
+              "salt": {
+                ".validate": "newData.isString() && newData.val().length === 32 && newData.val().matches(/^[0-9a-f]+$/)"
+              },
+              "at": {
+                ".validate": "newData.val() === now"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "$other": {
+            ".read": false,
+            ".write": false
+          }
+        },
+        "b02": {
+          "commits": {
+            ".read": true,
+            "$uid": {
+              ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && newData.exists() && now >= 1802494800000 && now < 1802656800000",
+              ".validate": "newData.hasChildren(['manager', 'commitment', 'at']) && newData.child('manager').val() === root.child('superdelegates').child('claims').child($uid).child('id').val()",
+              "manager": {
+                ".validate": "newData.isString()"
+              },
+              "commitment": {
+                ".validate": "newData.isString() && newData.val().length === 64 && newData.val().matches(/^[0-9a-f]+$/)"
+              },
+              "at": {
+                ".validate": "newData.val() === now"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "reveals": {
+            ".read": "now >= 1802743200000",
+            "$uid": {
+              ".read": "auth != null && auth.token.email_verified === true && auth.uid === $uid",
+              ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && newData.exists() && now >= 1802656800000 && now < 1802743200000",
+              ".validate": "newData.hasChildren(['manager', 'card', 'salt', 'at']) && newData.child('manager').val() === root.child('superdelegates').child('claims').child($uid).child('id').val() && root.child('superdelegates').child('ballots').child('b02').child('commits').child($uid).exists()",
+              "manager": {
+                ".validate": "newData.isString()"
+              },
+              "card": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 1120"
+              },
+              "salt": {
+                ".validate": "newData.isString() && newData.val().length === 32 && newData.val().matches(/^[0-9a-f]+$/)"
+              },
+              "at": {
+                ".validate": "newData.val() === now"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "$other": {
+            ".read": false,
+            ".write": false
+          }
+        },
+        "b03": {
+          "commits": {
+            ".read": true,
+            "$uid": {
+              ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && newData.exists() && now >= 1808539200000 && now < 1808701200000",
+              ".validate": "newData.hasChildren(['manager', 'commitment', 'at']) && newData.child('manager').val() === root.child('superdelegates').child('claims').child($uid).child('id').val()",
+              "manager": {
+                ".validate": "newData.isString()"
+              },
+              "commitment": {
+                ".validate": "newData.isString() && newData.val().length === 64 && newData.val().matches(/^[0-9a-f]+$/)"
+              },
+              "at": {
+                ".validate": "newData.val() === now"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "reveals": {
+            ".read": "now >= 1808787600000",
+            "$uid": {
+              ".read": "auth != null && auth.token.email_verified === true && auth.uid === $uid",
+              ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && newData.exists() && now >= 1808701200000 && now < 1808787600000",
+              ".validate": "newData.hasChildren(['manager', 'card', 'salt', 'at']) && newData.child('manager').val() === root.child('superdelegates').child('claims').child($uid).child('id').val() && root.child('superdelegates').child('ballots').child('b03').child('commits').child($uid).exists()",
+              "manager": {
+                ".validate": "newData.isString()"
+              },
+              "card": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 1120"
+              },
+              "salt": {
+                ".validate": "newData.isString() && newData.val().length === 32 && newData.val().matches(/^[0-9a-f]+$/)"
+              },
+              "at": {
+                ".validate": "newData.val() === now"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "$other": {
+            ".read": false,
+            ".write": false
+          }
+        },
+        "b04": {
+          "commits": {
+            ".read": true,
+            "$uid": {
+              ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && newData.exists() && now >= 1816401600000 && now < 1816563600000",
+              ".validate": "newData.hasChildren(['manager', 'commitment', 'at']) && newData.child('manager').val() === root.child('superdelegates').child('claims').child($uid).child('id').val()",
+              "manager": {
+                ".validate": "newData.isString()"
+              },
+              "commitment": {
+                ".validate": "newData.isString() && newData.val().length === 64 && newData.val().matches(/^[0-9a-f]+$/)"
+              },
+              "at": {
+                ".validate": "newData.val() === now"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "reveals": {
+            ".read": "now >= 1816650000000",
+            "$uid": {
+              ".read": "auth != null && auth.token.email_verified === true && auth.uid === $uid",
+              ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && newData.exists() && now >= 1816563600000 && now < 1816650000000",
+              ".validate": "newData.hasChildren(['manager', 'card', 'salt', 'at']) && newData.child('manager').val() === root.child('superdelegates').child('claims').child($uid).child('id').val() && root.child('superdelegates').child('ballots').child('b04').child('commits').child($uid).exists()",
+              "manager": {
+                ".validate": "newData.isString()"
+              },
+              "card": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 1120"
+              },
+              "salt": {
+                ".validate": "newData.isString() && newData.val().length === 32 && newData.val().matches(/^[0-9a-f]+$/)"
+              },
+              "at": {
+                ".validate": "newData.val() === now"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "$other": {
+            ".read": false,
+            ".write": false
+          }
+        },
+        "b05": {
+          "commits": {
+            ".read": true,
+            "$uid": {
+              ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && newData.exists() && now >= 1824264000000 && now < 1824426000000",
+              ".validate": "newData.hasChildren(['manager', 'commitment', 'at']) && newData.child('manager').val() === root.child('superdelegates').child('claims').child($uid).child('id').val()",
+              "manager": {
+                ".validate": "newData.isString()"
+              },
+              "commitment": {
+                ".validate": "newData.isString() && newData.val().length === 64 && newData.val().matches(/^[0-9a-f]+$/)"
+              },
+              "at": {
+                ".validate": "newData.val() === now"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "reveals": {
+            ".read": "now >= 1824512400000",
+            "$uid": {
+              ".read": "auth != null && auth.token.email_verified === true && auth.uid === $uid",
+              ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && newData.exists() && now >= 1824426000000 && now < 1824512400000",
+              ".validate": "newData.hasChildren(['manager', 'card', 'salt', 'at']) && newData.child('manager').val() === root.child('superdelegates').child('claims').child($uid).child('id').val() && root.child('superdelegates').child('ballots').child('b05').child('commits').child($uid).exists()",
+              "manager": {
+                ".validate": "newData.isString()"
+              },
+              "card": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 1120"
+              },
+              "salt": {
+                ".validate": "newData.isString() && newData.val().length === 32 && newData.val().matches(/^[0-9a-f]+$/)"
+              },
+              "at": {
+                ".validate": "newData.val() === now"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "$other": {
+            ".read": false,
+            ".write": false
+          }
+        },
+        "b06": {
+          "commits": {
+            ".read": true,
+            "$uid": {
+              ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && newData.exists() && now >= 1830920400000 && now < 1831082400000",
+              ".validate": "newData.hasChildren(['manager', 'commitment', 'at']) && newData.child('manager').val() === root.child('superdelegates').child('claims').child($uid).child('id').val()",
+              "manager": {
+                ".validate": "newData.isString()"
+              },
+              "commitment": {
+                ".validate": "newData.isString() && newData.val().length === 64 && newData.val().matches(/^[0-9a-f]+$/)"
+              },
+              "at": {
+                ".validate": "newData.val() === now"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "reveals": {
+            ".read": "now >= 1831168800000",
+            "$uid": {
+              ".read": "auth != null && auth.token.email_verified === true && auth.uid === $uid",
+              ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && newData.exists() && now >= 1831082400000 && now < 1831168800000",
+              ".validate": "newData.hasChildren(['manager', 'card', 'salt', 'at']) && newData.child('manager').val() === root.child('superdelegates').child('claims').child($uid).child('id').val() && root.child('superdelegates').child('ballots').child('b06').child('commits').child($uid).exists()",
+              "manager": {
+                ".validate": "newData.isString()"
+              },
+              "card": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 1120"
+              },
+              "salt": {
+                ".validate": "newData.isString() && newData.val().length === 32 && newData.val().matches(/^[0-9a-f]+$/)"
+              },
+              "at": {
+                ".validate": "newData.val() === now"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "$other": {
+            ".read": false,
+            ".write": false
+          }
+        },
+        "b07": {
+          "commits": {
+            ".read": true,
+            "$uid": {
+              ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && newData.exists() && now >= 1833339600000 && now < 1833501600000",
+              ".validate": "newData.hasChildren(['manager', 'commitment', 'at']) && newData.child('manager').val() === root.child('superdelegates').child('claims').child($uid).child('id').val()",
+              "manager": {
+                ".validate": "newData.isString()"
+              },
+              "commitment": {
+                ".validate": "newData.isString() && newData.val().length === 64 && newData.val().matches(/^[0-9a-f]+$/)"
+              },
+              "at": {
+                ".validate": "newData.val() === now"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "reveals": {
+            ".read": "now >= 1833588000000",
+            "$uid": {
+              ".read": "auth != null && auth.token.email_verified === true && auth.uid === $uid",
+              ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && newData.exists() && now >= 1833501600000 && now < 1833588000000",
+              ".validate": "newData.hasChildren(['manager', 'card', 'salt', 'at']) && newData.child('manager').val() === root.child('superdelegates').child('claims').child($uid).child('id').val() && root.child('superdelegates').child('ballots').child('b07').child('commits').child($uid).exists()",
+              "manager": {
+                ".validate": "newData.isString()"
+              },
+              "card": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 1120"
+              },
+              "salt": {
+                ".validate": "newData.isString() && newData.val().length === 32 && newData.val().matches(/^[0-9a-f]+$/)"
+              },
+              "at": {
+                ".validate": "newData.val() === now"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "$other": {
+            ".read": false,
+            ".write": false
+          }
+        },
+        "b08": {
+          "commits": {
+            ".read": true,
+            "$uid": {
+              ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && newData.exists() && now >= 1835758800000 && now < 1835920800000",
+              ".validate": "newData.hasChildren(['manager', 'commitment', 'at']) && newData.child('manager').val() === root.child('superdelegates').child('claims').child($uid).child('id').val()",
+              "manager": {
+                ".validate": "newData.isString()"
+              },
+              "commitment": {
+                ".validate": "newData.isString() && newData.val().length === 64 && newData.val().matches(/^[0-9a-f]+$/)"
+              },
+              "at": {
+                ".validate": "newData.val() === now"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "reveals": {
+            ".read": "now >= 1836007200000",
+            "$uid": {
+              ".read": "auth != null && auth.token.email_verified === true && auth.uid === $uid",
+              ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && newData.exists() && now >= 1835920800000 && now < 1836007200000",
+              ".validate": "newData.hasChildren(['manager', 'card', 'salt', 'at']) && newData.child('manager').val() === root.child('superdelegates').child('claims').child($uid).child('id').val() && root.child('superdelegates').child('ballots').child('b08').child('commits').child($uid).exists()",
+              "manager": {
+                ".validate": "newData.isString()"
+              },
+              "card": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 1120"
+              },
+              "salt": {
+                ".validate": "newData.isString() && newData.val().length === 32 && newData.val().matches(/^[0-9a-f]+$/)"
+              },
+              "at": {
+                ".validate": "newData.val() === now"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "$other": {
+            ".read": false,
+            ".write": false
+          }
+        },
+        "b09": {
+          "commits": {
+            ".read": true,
+            "$uid": {
+              ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && newData.exists() && now >= 1837569600000 && now < 1837731600000",
+              ".validate": "newData.hasChildren(['manager', 'commitment', 'at']) && newData.child('manager').val() === root.child('superdelegates').child('claims').child($uid).child('id').val()",
+              "manager": {
+                ".validate": "newData.isString()"
+              },
+              "commitment": {
+                ".validate": "newData.isString() && newData.val().length === 64 && newData.val().matches(/^[0-9a-f]+$/)"
+              },
+              "at": {
+                ".validate": "newData.val() === now"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "reveals": {
+            ".read": "now >= 1837818000000",
+            "$uid": {
+              ".read": "auth != null && auth.token.email_verified === true && auth.uid === $uid",
+              ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && newData.exists() && now >= 1837731600000 && now < 1837818000000",
+              ".validate": "newData.hasChildren(['manager', 'card', 'salt', 'at']) && newData.child('manager').val() === root.child('superdelegates').child('claims').child($uid).child('id').val() && root.child('superdelegates').child('ballots').child('b09').child('commits').child($uid).exists()",
+              "manager": {
+                ".validate": "newData.isString()"
+              },
+              "card": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 1120"
+              },
+              "salt": {
+                ".validate": "newData.isString() && newData.val().length === 32 && newData.val().matches(/^[0-9a-f]+$/)"
+              },
+              "at": {
+                ".validate": "newData.val() === now"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "$other": {
+            ".read": false,
+            ".write": false
+          }
+        },
+        "b10": {
+          "commits": {
+            ".read": true,
+            "$uid": {
+              ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && newData.exists() && now >= 1842408000000 && now < 1842570000000",
+              ".validate": "newData.hasChildren(['manager', 'commitment', 'at']) && newData.child('manager').val() === root.child('superdelegates').child('claims').child($uid).child('id').val()",
+              "manager": {
+                ".validate": "newData.isString()"
+              },
+              "commitment": {
+                ".validate": "newData.isString() && newData.val().length === 64 && newData.val().matches(/^[0-9a-f]+$/)"
+              },
+              "at": {
+                ".validate": "newData.val() === now"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "reveals": {
+            ".read": "now >= 1842656400000",
+            "$uid": {
+              ".read": "auth != null && auth.token.email_verified === true && auth.uid === $uid",
+              ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && newData.exists() && now >= 1842570000000 && now < 1842656400000",
+              ".validate": "newData.hasChildren(['manager', 'card', 'salt', 'at']) && newData.child('manager').val() === root.child('superdelegates').child('claims').child($uid).child('id').val() && root.child('superdelegates').child('ballots').child('b10').child('commits').child($uid).exists()",
+              "manager": {
+                ".validate": "newData.isString()"
+              },
+              "card": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 1120"
+              },
+              "salt": {
+                ".validate": "newData.isString() && newData.val().length === 32 && newData.val().matches(/^[0-9a-f]+$/)"
+              },
+              "at": {
+                ".validate": "newData.val() === now"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "$other": {
+            ".read": false,
+            ".write": false
+          }
+        },
+        "$other": {
+          ".read": false,
+          ".write": false
+        }
+      },
+      "$other": {
+        ".read": false,
+        ".write": false
+      }
+    },
+    "$other": {
+      ".read": false,
+      ".write": false
+    }
+  }
+}

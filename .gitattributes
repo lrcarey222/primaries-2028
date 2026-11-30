@@ -1,0 +1,13 @@
+# LF in the working tree on every platform.
+#
+# tests/unit/generated-fresh.test.mjs compares the committed generated/config.js
+# and docs/rulebook.md byte-for-byte against freshly generated content. Node
+# writes LF. Without this, a fresh clone on Windows checks those files out with
+# CRLF and the suite fails on line endings alone, which is a miserable first
+# experience and tells you nothing true.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.webp binary
+*.ico binary

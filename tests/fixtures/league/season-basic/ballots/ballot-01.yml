@@ -1,0 +1,89 @@
+# FIXTURE — fictional candidates only (reserved ZZ prefix). Not a measurement.
+meta:
+  ballot: 1
+  price_lock_sha256: fixture
+  seed: fixture-seed-1
+  commit_hashes: []
+  resolved_at: 2026-12-14T21:05
+managers:
+  - { id: m1, wealth_in: 60.0, spent: 32.5, cash_left: 27.5, card_status: revealed }
+  - { id: m2, wealth_in: 60.0, spent: 43.0, cash_left: 17.0, card_status: revealed }
+  - { id: m3, wealth_in: 60.0, spent: 36.0, cash_left: 24.0, card_status: revealed }
+lots:
+  - lot_id: b01-D-ZZALPHA-1
+    candidate: D-ZZALPHA
+    party: D
+    reserve: 22.0
+    p_lock: 0.22
+    winner: m1
+    price: 23.5
+    second_bid: 23.5
+    pass: 1
+    bid_count: 2
+  - lot_id: b01-R-ZZBRAVO-1
+    candidate: R-ZZBRAVO
+    party: R
+    reserve: 9.0
+    p_lock: 0.09
+    winner: m1
+    price: 9.0
+    second_bid: null
+    pass: 2
+    bid_count: 1
+  - lot_id: b01-D-ZZECHO-1
+    candidate: D-ZZECHO
+    party: D
+    reserve: 3.0
+    p_lock: 0.03
+    winner: m2
+    price: 3.0
+    second_bid: null
+    pass: 1
+    bid_count: 1
+  - lot_id: b01-R-ZZDELTA-1
+    candidate: R-ZZDELTA
+    party: R
+    reserve: 40.0
+    p_lock: 0.40
+    winner: m2
+    price: 40.0
+    second_bid: null
+    pass: 1
+    bid_count: 1
+  - lot_id: b01-D-ZZCHARLIE-1
+    candidate: D-ZZCHARLIE
+    party: D
+    reserve: 30.0
+    p_lock: 0.30
+    winner: m3
+    price: 31.0
+    second_bid: 31.0
+    pass: 1
+    bid_count: 3
+  - lot_id: b01-R-ZZFOXTROT-1
+    candidate: R-ZZFOXTROT
+    party: R
+    reserve: 5.0
+    p_lock: 0.05
+    winner: m3
+    price: 5.0
+    second_bid: null
+    pass: 2
+    bid_count: 1
+  - lot_id: b01-R-ZZGOLF-1
+    candidate: R-ZZGOLF
+    party: R
+    reserve: 12.0
+    p_lock: 0.12
+    winner: null
+    price: null
+    second_bid: null
+    pass: null
+    bid_count: 0
+audit:
+  - "m1 won D-ZZALPHA at 23.5 (pass 1)"
+  - "m1 won R-ZZBRAVO at 9.0 (pass 2)"
+  - "m2 won D-ZZECHO at 3.0 (pass 1)"
+  - "m2 won R-ZZDELTA at 40.0 (pass 1)"
+  - "m3 won D-ZZCHARLIE at 31.0 (pass 1)"
+  - "m3 won R-ZZFOXTROT at 5.0 (pass 2)"

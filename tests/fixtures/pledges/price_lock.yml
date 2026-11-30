@@ -1,0 +1,22 @@
+# FIXTURE — fictional candidates only (ZZ prefix). Shaped like a sealed price lock
+# (league/prices/ballot-NN.yml) as scripts/30_resolve_ballot.mjs poolFromPriceLock
+# reads it. The authoritative price-lock format belongs to scripts/10_price_lock.mjs.
+# 8 delegates, 6 eligible candidates per party -> L = ceil(8 x 1 / 6) = 2 lots each.
+meta:
+  ballot: 1
+  price_lock: 2026-12-11T23:59
+open_parties: [D, R]
+candidates:
+  - { candidate: D-ZZALPHA, party: D, name: Zara Alpha, p_lock: 0.221, eligible: true, lots: 2 }
+  - { candidate: D-ZZCHARLIE, party: D, name: Zoe Charlie, p_lock: 0.15, eligible: true, lots: 2 }
+  - { candidate: D-ZZECHO, party: D, name: Zack Echo, p_lock: 0.08, eligible: true, lots: 2 }
+  - { candidate: D-ZZFOXTROT, party: D, name: Zia Foxtrot, p_lock: 0.04, eligible: true, lots: 2 }
+  - { candidate: D-ZZGOLF, party: D, name: Zeb Golf, p_lock: 0.02, eligible: true, lots: 2 }
+  - { candidate: D-ZZHOTEL, party: D, name: Zola Hotel, p_lock: 0.012, eligible: true, lots: 2 }
+  - { candidate: D-ZZNOVEMBER, party: D, name: Zed November, p_lock: 0.004, eligible: false }
+  - { candidate: R-ZZBRAVO, party: R, name: Zeke Bravo, p_lock: 0.35, eligible: true, lots: 2 }
+  - { candidate: R-ZZDELTA, party: R, name: Zelda Delta, p_lock: 0.18, eligible: true, lots: 2 }
+  - { candidate: R-ZZINDIA, party: R, name: Zane India, p_lock: 0.09, eligible: true, lots: 2 }
+  - { candidate: R-ZZJULIET, party: R, name: Zuri Juliet, p_lock: 0.05, eligible: true, lots: 2 }
+  - { candidate: R-ZZKILO, party: R, name: Zion Kilo, p_lock: 0.03, eligible: true, lots: 2 }
+  - { candidate: R-ZZLIMA, party: R, name: Zora Lima, p_lock: 0.015, eligible: true, lots: 2 }

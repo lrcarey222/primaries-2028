@@ -1,0 +1,25 @@
+# The Chair's roster of delegates (lib/roster.js, validated by npm run validate).
+#
+# Each delegate id is bound to the ONE Firebase sign-in (uid) allowed to submit
+# Pledge Card commitments and reveals for it (docs/design.md section 5; Firebase
+# approved by the Chair on 2026-11-30). Delegates sign in on the Pledge Card with
+# an email link and claim an id; `npm run pull-claims` proposes the entries below
+# from those claims, and the Chair CONFIRMS them by committing this file.
+# scripts/33_pull_pledges.mjs accepts a pledge only from the uid bound here to the
+# delegate it names; anything else is logged and set aside.
+#
+# The First Ballot seats exactly these delegates (scripts/30_resolve_ballot.mjs
+# refuses to seal it while this list is empty). Keep it to managers.max entries.
+# uid: null (or no uid) means the delegate submits only through the Chair, who
+# files their blocks by hand with scripts/32_ingest_pledge.mjs.
+#
+# Example (fictional uids):
+#   delegates:
+#     - id: m1
+#       uid: zzUidOne000000000000000000a
+#       name: Zara Alpha
+#     - id: m2
+#       uid: null
+#       note: no email; hands the Chair a printed block
+version: 1
+delegates: []

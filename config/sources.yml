@@ -1,0 +1,224 @@
+# =============================================================================
+# SUPERDELEGATES — source registry
+# -----------------------------------------------------------------------------
+# GUARDRAIL 6: check terms of service before writing any scraper. Report, then wait.
+#
+# STATUS SEMANTICS, enforced by scripts/lib/ingest.js:
+#   verified            live fetching permitted
+#   needs_verification  live fetching REFUSED. Fixtures only.
+#   blocked             the pipeline REFUSES TO RUN if any ingester points at this
+#                       source. Not a warning. A hard stop.
+#
+# ROLE says what a source is for:
+#   scoring     sets a number that scores (the reference price)
+#   crosscheck  can flag a scoring number for the Chair's review, never changes one
+#   context     shown on the site, never scored (news, badges, attention)
+#   results     the Roll Call: who was nominated
+#
+# The midterms-era review of rater, polling and results sources is in
+# docs/tos-review.md (inherited). Sources nothing in this league uses were
+# removed from the registry on 2026-11-29.
+# =============================================================================
+
+meta:
+  version: 1.0.0
+  last_reviewed: 2026-11-29
+  reviewed_by: the Chair
+
+defaults:
+  status: needs_verification
+  timeout_seconds: 20
+  retries: 2
+  min_seconds_between_requests: 2
+  # Generic on purpose: no personal or project details in any request.
+  user_agent: "superdelegates/0.1 (private non-commercial fantasy league)"
+
+sources:
+  # ---------------------------------------------------------------------------
+  # PRICES — the scoring source and its cross-check
+  # ---------------------------------------------------------------------------
+  polymarket_gamma:
+    label: Polymarket (Gamma API, market metadata)
+    kind: probability
+    role: scoring
+    status: verified
+    access: free
+    tos_checked: 2026-11-29
+    tos_note: >-
+      VERIFIED by the Chair's sign-off on 2026-11-29: a private, non-commercial
+      friends' league reading public market data is neither a "Capital Market
+      Client" nor a "market data distributor" within Polymarket Terms of Use
+      section 4.2, so neither restriction applies. No account and no key: the Gamma
+      API serves market data unauthenticated, so there is no developer agreement
+      to accept (the clause that disqualified Kalshi). robots.txt is permissive.
+      Trading is blocked for US persons; this league does not trade, it only reads.
+
+      USE: the 2028 Democratic and Republican presidential-nominee events
+      (/events?slug=democratic-presidential-nominee-2028 and
+      republican-presidential-nominee-2028), which are negRisk events with roughly
+      128 slots each. Filter markets to active && acceptingOrders && bestBid != null:
+      many slots are inactive placeholders, and at least one phantom duplicate
+      exists. Candidate name = groupItemTitle; token = the YES clobTokenIds[0].
+    endpoint: https://gamma-api.polymarket.com
+    cadence: at_lock
+
+  polymarket_clob:
+    label: Polymarket (CLOB API, price history and quotes)
+    kind: probability
+    role: scoring
+    status: verified
+    access: free
+    tos_checked: 2026-11-29
+    tos_note: >-
+      VERIFIED on the same Chair sign-off as polymarket_gamma (Terms of Use
+      section 4.2, 2026-11-29). Public, unauthenticated read endpoints only.
+
+      USE: /prices-history?market={tokenId}&startTs=&endTs=&fidelity=1440 for daily
+      history (explicit ranges are limited to about 15 days per request; points
+      are {t, p}); /midpoint?token_id= and /book?token_id= for the live quote and
+      spread at the lock.
+
+      ASSUMPTION NOT YET CHECKED: that `p` in prices-history is always the
+      midpoint. The reference price records it as "the source's price" and the
+      recipe does not depend on which side it is, but a human should confirm it
+      against /midpoint on a quiet market before the First Ballot.
+    endpoint: https://clob.polymarket.com
+    cadence: at_lock
+
+  predictit:
+    label: PredictIt (public market data feed)
+    kind: probability
+    role: crosscheck
+    status: needs_verification
+    access: free
+    tos_checked: null
+    tos_note: >-
+      Terms NOT YET READ by a human. Until they are, live fetches are refused and
+      the price cross-check reports "not run" rather than passing silently. Planned
+      use once cleared: /api/marketdata/all/, the 2028 party-nomination markets,
+      price = midpoint of bestBuyYesCost and bestSellYesCost when both exist (never
+      lastTradePrice). There is no public history endpoint, so the daily job keeps
+      a snapshot in league/snapshots/daily/.
+    endpoint: https://www.predictit.org/api/marketdata/all/
+    cadence: daily
+
+  kalshi:
+    label: Kalshi
+    kind: probability
+    role: scoring
+    status: blocked
+    access: account
+    tos_checked: 2026-09-02
+    tos_note: >-
+      BLOCKED. Carried over unchanged from the midterms league's review; the
+      reasoning applies to this league exactly as it did to that one. The
+      Developer Agreement (v1.1) was read in full on 2026-09-02 after the
+      commissioner supplied the PDF; kalshi.com/developer-agreement had returned
+      429 to four automated requests. It rules this use out twice over.
+
+      Section 3, opening line: "Use of Kalshi APIs is expressly limited to facilitating
+      a member's own trading on the Exchange; all other usages are disallowed and may
+      result in account suspension." A fantasy league is not the member's own trading.
+
+      Section 3.1 then prohibits exactly what this pipeline is built to do:
+      "Collecting, caching, aggregating, or storing data or content accessed via the API
+      except for purposes of facilitating your own trading on Kalshi. You may not share
+      such data or content with third parties in any manner without prior written
+      authorization from Kalshi." The ledger stores prices in git permanently, the
+      league settles against sealed lock prices, and the site shares those figures
+      with every manager. Three separate violations.
+
+      Section 6.4 additionally requires prior written approval before any public
+      disclosure relating to Kalshi or its data.
+
+      NOT a paperwork problem and not fixable by a rate limit or an attribution line.
+      The only route to compliance is prior written authorization from Kalshi, which
+      would have to be requested and granted before any ingester is written. Until
+      then this stays blocked, and the pipeline refuses to run against it. No
+      ingester, and no Kalshi branding anywhere.
+
+      NOTE ON THE ACCOUNT: the commissioner has a Kalshi account and it remains
+      perfectly usable for trading. It is the API-for-a-league use that is prohibited.
+      Do not generate an API key for this project — accessing the API is itself
+      acceptance of this Agreement (section 1).
+    endpoint: null
+    cadence: continuous
+
+  # ---------------------------------------------------------------------------
+  # CONTEXT — never scored
+  # ---------------------------------------------------------------------------
+  gdelt:
+    label: GDELT DOC 2.0 API
+    kind: news
+    role: context
+    status: verified
+    access: free
+    tos_checked: 2026-09-01
+    tos_note: >-
+      VERIFIED AND CLEAN. GDELT states that all its datasets are available for
+      unlimited and unrestricted use for any academic, commercial or governmental
+      purpose without fee, with programmatic access included. One obligation, which
+      the site must honour: any use or redistribution must cite the GDELT Project
+      and link to https://www.gdeltproject.org/ on every page that shows it.
+      Courtesy rate: at least 5 seconds between requests (also enforced by
+      scoring.yml news.gdelt_delay_ms). A query returns at most 75 records, so The
+      Wire accumulates daily. The artlist response shape ({articles: [{url,
+      url_mobile, title, seendate, socialimage, domain, language,
+      sourcecountry}]}) was confirmed against a live response on 2026-11-29 and
+      is recorded in scripts/ingesters/gdelt.mjs.
+    endpoint: https://api.gdeltproject.org/api/v2/doc/doc
+    cadence: daily
+    min_seconds_between_requests: 5
+
+  fec:
+    label: FEC API (openFEC)
+    kind: fundamentals
+    role: context
+    status: verified
+    access: account
+    tos_checked: 2026-09-01
+    tos_note: >-
+      Official US government API, free, explicitly built for programmatic access,
+      1,000 requests/hour on a free api.data.gov key. The key is an account
+      dependency under GUARDRAIL 7 and was approved by the commissioner. USE: the
+      Declared badge (Form 2 statement of candidacy for a mapped candidate) and the
+      Out badge (committee termination). Candidate-to-FEC-id mapping lives in
+      league/aliases.yml. Badges are context and never score.
+    endpoint: https://api.open.fec.gov/v1/
+    cadence: daily
+    key_env: FEC_API_KEY
+
+  wikipedia_pageviews:
+    label: Wikimedia pageviews API
+    kind: attention
+    role: context
+    status: needs_verification
+    access: free
+    tos_checked: null
+    tos_note: >-
+      Wikimedia API usage policy NOT YET READ by a human for this use. Planned:
+      one daily per-article pageviews call per pooled candidate, shown as a
+      sparkline (flavour only, never scored), with a descriptive User-Agent that
+      carries no personal details. Fixtures only until verified.
+    endpoint: https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/
+    cadence: daily
+
+  # ---------------------------------------------------------------------------
+  # RESULTS — the Roll Call
+  # ---------------------------------------------------------------------------
+  commissioner_manual:
+    label: The Chair's manual entry
+    kind: results
+    role: results
+    status: verified
+    access: free
+    tos_checked: 2026-11-29
+    tos_note: >-
+      A human typing into a form needs no terms of service. The Chair records each
+      party's nominee in league/results.yml (Result form, citing a source) when the
+      nominee is formally nominated and accepts. Entries are attributed and dated
+      like any other ruling. Always available, so the league can settle even if
+      every automated path fails.
+    endpoint: null
+    manual_entry: true
+    cadence: irregular

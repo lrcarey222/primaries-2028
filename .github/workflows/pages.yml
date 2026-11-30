@@ -1,0 +1,85 @@
+name: Publish the site
+
+# Builds site/ from the committed league/ records and publishes it to GitHub Pages.
+#
+# NOTE ON VISIBILITY: GitHub Pages is not available for private repositories on
+# the Free plan. On Pro or Team it works, but the published site is PUBLIC —
+# restricting who can read it needs Enterprise Cloud. So enabling this makes the
+# league's leaderboard, stakes and Floor Reports world-readable.
+#
+# Nothing here is secret, but it is a decision rather than a detail, which is why
+# this workflow does not run on push. Enable it deliberately.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      SKIP_LIVE_DATA: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - name: Build the site from the committed league records
+        run: node scripts/21_build_site.mjs
+
+      # The published tree keeps the repo's shape (site/, pledge/, lib/ and
+      # generated/ side by side) because the Pledge Card imports ../lib/*.js and
+      # ../generated/*.js directly, with no build step, and links the shared
+      # theme ../site/theme.css; the site links ../pledge/index.html. The root
+      # index.html forwards to site/.
+      - name: Assemble the published tree
+        run: |
+          mkdir -p _site/site _site/pledge _site/generated _site/lib
+          cp site/*.html site/theme.css site/site.css _site/site/
+          cp -r pledge/. _site/pledge/
+          cp generated/*.js _site/generated/
+          cp lib/*.js _site/lib/
+          printf '%s\n' '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=site/index.html"><title>Superdelegates</title><a href="site/index.html">Superdelegates</a>' > _site/index.html
+          touch _site/.nojekyll
+          echo "Published tree:" && find _site -type f | sort | sed 's/^/  /'
+
+      # Every relative import in the browser module graph must resolve in the
+      # published tree. Module names may contain letters, digits, _ and -.
+      - name: Check that every browser import and page link resolves
+        run: |
+          fail=0
+          for f in _site/lib/*.js _site/pledge/*.js; do
+            dir=$(dirname "$f")
+            for dep in $(grep -oE '(from |import\()"\.{1,2}/[A-Za-z0-9_./-]+\.js"' "$f" | sed -E 's/^(from |import\()"//; s/"$//'); do
+              if [ ! -f "$dir/$dep" ]; then echo "MISSING: $dir/$dep (needed by $f)"; fail=1; fi
+            done
+          done
+          for f in _site/site/*.html; do
+            for dep in $(grep -oE 'href="[A-Za-z0-9_./-]+\.(css|html)"' "$f" | sed -E 's/^href="//; s/"$//'); do
+              if [ ! -f "_site/site/$dep" ]; then echo "MISSING: _site/site/$dep (linked from $f)"; fail=1; fi
+            done
+          done
+          [ "$fail" = "0" ] && echo "every import and link resolves"
+          exit $fail
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

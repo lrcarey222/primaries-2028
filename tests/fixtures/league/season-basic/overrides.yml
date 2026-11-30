@@ -1,0 +1,12 @@
+# FIXTURE — fictional candidates only (reserved ZZ prefix). Not a measurement.
+meta:
+  version: 1.0.0
+overrides:
+  - id: ovr-b02-m3-mark-r-zzfoxtrot
+    kind: set_value
+    target: { ballot: 2, manager: m3, candidate: R-ZZFOXTROT, kind: mark, ledger_row: "b02:m3:R-ZZFOXTROT:mark" }
+    value: -1.0
+    source: "fixture: re-fetched history, five valid days"
+    reason: The lock price was NA (too few valid days); recomputed from a re-fetch.
+    ruled_by: the-chair
+    ruled_at: 2027-02-13T12:00

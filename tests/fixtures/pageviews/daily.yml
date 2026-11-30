@@ -1,0 +1,51 @@
+# SYNTHETIC. Mirrors the Wikimedia per-article daily pageviews response
+# ({items: [{project, article, granularity, timestamp, access, agent, views}]})
+# wrapped per candidate. Fictional ZZ articles. One day is missing on purpose
+# (2026-11-25 for Zara_Alpha): it must become NA, never 0.
+failures: []
+results:
+  - subject: D-ZZALPHA
+    article: Zara_Alpha
+    items:
+      - {project: en.wikipedia, article: Zara_Alpha, granularity: daily, timestamp: '2026111000', access: all-access, agent: user, views: 1230}
+      - {project: en.wikipedia, article: Zara_Alpha, granularity: daily, timestamp: '2026111100', access: all-access, agent: user, views: 1237}
+      - {project: en.wikipedia, article: Zara_Alpha, granularity: daily, timestamp: '2026111200', access: all-access, agent: user, views: 1204}
+      - {project: en.wikipedia, article: Zara_Alpha, granularity: daily, timestamp: '2026111300', access: all-access, agent: user, views: 1211}
+      - {project: en.wikipedia, article: Zara_Alpha, granularity: daily, timestamp: '2026111400', access: all-access, agent: user, views: 1218}
+      - {project: en.wikipedia, article: Zara_Alpha, granularity: daily, timestamp: '2026111500', access: all-access, agent: user, views: 1225}
+      - {project: en.wikipedia, article: Zara_Alpha, granularity: daily, timestamp: '2026111600', access: all-access, agent: user, views: 1232}
+      - {project: en.wikipedia, article: Zara_Alpha, granularity: daily, timestamp: '2026111700', access: all-access, agent: user, views: 1239}
+      - {project: en.wikipedia, article: Zara_Alpha, granularity: daily, timestamp: '2026111800', access: all-access, agent: user, views: 1206}
+      - {project: en.wikipedia, article: Zara_Alpha, granularity: daily, timestamp: '2026111900', access: all-access, agent: user, views: 1213}
+      - {project: en.wikipedia, article: Zara_Alpha, granularity: daily, timestamp: '2026112000', access: all-access, agent: user, views: 1220}
+      - {project: en.wikipedia, article: Zara_Alpha, granularity: daily, timestamp: '2026112100', access: all-access, agent: user, views: 1227}
+      - {project: en.wikipedia, article: Zara_Alpha, granularity: daily, timestamp: '2026112200', access: all-access, agent: user, views: 1234}
+      - {project: en.wikipedia, article: Zara_Alpha, granularity: daily, timestamp: '2026112300', access: all-access, agent: user, views: 1201}
+      - {project: en.wikipedia, article: Zara_Alpha, granularity: daily, timestamp: '2026112400', access: all-access, agent: user, views: 1208}
+      - {project: en.wikipedia, article: Zara_Alpha, granularity: daily, timestamp: '2026112600', access: all-access, agent: user, views: 1222}
+      - {project: en.wikipedia, article: Zara_Alpha, granularity: daily, timestamp: '2026112700', access: all-access, agent: user, views: 1229}
+      - {project: en.wikipedia, article: Zara_Alpha, granularity: daily, timestamp: '2026112800', access: all-access, agent: user, views: 1236}
+      - {project: en.wikipedia, article: Zara_Alpha, granularity: daily, timestamp: '2026112900', access: all-access, agent: user, views: 1203}
+  - subject: R-ZZBRAVO
+    article: Zeke_Bravo
+    items:
+      - {project: en.wikipedia, article: Zeke_Bravo, granularity: daily, timestamp: '2026111000', access: all-access, agent: user, views: 330}
+      - {project: en.wikipedia, article: Zeke_Bravo, granularity: daily, timestamp: '2026111100', access: all-access, agent: user, views: 337}
+      - {project: en.wikipedia, article: Zeke_Bravo, granularity: daily, timestamp: '2026111200', access: all-access, agent: user, views: 304}
+      - {project: en.wikipedia, article: Zeke_Bravo, granularity: daily, timestamp: '2026111300', access: all-access, agent: user, views: 311}
+      - {project: en.wikipedia, article: Zeke_Bravo, granularity: daily, timestamp: '2026111400', access: all-access, agent: user, views: 318}
+      - {project: en.wikipedia, article: Zeke_Bravo, granularity: daily, timestamp: '2026111500', access: all-access, agent: user, views: 325}
+      - {project: en.wikipedia, article: Zeke_Bravo, granularity: daily, timestamp: '2026111600', access: all-access, agent: user, views: 332}
+      - {project: en.wikipedia, article: Zeke_Bravo, granularity: daily, timestamp: '2026111700', access: all-access, agent: user, views: 339}
+      - {project: en.wikipedia, article: Zeke_Bravo, granularity: daily, timestamp: '2026111800', access: all-access, agent: user, views: 306}
+      - {project: en.wikipedia, article: Zeke_Bravo, granularity: daily, timestamp: '2026111900', access: all-access, agent: user, views: 313}
+      - {project: en.wikipedia, article: Zeke_Bravo, granularity: daily, timestamp: '2026112000', access: all-access, agent: user, views: 320}
+      - {project: en.wikipedia, article: Zeke_Bravo, granularity: daily, timestamp: '2026112100', access: all-access, agent: user, views: 327}
+      - {project: en.wikipedia, article: Zeke_Bravo, granularity: daily, timestamp: '2026112200', access: all-access, agent: user, views: 334}
+      - {project: en.wikipedia, article: Zeke_Bravo, granularity: daily, timestamp: '2026112300', access: all-access, agent: user, views: 301}
+      - {project: en.wikipedia, article: Zeke_Bravo, granularity: daily, timestamp: '2026112400', access: all-access, agent: user, views: 308}
+      - {project: en.wikipedia, article: Zeke_Bravo, granularity: daily, timestamp: '2026112500', access: all-access, agent: user, views: 315}
+      - {project: en.wikipedia, article: Zeke_Bravo, granularity: daily, timestamp: '2026112600', access: all-access, agent: user, views: 322}
+      - {project: en.wikipedia, article: Zeke_Bravo, granularity: daily, timestamp: '2026112700', access: all-access, agent: user, views: 329}
+      - {project: en.wikipedia, article: Zeke_Bravo, granularity: daily, timestamp: '2026112800', access: all-access, agent: user, views: 336}
+      - {project: en.wikipedia, article: Zeke_Bravo, granularity: daily, timestamp: '2026112900', access: all-access, agent: user, views: 303}

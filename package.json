@@ -1,0 +1,40 @@
+{
+  "name": "superdelegates",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Superdelegates — a private sealed-bid auction league for the 2028 US presidential nominations, priced off live prediction-market odds.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "validate": "node scripts/00_validate_config.mjs",
+    "bundle": "node scripts/01_build_config_bundle.mjs",
+    "rulebook": "node scripts/99_build_rulebook.mjs",
+    "build": "npm run validate && npm run bundle && npm run rulebook && npm run firebase-rules",
+    "test": "node --test \"tests/unit/*.test.mjs\"",
+    "check": "npm run validate && npm run test",
+    "calibrate": "node scripts/05_calibrate.mjs",
+    "pool": "node scripts/03_export_pool.mjs",
+    "price-lock": "node scripts/10_price_lock.mjs",
+    "score": "node scripts/11_score_ballot.mjs",
+    "wire": "node scripts/12_news_wire.mjs",
+    "daily": "node scripts/13_daily_snapshot.mjs",
+    "briefing": "node scripts/20_write_briefing.mjs",
+    "site": "node scripts/21_build_site.mjs",
+    "current": "node scripts/22_current_ballot.mjs",
+    "resolve": "node scripts/30_resolve_ballot.mjs",
+    "rollcall": "node scripts/31_roll_call.mjs",
+    "pledge-ingest": "node scripts/32_ingest_pledge.mjs",
+    "pull-pledges": "node scripts/33_pull_pledges.mjs",
+    "pull-claims": "node scripts/34_pull_claims.mjs",
+    "firebase-rules": "node scripts/40_firebase_rules.mjs",
+    "rehearse": "node scripts/90_rehearse_season.mjs",
+    "bundle:site": "node scripts/24_bundle_site.mjs dist/superdelegates-site.html",
+    "bundle:pledge": "node scripts/25_bundle_pledge.mjs dist/pledge-card.html"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.123.0",
+    "js-yaml": "^4.1.0"
+  }
+}

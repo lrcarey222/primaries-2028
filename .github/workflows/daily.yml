@@ -1,0 +1,65 @@
+name: Daily
+
+# The hold between locks (docs/design.md section 2, step 5): display-only marks
+# and the PredictIt cross-check snapshot, The Wire, the weekly Floor Report when
+# one is due, and the site. NOTHING here affects scoring.
+#
+# Source gaps are tolerated: each data step may fail on its own (a venue is
+# down, a key is missing) and the rest still run. A failed fetch writes NA and a
+# gap, never a fixture (scripts/lib/ingest.js). The site always rebuilds.
+on:
+  schedule:
+    - cron: "30 11 * * *" # 06:30 / 07:30 ET
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily
+  cancel-in-progress: false
+
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    env:
+      SKIP_LIVE_DATA: "false"
+      FEC_API_KEY: ${{ secrets.FEC_API_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - name: Where are we in the season?
+        run: node scripts/22_current_ballot.mjs
+      - name: Daily snapshot (display marks, PredictIt cross-check)
+        continue-on-error: true
+        run: node scripts/13_daily_snapshot.mjs --if-absent
+      - name: The Wire (GDELT, FEC badges, attention)
+        continue-on-error: true
+        run: node scripts/12_news_wire.mjs
+      - name: The Floor Report (only when a week is due and the report validates)
+        continue-on-error: true
+        run: node scripts/20_write_briefing.mjs
+      # Snapshots and news are records (no rebuild): they are pushed first, on
+      # their own, before the site is built. The site is derived: if another
+      # workflow (ballot, resolve) pushed a site meanwhile, push-with-retry.sh
+      # rebuilds it on top of the remote instead of leaving a rebase stuck.
+      - name: Commit the day's records
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          bash .github/scripts/push-with-retry.sh "Daily: snapshot and wire ($(date -u +%F))" "" \
+            league/snapshots league/news league/classifications league/briefings league/aliases.yml generated/wire.js
+      # Re-export the pool so a price ruling the Chair recorded since the lock
+      # shows on the Pledge Card (scripts/03 applies the rulings the resolver will).
+      - name: Export the pool for the Pledge Card
+        run: node scripts/03_export_pool.mjs
+      - name: Build the site
+        run: node scripts/21_build_site.mjs
+      - name: Commit the pool and the site
+        run: |
+          bash .github/scripts/push-with-retry.sh "Daily: pool and site ($(date -u +%F))" \
+            "node scripts/03_export_pool.mjs && node scripts/21_build_site.mjs" generated/pool.js site

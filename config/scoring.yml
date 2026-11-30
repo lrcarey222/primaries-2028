@@ -1,0 +1,270 @@
+# =============================================================================
+# SUPERDELEGATES — scoring
+# -----------------------------------------------------------------------------
+# GUARDRAIL 3: every number the league runs on lives in this file (or in
+# config/league.yml). A numeric literal in lib/ without a `// literal-ok:`
+# justification fails tests/unit/guardrails.test.mjs.
+#
+# docs/design.md is the specification. Every value below is a DEFAULT taken from
+# it, and none is tuned: meta.tuned stays false until scripts/05_calibrate.mjs
+# signs the economy off.
+#
+# All prices are PROBABILITIES in [0, 1]. A raw 22 where 0.22 belongs is rejected
+# by the schema, because it would scale every figure it touches by a hundred.
+# Money is Favors (written ƒ). A stake ("lot") is lot_contracts contracts on one
+# candidate, so a lot on a 0.22 candidate costs ƒ22.0 at reserve.
+# =============================================================================
+
+meta:
+  version: 0.1.0
+  # Every ledger row records the version it was scored under, so a re-score under
+  # new values is visibly a new scoring run rather than a silent rewrite.
+  tuned: false
+
+# -----------------------------------------------------------------------------
+# Reference price P_c (design section 3) — lib/market.js
+# -----------------------------------------------------------------------------
+market:
+  # Source ids in config/sources.yml. The scoring source sets the price; the
+  # cross-check source can flag a price for review but never changes one.
+  scoring_source: polymarket_clob
+  crosscheck_source: predictit
+  # Daily points over this many days ending at the lock. Missing days carry the
+  # last value forward (history is sparse).
+  window_days: 7
+  # Fewer real (non-carried) points than this and the source yields NA.
+  min_valid_days: 4
+  # Trimmed mean: drop this many of the highest AND this many of the lowest days.
+  trim: 1
+  # Round the reference price to this (the venue tick below 10 cents).
+  price_precision: 0.001
+  # Flag needs_review when |P_pm - P_pi| > max(crosscheck_abs, crosscheck_rel x P_pm).
+  crosscheck_abs: 0.02
+  crosscheck_rel: 0.25
+  # Where each party's nomination is listed. Polymarket Gamma event slugs (negRisk
+  # events). These name a market, not a candidate.
+  polymarket_events:
+    D: democratic-presidential-nominee-2028
+    R: republican-presidential-nominee-2028
+  # PredictIt has no slug: a market is a party's nomination market when its name
+  # contains EVERY one of these words (case-insensitive).
+  predictit_match:
+    D: ["2028", democratic, nomin]
+    R: ["2028", republican, nomin]
+  # CLOB prices-history: one point per this many minutes (1440 = daily), and at
+  # most this many days per request (the venue rejects explicit ranges of more
+  # than about 15 days, so the script pages through longer ranges).
+  history_fidelity_minutes: 1440
+  history_max_range_days: 14
+
+# -----------------------------------------------------------------------------
+# Eligibility — who is in a ballot's pool (design section 4)
+# -----------------------------------------------------------------------------
+pool:
+  # Reference price at the lock must be at least this.
+  pool_floor: 0.01
+  # The market must have existed at least this long at the lock: its start date
+  # AND its first price point must both be at least this old (a placeholder slot
+  # renamed into a new candidate keeps its original start date).
+  min_listing_age_days: 14
+  # How far back the lock looks for that first price point. Venue history is
+  # sparse, so a long-listed market can have no point at all in the few days
+  # just past min_listing_age_days; looking only min_listing_age_days +
+  # window_days back would then call it "too new". Only the age test reads
+  # points this old: the reference price still uses the window (plus the same
+  # min_listing_age_days + window_days of carry-in it always had). Must be at
+  # least min_listing_age_days + market.window_days.
+  listing_lookback_days: 90
+  # Live spread at the lock must be at most max(spread_abs, spread_rel x mid).
+  spread_abs: 0.01
+  spread_rel: 0.5
+  # Per-market lifetime volume (USD, the Gamma API's `volumeNum`, else `volume`).
+  # CHECKED against the live Gamma events on 2026-11-29: every active slot in
+  # both events had a lifetime volume of about 0.99 million or more, while the
+  # inactive placeholder slots ("Person ..") had 0 and the phantom duplicate
+  # reported none. So this floor does not bind on any listed candidate today.
+  # It is there to keep out a slot that was activated but has barely traded.
+  # The floor price and the spread test do the real screening. The lock file
+  # records each candidate's volume so the Chair can move this with evidence.
+  min_volume: 10000
+
+# -----------------------------------------------------------------------------
+# Sealed-bid auction — Pledge Cards (design section 5) — lib/auction.js
+# -----------------------------------------------------------------------------
+auction:
+  # Contracts per stake. Reserve r_c = lot_contracts x P_c Favors.
+  lot_contracts: 100
+  # Bids are multiples of this and must be at least the reserve. Second prices
+  # are rounded UP to it.
+  bid_tick: 0.1
+
+# -----------------------------------------------------------------------------
+# Economy (design section 6) — all three provisional until calibrated
+# -----------------------------------------------------------------------------
+#   cash(k)   = W(k) - sum of prices paid at ballot k
+#   W(k+1)    = cash(k) x cash_carry_rate + sum(lot_contracts x P_c(k+1)) + stipend
+economy:
+  starting_wealth: 100
+  stipend: 5
+  cash_carry_rate: 1.0
+
+# -----------------------------------------------------------------------------
+# Endgame — party close and the Roll Call (design section 7)
+# -----------------------------------------------------------------------------
+endgame:
+  # A party closes at the first lock where some candidate is at or above this.
+  presumptive_threshold: 0.90
+  # The nominee's stakes pay lot_contracts x this; every other candidate in the
+  # party pays 0.
+  settlement_payout: 1.0
+  # The leaderboard's last tiebreak is a coin flip per delegate, seeded by this
+  # text, the season and the manager id (lib/leaderboard.js). Reproducible by
+  # anyone; changing it mid-season would reshuffle exact ties, so do not.
+  tiebreak_seed: superdelegates-tiebreak
+
+# -----------------------------------------------------------------------------
+# Awards — per-ballot honours and The Gavel (lib/awards.js)
+# -----------------------------------------------------------------------------
+# An award nobody earned is left empty, never given to the least-bad entry.
+awards:
+  # Dark Horse: best gain on a lot whose reserve was under this share of
+  # lot_contracts (a long shot when it was bought).
+  dark_horse_reserve_share: 0.05
+  # Floor Fight: the lot with the most competing bids, if at least this many.
+  floor_fight_min_bids: 2
+
+# -----------------------------------------------------------------------------
+# The news layer — context only, NEVER scored (design section 9)
+# -----------------------------------------------------------------------------
+news:
+  # Must stay false. The market already prices the news; scoring it would count
+  # it twice. The validator rejects true.
+  scored: false
+  # lib/classify.js tags each cluster with exactly one of these.
+  tags:
+    - launch
+    - exploratory
+    - endorsement
+    - poll
+    - fundraising
+    - debate
+    - early_state_travel
+    - staff
+    - legal
+    - withdrawal
+    - other
+  # "Why did it move?": for a held candidate whose display mark moved by at least
+  # this much over why_moved_window_days, show the top why_moved_top_clusters
+  # clusters from that window, labelled as context, not cause.
+  why_moved_threshold: 0.03
+  why_moved_window_days: 7
+  why_moved_top_clusters: 3
+  # GDELT DOC 2.0: at least this long between requests (the source asks for
+  # at least 5 seconds), and at most this many records per query (its cap).
+  gdelt_delay_ms: 5000
+  gdelt_max_records: 75
+  # Each daily run asks GDELT for this many days back. A little overlap with
+  # the previous run means a late-indexed article is not lost; repeats are
+  # merged by URL, so the overlap costs nothing.
+  gdelt_lookback_days: 2
+  # lib/cluster.js: republications inside this window with headline similarity
+  # at or above the threshold collapse into one cluster.
+  cluster_window_hours: 72
+  cluster_similarity: 0.7
+  # Clusters sent to the tagger per request.
+  classify_batch_size: 10
+  # The Wire on the site: each candidate's feed shows up to wire_feed_size
+  # clusters first seen in the last wire_window_days, ranked by outlet count.
+  wire_window_days: 30
+  wire_feed_size: 10
+  # Attention sparkline (Wikimedia pageviews): this many days ending yesterday.
+  attention_days: 30
+
+# -----------------------------------------------------------------------------
+# The Floor Report — weekly manager gossip (design section 9)
+# -----------------------------------------------------------------------------
+briefing:
+  # Target length of the weekly Floor Report.
+  weekly_words: { min: 300, max: 600 }
+  # A one-line daily note, if one is written.
+  daily_note_max_words: 45
+  # Output ceiling for one Floor Report request (the tagger uses llm.max_tokens).
+  # Sized for the longest report plus its citation tags and the model's thinking.
+  report_max_tokens: 8000
+
+  # The language model behind the Floor Report AND the news tagger.
+  llm:
+    # Pinned. Changing any of these is a scoring-pipeline change and needs a
+    # meta.version bump.
+    model: claude-opus-5
+
+    # TEMPERATURE DOES NOT EXIST on this model (sending it returns a 400), so it
+    # cannot be pinned. Determinism comes from caching instead: every verdict is
+    # written to disk the first time it is computed, and a re-run replays the
+    # stored record rather than re-asking the model.
+    determinism: cached_classifications
+
+    # Effort replaces temperature as the quality/cost dial. Tagging is a bounded
+    # labelling task against a fixed enum, which does not repay high effort.
+    effort: low
+    max_tokens: 2000
+
+    # Written alongside each verdict, for the record.
+    log_reasoning: true
+
+    # No key: fall back to keyword rules and flag what could not be tagged.
+    fallback_when_unavailable: keyword_rules
+
+    # Below this confidence an item is left untagged rather than forced into a tag.
+    min_confidence: 0.6
+
+# -----------------------------------------------------------------------------
+# Calibration — scripts/05_calibrate.mjs
+# -----------------------------------------------------------------------------
+# The calibrator simulates synthetic seasons on the configured calendar and
+# economy and reports each target below. meta.tuned flips to true only when every
+# target is inside its band.
+calibration:
+  synthetic_seasons: 2000
+  seed: superdelegates-calibration
+  # Daily volatility of a candidate's price, on the logit scale so prices stay
+  # inside (0, 1).
+  daily_sigma_logit: 0.08
+  # The synthetic world scripts/05_calibrate.mjs and scripts/90_rehearse_season.mjs
+  # run on (fictional ZZ candidates; never a forecast).
+  simulation:
+    # Candidates listed per party when the season opens.
+    field_size: 10
+    # Chance, per ballot window and party, that a new candidate is listed.
+    late_entrants_per_ballot: 0.3
+    # Chance, per ballot window, that a candidate outside a party's top two quits
+    # (their market then drifts to the bottom tick).
+    dropout_per_ballot: 0.08
+    # Spread of the candidates' starting strength, on the logit scale.
+    initial_spread_logit: 0.6
+    # How sharply a field concentrates by the final lock: the strength multiplier
+    # grows from 1 at the first lock to this at the last, quadratically in time
+    # (slow through 2027, fast once voting starts).
+    concentration_end: 4.0
+    # Half the bid-ask spread of a synthetic live quote at lock.
+    quote_half_spread: 0.004
+    # Bidding styles, assigned to delegates in turn (m1 gets the first).
+    bots: [steady, overbidder, hoarder, chalk, longshot, steady, idle, chalk, overbidder]
+  # Each target is a band on a proportion. Add a target by adding a key; the
+  # calibrator reports any key it does not know how to measure.
+  targets:
+    # A delegate who never bids should almost never finish first.
+    idle_strategy_win_share: { max: 0.05 }
+    # Stipends should matter, but not decide the season.
+    stipend_share_of_final_wealth: { min: 0.05, max: 0.35 }
+    # Premiums (the only money sink) as a share of all Favors spent at auction.
+    premium_share_of_spend: { min: 0.02, max: 0.25 }
+    # The Roll Call should be worth a real share of the final score, not all of it.
+    settlement_share_of_final_wealth: { min: 0.20, max: 0.60 }
+    # Inequality of net worth after the Fifth Ballot is scored (Gini, 0 = equal).
+    # High means the season is decided by the autumn.
+    gini_after_ballot_5: { max: 0.30 }
+    # The delegate in last place after the Fifth Ballot should sometimes still win.
+    last_after_ballot_5_wins: { min: 0.02 }
+    # Locks whose pool-supply check fails with a full league (managers.max).
+    supply_failure_share_at_max_managers: { max: 0.02 }
