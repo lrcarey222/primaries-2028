@@ -1,0 +1,181 @@
+name: Record a contest result (delegate dividends)
+description: The Chair records the pledged delegates each candidate won at a primary or caucus, or a revision of them, citing a source.
+title: "[Contest] <contest id> — first record | revision"
+labels: ["result"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Delegate dividends** (docs/design.md section 7a). After each primary or
+        caucus, every stake on a candidate held over the contest's date is paid
+        `lot_contracts × results.delegate_payout × delegates won ÷ the party's
+        pledged delegates` (config/scoring.yml, config/league.yml `delegates`).
+        A contest result is a recorded fact with a cited source, not news.
+
+        **Early-state bonus.** An early contest (a `config/league.yml`
+        `calendar.events` entry marked `early: true`) also pays every stake held
+        over it `lot_contracts × results.early_state_bonus × delegates won ÷ the
+        delegates that contest awards`, folded into the same dividend. It is paid
+        only when the record names that event (`event:`) and every revision
+        records `contest_delegates`, the total pledged delegates the contest
+        awards; `npm run validate` refuses an early contest without it.
+
+        The Chair copies the record into `league/results.yml` under `contests:`
+        (shape enforced by `config/schema/results.schema.js`), runs
+        `npm run validate` and commits. The next ballot lock credits it; nothing
+        moves between locks. The full workflow is in `league/README.md`,
+        *Recording a contest result*.
+
+        **A correction is a new revision**, appended to the contest's
+        `revisions:` list with the whole new allocation (and, for an early
+        contest, its `contest_delegates` again). Never edit an earlier revision
+        or the contest's `event` (a lock that has seen them seals them), and
+        stamp `recorded_at` with the real time: a revision is credited at the
+        first lock at or after it that has seen it, so one committed after a
+        lock waits for the next.
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: First record or revision
+      options:
+        - First record of this contest
+        - Revision of a contest already in league/results.yml
+    validations:
+      required: true
+
+  - type: dropdown
+    id: party
+    attributes:
+      label: Party
+      options:
+        - D
+        - R
+    validations:
+      required: true
+
+  - type: input
+    id: contest_id
+    attributes:
+      label: Contest id
+      description: >-
+        A unique slug, lower case with hyphens. For a revision, the id already
+        in league/results.yml.
+      placeholder: dem-2028-zz-first-state
+    validations:
+      required: true
+
+  - type: input
+    id: event
+    attributes:
+      label: Calendar event id (if any)
+      description: >-
+        The `id` of this contest's entry in config/league.yml `calendar.events`
+        (lower case with underscores), if it has one. REQUIRED for an early
+        contest (an event marked `early: true`): without it the contest pays no
+        early-state bonus. The event must be a contest of this party (or of
+        both), and its date must contain the date below. Leave empty when the
+        calendar has no entry for this contest.
+      placeholder: zz_first_state
+    validations:
+      required: false
+
+  - type: input
+    id: label
+    attributes:
+      label: Contest label
+      description: As shown on the site, stated factually.
+      placeholder: "Democratic primary, First State (fictional)"
+    validations:
+      required: true
+
+  - type: input
+    id: date
+    attributes:
+      label: Date voting ended (YYYY-MM-DD, Eastern)
+      description: >-
+        Decides whose stakes are paid: the stakes held over this day. A contest
+        on a lock day belongs to the stakes that lock cashes out.
+      placeholder: "2028-02-07"
+    validations:
+      required: true
+
+  - type: input
+    id: contest_delegates
+    attributes:
+      label: Pledged delegates the contest awards in all
+      description: >-
+        The contest's own total of pledged delegates (whole number, at least 1),
+        whoever won them, as the source reports it. REQUIRED for an early
+        contest: the early-state bonus is split by it. Recommended for every
+        contest (the site shows it). The delegates below may not add up to more.
+      placeholder: "200"
+    validations:
+      required: false
+
+  - type: textarea
+    id: delegates
+    attributes:
+      label: Pledged delegates won, by candidate id
+      description: >-
+        One `<candidate id>: <whole delegates>` per line, using the ids on The
+        Floor (`<party>-<SURNAME-SLUG>`). The WHOLE allocation as the source
+        reports it: a candidate left out won none there. Delegates won by anyone
+        outside the league's pool (uncommitted, say) are left out.
+      placeholder: |
+        D-ZZALPHA: 120
+        D-ZZCHARLIE: 80
+    validations:
+      required: true
+
+  - type: textarea
+    id: source
+    attributes:
+      label: Source
+      description: >-
+        Where the allocation comes from: the state party, the Secretary of
+        State, or the national party, with a link. For a revision, the source of
+        the new count (a certification, say).
+    validations:
+      required: true
+
+  - type: input
+    id: note
+    attributes:
+      label: Note (optional)
+      description: For a revision, what changed and why.
+      placeholder: two delegates re-allocated on certification
+
+  - type: textarea
+    id: record
+    attributes:
+      label: The record for league/results.yml
+      description: >-
+        The Chair pastes this under `contests:`. For a revision, paste only the
+        new item at the end of that contest's `revisions:` list. `recorded_at`
+        is the time the Chair records it (Eastern, YYYY-MM-DDTHH:MM). Replace
+        `event:` with the contest's calendar event id, or delete the line when
+        it has none; `contest_delegates` is required on every revision of an
+        early contest.
+      render: yaml
+      value: |
+        # First record: paste under contests:
+        - id: dem-2028-zz-first-state
+          party: D
+          label: "Democratic primary, First State (fictional)"
+          date: 2028-02-07
+          event: zz_first_state        # calendar.events id, or delete this line
+          source: "…"
+          revisions:
+            - recorded_at: 2028-02-08T10:00
+              recorded_by: the-chair
+              contest_delegates: 200   # pledged delegates the contest awards
+              delegates: { D-ZZALPHA: 120, D-ZZCHARLIE: 80 }
+
+        # Revision: append to that contest's revisions:
+            - recorded_at: 2028-03-05T10:00
+              recorded_by: the-chair
+              contest_delegates: 200
+              delegates: { D-ZZALPHA: 118, D-ZZCHARLIE: 82 }
+              source: "…"
+              note: two delegates re-allocated on certification

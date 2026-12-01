@@ -26,7 +26,8 @@
 </section>
 <main id="main">
 <section class="hero"><h2>The Record</h2>
-<p class="lede">Every sealed ballot result with its audit trail, every ledger row, and every ruling by the Chair. Sealed files carry a SHA-256 sidecar and cannot be edited.</p></section>
+<p class="lede">Every sealed ballot result with its audit trail, every contest result, every ledger row, and every ruling by the Chair. Sealed files carry a SHA-256 sidecar and cannot be edited.</p></section>
+
 
 <section aria-labelledby="bal-h"><h2 id="bal-h">Ballot results</h2>
 <p class="empty">No ballot has been resolved yet.</p></section>
@@ -35,11 +36,11 @@
 <p class="empty">No ledger yet. The first ledger is written at the Second Ballot's lock.</p></section>
 <section aria-labelledby="ov-h"><h2 id="ov-h">Rulings</h2>
 <p class="empty">No rulings recorded.</p>
-<p class="note">Appeal a row with the Appeal form, citing its id (<code>bNN:delegate:candidate:kind</code>).</p></section>
+<p class="note">Appeal a row with the Appeal form, citing its id (<code>bNN:delegate:candidate:kind</code>, plus <code>:contest</code> on a delegate dividend row). A wrong delegate count is not a ruling: the Chair records a new revision of the contest in the contest results, and the next lock pays the difference.</p></section>
 
 </main>
 <footer class="colophon">
-  <p>Built 2026-11-30 13:47 ET from the committed league records. Scoring version 0.1.0 (provisional).</p>
+  <p>Built 2026-12-01 10:33 ET from the committed league records. Scoring version 0.1.0 (provisional).</p>
   <p class="attribution">Prices: Polymarket public API (scoring), PredictIt (cross-check, when run).
   News via <a href="https://www.gdeltproject.org/">the GDELT Project</a>.
   Filings via the <a href="https://api.open.fec.gov/developers/">FEC</a>.</p>

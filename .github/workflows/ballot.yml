@@ -71,6 +71,14 @@ jobs:
           fi
           echo "ballot=$n" >> "$GITHUB_OUTPUT"
           echo "lock=$lock" >> "$GITHUB_OUTPUT"
+      # The lock seals league/results.yml as it stands, valid or not (a lock never
+      # misses its time). Validate first, never blocking, so a broken contest
+      # record shows up here, in the run summary, before scoring stops on it;
+      # 10_price_lock prints the same contest errors as annotations.
+      - name: Validate before the lock (never blocks it)
+        if: steps.which.outputs.ballot != '' && steps.which.outputs.lock == 'true'
+        continue-on-error: true
+        run: npm run validate
       - name: Git identity
         run: |
           git config user.name "github-actions[bot]"

@@ -12,10 +12,15 @@ body:
         `lot_contracts × settlement_payout`; every other candidate in that party
         pays 0.
 
-        The Chair copies the record into `league/results.yml` (one entry per
-        party; shape enforced by `config/schema/results.schema.js`) and runs
-        `npm run rollcall`. Until a party has a record its stakes stay
-        *awaiting result* — never a loss for everyone.
+        The Chair copies the record into `league/results.yml` under
+        `nominees:` (one entry per party; shape enforced by
+        `config/schema/results.schema.js`) and runs `npm run rollcall`. Until a
+        party has a record its stakes stay *awaiting result* — never a loss for
+        everyone.
+
+        This form is for the **nominee** only. A primary or caucus result (the
+        pledged delegates each candidate won, paid as delegate dividends) uses
+        the **Record a contest result** form and goes under `contests:`.
 
   - type: dropdown
     id: party

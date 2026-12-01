@@ -168,6 +168,30 @@ tr.dim > * { opacity: .62; }
 .tag.untagged { border-style: dashed; border-top-style: solid; }
 .status.missing, .status.mismatch { color: var(--accent); font-weight: 700; }
 
+/* ---------------------------------------------------------------- delegate count */
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.contests th[scope="row"] { min-width: 11rem; }
+.contests .src { display: block; font-weight: 400; margin-top: .2rem; }
+.alloc, .paid { list-style: none; margin: 0; padding: 0; }
+.alloc li, .paid li { margin: .1rem 0; }
+.alloc .num, .paid .num { margin-left: .25rem; }
+.contests p.small { margin: .35rem 0 0; }
+.placard.mini { font-size: .68rem; padding: 0 .3rem; }
+.badge.corrected { --placard-band: var(--caution-bg); }
+/* An early contest: a placard with a red band and a star, labelled "Early
+   state" (the label, not the colour, is the cue). The text is placard ink on a
+   placard card, so it keeps AA contrast in both modes. */
+.badge.early { --placard-band: var(--og-red); }
+.badge.early::before { content: "★ "; content: "★ " / ""; color: var(--placard-r); }
+.contests th[scope="row"] .badge.early { margin-right: .15rem; }
+/* An early contest's payout, split into its delegate dividend and its bonus. */
+.paid .split { display: block; color: var(--muted); }
+.paid .split .num { margin-left: 0; }
+.contest-record summary .placard { margin-right: .2rem; }
+
 /* ---------------------------------------------------------------- the wire */
 .gdelt { font-size: .85rem; }
 .jump { display: flex; flex-wrap: wrap; gap: .3rem .9rem; font-size: .9rem; margin: .6rem 0 1rem; }

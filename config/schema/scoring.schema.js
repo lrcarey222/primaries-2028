@@ -10,6 +10,7 @@
      auction         lib/auction.js + scripts/30_resolve_ballot.mjs
      economy         lib/economy.js + scripts/11_score_ballot.mjs
      endgame         lib/settlement.js, lib/leaderboard.js + scripts/31_roll_call.mjs
+     results         lib/dividends.js (delegate dividends) + scripts/11, scripts/31
      awards          lib/awards.js
      news            lib/classify.js, lib/cluster.js, scripts/12_news_wire.mjs
      briefing        lib/briefing.js + scripts/20_write_briefing.mjs
@@ -74,6 +75,20 @@ export const schema = S.object({
     tiebreak_seed: S.string({ minLength: 1 }),
   }),
 
+  // Delegate dividends (lib/dividends.js): a sweep of a party's pledged
+  // delegates pays lot_contracts x delegate_payout per stake over the season.
+  results: S.object({
+    delegate_payout: S.probability(),
+    // The early-state bonus: sweeping one early contest (calendar.events
+    // early: true) pays lot_contracts x early_state_bonus per stake.
+    early_state_bonus: S.probability(),
+    // Warnings on league/results.yml contests (config/schema/results.schema.js).
+    plausibility: S.object({
+      max_contest_share: S.probability(),
+      max_record_lag_days: count(1),
+    }),
+  }),
+
   // Owned by the economy build (lib/awards.js).
   awards: S.object({
     dark_horse_reserve_share: S.probability(),
@@ -125,6 +140,22 @@ export const schema = S.object({
       concentration_end: S.number({ min: 1 }),
       quote_half_spread: S.probability(),
       bots: S.array(S.enum(["steady", "overbidder", "hoarder", "chalk", "longshot", "idle"]), { min: 1 }),
+      // Synthetic primaries and caucuses (scripts/lib/simulate_contests.js).
+      contests: S.object({
+        schedule: S.record(
+          S.array(S.object({ after_ballot: count(1), days: count(0), share: S.probability() })),
+          { keyPattern: /^[DR]$/ },
+        ),
+        vote_power: positive,
+        vote_noise_logit: positive,
+        viability: S.record(S.probability(), { keyPattern: /^[DR]$/ }),
+        winner_take_all: S.record(S.probability(), { keyPattern: /^[DR]$/ }),
+        recorded_after_days: count(0),
+        recorded_time: S.string({ pattern: /^([01]\d|2[0-3]):[0-5]\d$/ }),
+        revision_chance: S.probability(),
+        revision_after_days: count(1),
+        revision_shift: S.probability(),
+      }),
     }),
     targets: S.record(band, { keyPattern: /^[a-z0-9_]+$/ }),
   }),
@@ -208,6 +239,14 @@ export function crossChecks(cfg, context = {}) {
     W(`endgame.settlement_payout is ${cfg.endgame.settlement_payout}, not 1.0: a nominee's lot pays less than a ` +
       `certain contract, so holding to the Roll Call is worth less than the market says`);
 
+  /* --- delegate dividends --- */
+  if (cfg.results.delegate_payout > cfg.endgame.settlement_payout)
+    W(`results.delegate_payout (${cfg.results.delegate_payout}) is above endgame.settlement_payout ` +
+      `(${cfg.endgame.settlement_payout}): sweeping the primaries would pay more than winning the nomination`);
+  if (cfg.results.early_state_bonus > cfg.results.delegate_payout)
+    W(`results.early_state_bonus (${cfg.results.early_state_bonus}) is above results.delegate_payout ` +
+      `(${cfg.results.delegate_payout}): sweeping one early contest would pay more than sweeping every pledged delegate all season`);
+
   /* --- news is context, never points --- */
   if (cfg.news.scored !== false)
     E(`news.scored must be false. The market already prices the news; scoring it would count it twice ` +
@@ -227,6 +266,12 @@ export function crossChecks(cfg, context = {}) {
       E(`calibration.targets.${id} has neither min nor max — a target with no band can never pass or fail`);
     if (b.min !== undefined && b.max !== undefined && b.min > b.max)
       E(`calibration.targets.${id}.min (${b.min}) exceeds .max (${b.max})`);
+  }
+  /* --- synthetic contests: no more than a party's whole pledged total --- */
+  for (const [party, list] of Object.entries(cfg.calibration.simulation.contests.schedule)) {
+    const shares = list.reduce((a, e) => a + e.share, 0);
+    if (shares > 1 + Number.EPSILON * list.length)
+      E(`calibration.simulation.contests.schedule.${party}: shares sum to ${shares}, more than a party's whole pledged total (1)`);
   }
 
   if (!cfg.meta.tuned)

@@ -55,6 +55,26 @@ managers:
 parties: [D, R]
 
 # -----------------------------------------------------------------------------
+# Pledged delegates per party — the size of a delegate dividend
+# -----------------------------------------------------------------------------
+# A stake's dividend for one contest is lot_contracts x results.delegate_payout
+# x (pledged delegates its candidate won there) / `pledged` below
+# (config/scoring.yml, lib/dividends.js). The validator rejects a results file
+# whose contests hand out more pledged delegates than a party has.
+#
+# Both totals are the 2024 figures until the Chair confirms the 2028 ones.
+# -----------------------------------------------------------------------------
+delegates:
+  D:
+    pledged: 3949
+    status: proposed
+    note: "2024 figure; the Chair confirms once the 2028 delegate selection rules are final"
+  R:
+    pledged: 2429
+    status: proposed
+    note: "bound delegates; 2024 figure; the Chair confirms once the 2028 rules and state allocations are final"
+
+# -----------------------------------------------------------------------------
 # Holdings per delegate per ballot
 # -----------------------------------------------------------------------------
 # At least `min` and at most `max` stakes, with at least `party_min` from each
@@ -169,9 +189,13 @@ calendar:
       parties: [D, R]
 
   # ---------------------------------------------------------------------------
-  # Contest calendar — context for the site and the Floor Report, never scored.
+  # Contest calendar — context for the site and the Floor Report, not itself scored.
   # `status` describes the DATE: confirmed, proposed, or tbd (date not yet set,
   # in which case `date` is null). `date_end` marks a multi-day event.
+  # `early: true` marks an EARLY contest (one party's, never party null): a
+  # league/results.yml contest linked to it by `event` also pays the early-state
+  # bonus (config/scoring.yml results.early_state_bonus) — the one way an event
+  # here bears on scoring.
   # The Roll Call follows each party's convention (design section 7).
   # ---------------------------------------------------------------------------
   events:
@@ -181,6 +205,7 @@ calendar:
       party: D
       date: 2028-01-22
       status: confirmed
+      early: true
       note: Early-state order confirmed by DNC vote, 2026-08-15.
     - id: dem_nevada
       label: Democratic caucuses, Nevada
@@ -188,6 +213,7 @@ calendar:
       party: D
       date: 2028-02-01
       status: confirmed
+      early: true
       note: Early-state order confirmed by DNC vote, 2026-08-15.
     - id: dem_new_hampshire
       label: Democratic primary, New Hampshire
@@ -195,6 +221,7 @@ calendar:
       party: D
       date: 2028-02-08
       status: confirmed
+      early: true
       note: Early-state order confirmed by DNC vote, 2026-08-15.
     - id: dem_new_mexico
       label: Democratic primary, New Mexico
@@ -202,6 +229,7 @@ calendar:
       party: D
       date: 2028-02-15
       status: confirmed
+      early: true
       note: Early-state order confirmed by DNC vote, 2026-08-15.
     - id: dem_michigan
       label: Democratic primary, Michigan
@@ -209,6 +237,7 @@ calendar:
       party: D
       date: 2028-02-22
       status: confirmed
+      early: true
       note: Early-state order confirmed by DNC vote, 2026-08-15.
     - id: dem_virginia
       label: Democratic primary, Virginia
@@ -216,6 +245,7 @@ calendar:
       party: D
       date: 2028-02-29
       status: confirmed
+      early: true
       note: Early-state order confirmed by DNC vote, 2026-08-15.
     - id: gop_iowa
       label: Republican caucuses, Iowa
@@ -223,6 +253,7 @@ calendar:
       party: R
       date: null
       status: tbd
+      early: true
       note: First in the Republican order (order confirmed); date not yet set, expected January 2028.
     - id: super_tuesday
       label: Super Tuesday

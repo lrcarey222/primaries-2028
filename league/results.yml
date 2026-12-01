@@ -18,7 +18,68 @@
 #     recorded_by: the-chair
 #     recorded_at: 2028-08-10T09:00
 #     nominated_on: 2028-08-09
+#
+# -----------------------------------------------------------------------------
+# CONTESTS — delegate dividends
+# -----------------------------------------------------------------------------
+# After each primary or caucus the Chair records the PLEDGED delegates each
+# candidate won there, citing a source. Every stake on a candidate held over the
+# contest's date pays lot_contracts x results.delegate_payout x delegates won /
+# the party's pledged total (config/scoring.yml, config/league.yml delegates).
+# Contest results are recorded facts, not news; the news layer never scores.
+#
+#   id         unique slug, e.g. dem-2028-new-hampshire
+#   party      D or R
+#   label      e.g. "Democratic primary, New Hampshire"
+#   date       the civil day voting ended (ET). Stakes bought at ballot k hold
+#              the contests dated after lock k, up to and including lock k+1's
+#              day; a party's final-ballot stakes hold every later contest. On or
+#              before the First Ballot's lock: pays nobody.
+#   event      optional: the config/league.yml calendar.events id this contest
+#              is. When that event is marked early: true, the contest also pays
+#              the EARLY-STATE BONUS: lot_contracts x results.early_state_bonus
+#              x delegates won / contest_delegates per stake (a sweep of one early
+#              contest pays ƒ5 per stake at the defaults, whatever its size). The
+#              event must be a contest of this party (or of both) whose date
+#              covers `date`. No event: no bonus.
+#   source     required: where the allocation comes from.
+#   revisions  allocations as states certify them, oldest first. Each is
+#              {recorded_at, recorded_by, delegates: {<candidate id>: whole
+#              delegates}, contest_delegates?, source?, note?}. A candidate not
+#              listed won none there; delegates to anyone outside the pool are
+#              simply left out. contest_delegates is the total pledged delegates
+#              the contest awards (the delegates listed never add up to more):
+#              REQUIRED on every revision of an early contest, optional (shown
+#              on the site) otherwise.
+#
+# recorded_at is WHEN THE CHAIR RECORDED IT (ET). A revision is credited at the
+# first lock at or after that moment; a later revision is credited as an
+# adjustment at its own lock. Never back-date it: a past ballot's auction is
+# sealed, and a revision landing at an already-resolved lock is refused. A
+# revision a price lock has seen (recorded_at, delegates, contest_delegates and
+# the contest's event) is never edited: record a new revision instead.
+#
+# Example (fictional):
+#
+#   - id: dem-2028-zz-first-state
+#     party: D
+#     label: "Democratic primary, First State (fictional)"
+#     date: 2028-02-08
+#     event: dem_new_hampshire        # an early contest: the early-state bonus applies
+#     source: "State party release, 2028-02-09"
+#     revisions:
+#       - recorded_at: 2028-02-09T10:00
+#         recorded_by: the-chair
+#         delegates: { D-ZZALPHA: 14, D-ZZCHARLIE: 9 }
+#         contest_delegates: 23
+#       - recorded_at: 2028-02-20T18:00
+#         recorded_by: the-chair
+#         delegates: { D-ZZALPHA: 13, D-ZZCHARLIE: 10 }
+#         contest_delegates: 23
+#         source: "Certified results, Secretary of State, 2028-02-19"
+#         note: one district re-allocated on certification
 # =============================================================================
 meta:
   version: 1.0.0
 nominees: []
+contests: []

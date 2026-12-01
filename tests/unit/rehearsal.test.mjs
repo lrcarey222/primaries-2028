@@ -3,7 +3,7 @@
    with the same seed and checks the two runs are byte-identical. */
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, readFileSync } from "node:fs";
+import { mkdtempSync, rmSync, readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import yaml from "js-yaml";
@@ -114,4 +114,127 @@ test("the rehearsal league builds a full site, marked REHEARSAL, and bundles to 
   assert.match(pages["the-record.html"], /second bid from|reserve \(no other valid bid\)/);
   const { html } = bundleSite(pages, siteStyles(outDir));
   assert.ok(html.includes(REHEARSAL_TEXT));
+});
+
+/* --------------------------------------------------------------------------
+   Delegate dividends in the rehearsal: synthetic contests recorded in
+   results.yml as the season goes, paid by the real scorer.
+   -------------------------------------------------------------------------- */
+import { cpSync } from "node:fs";
+import { DIVIDEND_KINDS } from "../../lib/dividends.js";
+
+const ledgerRows = (root) => listFiles(join(root, "league", "ledger"), { extension: ".yml" })
+  .flatMap((f) => yaml.load(readFileSync(join(root, "league", "ledger", f), "utf8")).rows.map((r) => ({ ...r, file: f })));
+
+test("delegate dividends are credited at the locks, adjusted on certification, and reconcile", () => {
+  const d = audit.facts.dividends;
+  assert.ok(d.contests > 0 && d.rows > 0 && d.total > 0, JSON.stringify(d));
+  assert.ok(d.adjustments >= 1, "a certification revision wrote a dividend_adjustment");
+  const rows = ledgerRows(first.root).filter((r) => DIVIDEND_KINDS.includes(r.kind));
+  assert.ok(rows.some((r) => r.file.startsWith("ballot-")), "some dividends land at a ballot lock, before the Roll Call");
+  assert.ok(rows.some((r) => r.kind === "dividend_adjustment" && r.file.startsWith("ballot-")), "an adjustment lands at a later lock");
+  for (const r of rows) {
+    assert.match(r.id, new RegExp(`:${r.kind}:${r.inputs.contest}$`), "the row id carries the contest");
+    assert.ok(r.candidate.startsWith("D-ZZ") || r.candidate.startsWith("R-ZZ"), "fictional candidates only");
+  }
+  assert.equal(new Set(rows.map((r) => r.id)).size, rows.length, "dividend row ids are unique");
+  // The early-state bonus: early contests pay it, the rest do not, and every row
+  // shows both components adding up to the stake's value.
+  assert.ok(d.early_contests > 0 && d.early_bonus > 0 && d.early_bonus < d.total, JSON.stringify(d));
+  assert.ok(rows.some((r) => r.inputs.early && r.inputs.early_component > 0), "an early contest paid an early-state bonus");
+  assert.ok(rows.some((r) => !r.inputs.early && r.inputs.early_component === 0 && r.inputs.early_state_bonus === 0), "a later contest paid none");
+  for (const r of rows) {
+    assert.ok(Math.abs(r.inputs.delegate_component + r.inputs.early_component - r.inputs.value) < 0.005, r.id);
+    assert.ok(Number.isInteger(r.inputs.contest_delegates), `${r.id} shows contest_delegates`);
+    assert.match(r.inputs.event, /^zz_[dr]_contest_\d\d$/);
+  }
+  // The scripted certification revisions are in the final results file.
+  const results = yaml.load(readFileSync(join(first.leagueDir, "results.yml"), "utf8"));
+  for (const id of ["zz-d-contest-01", "zz-r-contest-03"]) assert.ok(results.contests.find((c) => c.id === id).revisions.length >= 2, id);
+  assert.equal(results.nominees.length, 2);
+});
+
+test("a back-dated revision that would rewrite a sealed auction's wealth is caught (the lock snapshot saw it)", () => {
+  const root = tmp();
+  cpSync(first.root, root, { recursive: true });
+  const leagueDir = join(root, "league");
+  // An adjustment credited at a ballot lock: back-date its revision to a minute
+  // after the one before it, so it would land at that earlier, already-resolved
+  // lock. The price locks sealed what results.yml held (meta.contest_revisions),
+  // so the edit itself is the error.
+  const adj = ledgerRows(root).find((r) => r.kind === "dividend_adjustment" && r.file.startsWith("ballot-"));
+  assert.ok(adj, "the rehearsal has an adjustment at a ballot lock");
+  const file = join(leagueDir, "results.yml");
+  const doc = yaml.load(readFileSync(file, "utf8"));
+  const contest = doc.contests.find((c) => c.id === adj.inputs.contest);
+  const prev = contest.revisions[adj.inputs.revision - 1].recorded_at;
+  contest.revisions[adj.inputs.revision].recorded_at = prev.replace(/T(\d\d):(\d\d)$/, (_, h, m) => `T${h}:${String(Number(m) + 1).padStart(2, "0")}`);
+  writeFileSync(file, yaml.dump(doc, { lineWidth: -1 }));
+  const r = auditRehearsal({ leagueDir, cfg: first.cfg });
+  const edited = new RegExp(`contest ${adj.inputs.contest} revision ${adj.inputs.revision} has been edited since lock \\d+ sealed it`);
+  assert.ok(r.failures.some((f) => edited.test(f) && /append-only/.test(f)), r.failures.join("\n"));
+});
+
+test("locks seal the contest revisions they saw; ballot records seal the dividends in their opening wealth", () => {
+  const credits = ledgerRows(first.root).filter((r) => r.file.startsWith("ballot-") && /dividend/.test(r.kind));
+  assert.ok(credits.length, "the rehearsal credits dividends at ballot locks");
+  const leagueDir = first.leagueDir;
+  for (const f of readdirSync(join(leagueDir, "prices")).filter((x) => x.endsWith(".yml"))) {
+    const doc = yaml.load(readFileSync(join(leagueDir, "prices", f), "utf8"));
+    assert.ok(Array.isArray(doc.meta.contest_revisions), `${f} has meta.contest_revisions`);
+    for (const e of doc.meta.contest_revisions) {
+      assert.match(e.event, /^zz_[dr]_contest_\d\d$/, `${f} seals the event link`);
+      assert.ok(Number.isInteger(e.contest_delegates), `${f} seals contest_delegates`);
+    }
+  }
+  let checked = 0;
+  for (const f of readdirSync(join(leagueDir, "ballots")).filter((x) => x.endsWith(".yml"))) {
+    const doc = yaml.load(readFileSync(join(leagueDir, "ballots", f), "utf8"));
+    assert.ok(Array.isArray(doc.meta.dividends_in), `${f} has meta.dividends_in`);
+    const sealedIds = doc.meta.dividends_in.map((e) => e.id).sort();
+    assert.deepEqual(sealedIds, credits.filter((r) => r.file === f).map((r) => r.id).sort(), f);
+    checked += sealedIds.length;
+  }
+  assert.ok(checked > 0, "some ballot record seals dividends");
+});
+
+test("editing an early contest's contest_delegates after a lock saw it is caught", () => {
+  const root = tmp();
+  cpSync(first.root, root, { recursive: true });
+  const leagueDir = join(root, "league");
+  const file = join(leagueDir, "results.yml");
+  const doc = yaml.load(readFileSync(file, "utf8"));
+  const early = doc.contests.find((c) => first.cfg.league.calendar.events.find((e) => e.id === c.event)?.early);
+  assert.ok(early, "the rehearsal has an early contest");
+  early.revisions[0].contest_delegates += 1;
+  writeFileSync(file, yaml.dump(doc, { lineWidth: -1 }));
+  const r = auditRehearsal({ leagueDir, cfg: first.cfg });
+  assert.ok(r.failures.some((f) => f.includes(`contest ${early.id} revision 0 has been edited`) && /contest_delegates/.test(f)), r.failures.join("\n"));
+});
+
+test("every ledger's leaderboard shows only the dividends credited by its own step", () => {
+  const dir = join(first.leagueDir, "ledger");
+  const files = readdirSync(dir).filter((x) => x.endsWith(".yml"))
+    .sort((a, b) => (a === "roll-call.yml" ? 1 : b === "roll-call.yml" ? -1 : a < b ? -1 : 1));
+  const running = {};
+  let sawLater = false;
+  for (const f of files) {
+    const doc = yaml.load(readFileSync(join(dir, f), "utf8"));
+    for (const r of doc.rows) if (/dividend/.test(r.kind) && !r.voided) running[r.manager] = (running[r.manager] ?? 0) + r.value;
+    for (const e of doc.leaderboard) assert.equal(e.dividends, Math.round((running[e.id] ?? 0) * 100) / 100, `${f} ${e.id}`);
+    if (Object.keys(running).length) sawLater = true;
+  }
+  assert.ok(sawLater);
+});
+
+test("the dividend audit notices a row that does not add up to the revision in force", async () => {
+  const { auditDividends } = await import("../../scripts/90_rehearse_season.mjs");
+  const { scoreLeague } = await import("../../scripts/lib/league.js");
+  const { season, loaded } = scoreLeague({ cfg: first.cfg, dir: first.leagueDir, rollCall: true });
+  const ids = loaded.managers.map((m) => m.id);
+  assert.deepEqual(auditDividends({ season, cfg: first.cfg, ids }).failures, []);
+  const row = season.steps.flatMap((s) => s.rows).find((r) => r.kind === "dividend");
+  row.value += 1;
+  const failures = auditDividends({ season, cfg: first.cfg, ids }).failures;
+  assert.ok(failures.some((f) => f.includes(row.inputs.contest)), failures.join("\n"));
 });

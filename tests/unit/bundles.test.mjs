@@ -51,7 +51,8 @@ test("external requests are refused: remote stylesheets, fonts, scripts, images,
 test("the pledge bundle inlines the module graph, fills the run-time table, and forces DEMO with no live pool", () => {
   const order = moduleOrder("pledge/pledge.js", read);
   assert.equal(order[order.length - 1], "pledge/pledge.js");
-  for (const m of ["lib/pledge.js", "lib/calendar.js", "lib/yaml.js", "lib/na.js", "lib/feasibility.js"]) assert.ok(order.includes(m), m);
+  for (const m of ["lib/pledge.js", "lib/calendar.js", "lib/yaml.js", "lib/na.js", "lib/feasibility.js", "lib/hold_window.js", "lib/dividends.js"]) assert.ok(order.includes(m), m);
+  assert.ok(order.indexOf("lib/dividends.js") < order.indexOf("lib/hold_window.js"), "the scorer's hold rule is inlined before the Pledge Card's view of it");
   const has = (p) => (p === "generated/pool.js" ? false : existsSync(join(paths.root, p)));
   const { html, demo } = bundlePledge({ read, has });
   assert.equal(demo, true);
@@ -60,6 +61,24 @@ test("the pledge bundle inlines the module graph, fills the run-time table, and 
   assert.match(html, /"\.\.\/generated\/config\.js": __m_generated_config_js/);
   assert.ok(html.indexOf("const __BUNDLED") < html.indexOf("const __m_pledge_pledge_js"), "the table exists before pledge.js runs");
   assert.doesNotMatch(html, /<script type="module" src=/);
+  assert.equal(EXTERNAL_REQUEST.exec(html), null);
+  assert.match(html, /<h3 id="dividends-h">Delegate dividends<\/h3>/, "the delegate dividends panel is in the bundle");
+  assert.match(html, /const __m_lib_hold_window_js = /);
+  // The early-state bonus: its wording module is inlined after the hold window
+  // it reads the sweep from, and the panel has a line for it.
+  assert.ok(order.includes("lib/early_state.js"));
+  assert.ok(order.indexOf("lib/hold_window.js") < order.indexOf("lib/early_state.js"));
+  assert.match(html, /const __m_lib_early_state_js = /);
+  assert.match(html, /<p class="help early-line" id="early-line" hidden><\/p>/);
+  assert.match(html, /\.window \.placard\.early \{/, "the Early state placard's style is inlined");
+});
+
+test("the site bundle carries the Delegate count panel", () => {
+  const pages = buildPages({ cfg, ballots, now: "2026-11-29T12:00" });
+  const { html } = bundleSite(pages, css);
+  assert.match(html, /<h2 id="dc-h">Delegate count<\/h2>/);
+  assert.match(html, /Early-state bonus: /, "the panel states the early-state bonus");
+  assert.match(html, /\.badge\.early \{/, "the Early state placard's style is inlined");
   assert.equal(EXTERNAL_REQUEST.exec(html), null);
 });
 

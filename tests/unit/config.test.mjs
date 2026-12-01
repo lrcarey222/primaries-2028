@@ -36,6 +36,7 @@ test("the configs carry the design's defaults", () => {
   assert.deepEqual([s.economy.starting_wealth, s.economy.stipend, s.economy.cash_carry_rate], [100, 5, 1]); // starting_wealth raised from 60 by the Chair, 2026-11-30
   assert.deepEqual([s.endgame.presumptive_threshold, s.endgame.settlement_payout], [0.9, 1]);
   assert.equal(s.news.scored, false);
+  assert.equal(s.results.delegate_payout, 0.5, "delegate dividends: a sweep pays half the Roll Call's payout");
   assert.ok(s.news.gdelt_delay_ms >= 5000);
   assert.equal(s.news.why_moved_threshold, 0.03);
   assert.equal(s.meta.tuned, false, "nothing is tuned until the calibrator signs off");
@@ -45,6 +46,8 @@ test("the configs carry the design's defaults", () => {
   assert.equal(l.league.commissioner_title, "the Chair");
   assert.deepEqual(l.managers, { min: 6, max: 9, expected: 8 });
   assert.deepEqual(l.parties, ["D", "R"]);
+  assert.deepEqual([l.delegates.D.pledged, l.delegates.R.pledged], [3949, 2429]); // 2024 figures until the Chair confirms 2028's
+  assert.deepEqual([l.delegates.D.status, l.delegates.R.status], ["proposed", "proposed"]);
   assert.deepEqual(l.holdings, { min: 2, max: 3, party_min: 1 });
   assert.equal(l.cards.max_bids, 8);
   assert.equal(l.calendar.timezone, "America/New_York");
@@ -286,5 +289,32 @@ test("schema modules export their cross-checks", () => {
   for (const mod of [leagueSchema, scoringSchema, sourcesSchema]) {
     assert.equal(typeof mod.crossChecks, "function");
     assert.equal(typeof mod.schema.validate, "function");
+  }
+});
+
+/* ================================================================ league/results.yml contests */
+
+test("validateLeagueRecords checks results.yml contests against the pledged totals and the First Ballot's lock", async () => {
+  const { mkdtempSync, writeFileSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { validateLeagueRecords } = await import("../../scripts/00_validate_config.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "sd-results-"));
+  try {
+    writeFileSync(join(dir, "overrides.yml"), ["meta:", "  version: 1.0.0", "overrides: []", ""].join("\n"));
+    const contest = (id, date, n) => [
+      `  - id: ${id}`, "    party: R", "    label: fixture contest", `    date: ${date}`, "    source: \"fixture: party release\"",
+      "    revisions:", `      - recorded_at: ${date}T23:00`, "        recorded_by: the-chair", `        delegates: { R-ZZBRAVO: ${n} }`,
+    ].join("\n");
+    const write = (...cs) => writeFileSync(join(dir, "results.yml"), [["meta:", "  version: 1.0.0", "nominees: []", "contests:", ...cs].join("\n"), ""].join("\n"));
+    const opts = { dir, parties: cfg.league.parties, delegates: { R: { pledged: 10 } }, firstLockDate: "2026-12-11" };
+    write(contest("rep-zz-a", "2027-01-10", 6), contest("rep-zz-b", "2027-01-17", 5));
+    assert.ok(validateLeagueRecords(opts).errors.some((e) => /party R: the contests' latest revisions hand out 11 pledged delegates, more than the 10/.test(e)));
+    write(contest("rep-zz-early", "2026-12-01", 2));
+    const early = validateLeagueRecords(opts);
+    assert.deepEqual(early.errors, []);
+    assert.ok(early.warnings.some((w) => /rep-zz-early .* pays nobody/.test(w)));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });
