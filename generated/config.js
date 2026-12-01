@@ -2,7 +2,7 @@
    Written by scripts/01_build_config_bundle.mjs from config/*.yml.
    Edit the YAML and re-run `npm run bundle`. Any edit here is overwritten.
 
-   config digest: 30894832e259a97cdfeecc9a87c06010ca6b07f5cdd40dfd057d4b41b1509d17
+   config digest: 95b94404889386349db7fa5f3423d606672e8243eba2237bc6e0e6c6ff357c25
 */
 export const CONFIG = {
   "league": {
@@ -22,6 +22,18 @@ export const CONFIG = {
       "D",
       "R"
     ],
+    "delegates": {
+      "D": {
+        "pledged": 3949,
+        "status": "proposed",
+        "note": "2024 figure; the Chair confirms once the 2028 delegate selection rules are final"
+      },
+      "R": {
+        "pledged": 2429,
+        "status": "proposed",
+        "note": "bound delegates; 2024 figure; the Chair confirms once the 2028 rules and state allocations are final"
+      }
+    },
     "holdings": {
       "min": 2,
       "max": 3,
@@ -123,6 +135,7 @@ export const CONFIG = {
           "party": "D",
           "date": "2028-01-22",
           "status": "confirmed",
+          "early": true,
           "note": "Early-state order confirmed by DNC vote, 2026-08-15."
         },
         {
@@ -132,6 +145,7 @@ export const CONFIG = {
           "party": "D",
           "date": "2028-02-01",
           "status": "confirmed",
+          "early": true,
           "note": "Early-state order confirmed by DNC vote, 2026-08-15."
         },
         {
@@ -141,6 +155,7 @@ export const CONFIG = {
           "party": "D",
           "date": "2028-02-08",
           "status": "confirmed",
+          "early": true,
           "note": "Early-state order confirmed by DNC vote, 2026-08-15."
         },
         {
@@ -150,6 +165,7 @@ export const CONFIG = {
           "party": "D",
           "date": "2028-02-15",
           "status": "confirmed",
+          "early": true,
           "note": "Early-state order confirmed by DNC vote, 2026-08-15."
         },
         {
@@ -159,6 +175,7 @@ export const CONFIG = {
           "party": "D",
           "date": "2028-02-22",
           "status": "confirmed",
+          "early": true,
           "note": "Early-state order confirmed by DNC vote, 2026-08-15."
         },
         {
@@ -168,6 +185,7 @@ export const CONFIG = {
           "party": "D",
           "date": "2028-02-29",
           "status": "confirmed",
+          "early": true,
           "note": "Early-state order confirmed by DNC vote, 2026-08-15."
         },
         {
@@ -177,6 +195,7 @@ export const CONFIG = {
           "party": "R",
           "date": null,
           "status": "tbd",
+          "early": true,
           "note": "First in the Republican order (order confirmed); date not yet set, expected January 2028."
         },
         {
@@ -265,6 +284,14 @@ export const CONFIG = {
       "settlement_payout": 1,
       "tiebreak_seed": "superdelegates-tiebreak"
     },
+    "results": {
+      "delegate_payout": 0.5,
+      "early_state_bonus": 0.05,
+      "plausibility": {
+        "max_contest_share": 0.15,
+        "max_record_lag_days": 30
+      }
+    },
     "awards": {
       "dark_horse_reserve_share": 0.05,
       "floor_fight_min_bids": 2
@@ -335,7 +362,144 @@ export const CONFIG = {
           "idle",
           "chalk",
           "overbidder"
-        ]
+        ],
+        "contests": {
+          "schedule": {
+            "D": [
+              {
+                "after_ballot": 6,
+                "days": 15,
+                "share": 0.015
+              },
+              {
+                "after_ballot": 6,
+                "days": 25,
+                "share": 0.01
+              },
+              {
+                "after_ballot": 7,
+                "days": 4,
+                "share": 0.006
+              },
+              {
+                "after_ballot": 7,
+                "days": 11,
+                "share": 0.009
+              },
+              {
+                "after_ballot": 7,
+                "days": 18,
+                "share": 0.03
+              },
+              {
+                "after_ballot": 7,
+                "days": 25,
+                "share": 0.025
+              },
+              {
+                "after_ballot": 8,
+                "days": 4,
+                "share": 0.34
+              },
+              {
+                "after_ballot": 8,
+                "days": 11,
+                "share": 0.08
+              },
+              {
+                "after_ballot": 8,
+                "days": 18,
+                "share": 0.06
+              },
+              {
+                "after_ballot": 9,
+                "days": 25,
+                "share": 0.12
+              },
+              {
+                "after_ballot": 9,
+                "days": 32,
+                "share": 0.07
+              },
+              {
+                "after_ballot": 9,
+                "days": 46,
+                "share": 0.05
+              },
+              {
+                "after_ballot": 10,
+                "days": 18,
+                "share": 0.12
+              }
+            ],
+            "R": [
+              {
+                "after_ballot": 6,
+                "days": 8,
+                "share": 0.016
+              },
+              {
+                "after_ballot": 6,
+                "days": 16,
+                "share": 0.009
+              },
+              {
+                "after_ballot": 7,
+                "days": 20,
+                "share": 0.02
+              },
+              {
+                "after_ballot": 7,
+                "days": 27,
+                "share": 0.03
+              },
+              {
+                "after_ballot": 8,
+                "days": 4,
+                "share": 0.36
+              },
+              {
+                "after_ballot": 8,
+                "days": 11,
+                "share": 0.15
+              },
+              {
+                "after_ballot": 8,
+                "days": 18,
+                "share": 0.08
+              },
+              {
+                "after_ballot": 9,
+                "days": 25,
+                "share": 0.1
+              },
+              {
+                "after_ballot": 9,
+                "days": 46,
+                "share": 0.08
+              },
+              {
+                "after_ballot": 10,
+                "days": 18,
+                "share": 0.1
+              }
+            ]
+          },
+          "vote_power": 0.6,
+          "vote_noise_logit": 0.3,
+          "viability": {
+            "D": 0.15,
+            "R": 0.2
+          },
+          "winner_take_all": {
+            "R": 0.5
+          },
+          "recorded_after_days": 1,
+          "recorded_time": "10:00",
+          "revision_chance": 0.25,
+          "revision_after_days": 14,
+          "revision_shift": 0.02
+        }
       },
       "targets": {
         "idle_strategy_win_share": {
@@ -352,6 +516,14 @@ export const CONFIG = {
         "settlement_share_of_final_wealth": {
           "min": 0.2,
           "max": 0.6
+        },
+        "dividend_share_of_final_wealth": {
+          "min": 0.08,
+          "max": 0.35
+        },
+        "early_bonus_share_of_final_wealth": {
+          "min": 0.02,
+          "max": 0.15
         },
         "gini_after_ballot_5": {
           "max": 0.3
@@ -627,6 +799,7 @@ export const CONFIG = {
         "date": "2028-01-22",
         "date_end": null,
         "status": "confirmed",
+        "early": true,
         "note": "Early-state order confirmed by DNC vote, 2026-08-15."
       },
       {
@@ -637,6 +810,7 @@ export const CONFIG = {
         "date": "2028-02-01",
         "date_end": null,
         "status": "confirmed",
+        "early": true,
         "note": "Early-state order confirmed by DNC vote, 2026-08-15."
       },
       {
@@ -647,6 +821,7 @@ export const CONFIG = {
         "date": "2028-02-08",
         "date_end": null,
         "status": "confirmed",
+        "early": true,
         "note": "Early-state order confirmed by DNC vote, 2026-08-15."
       },
       {
@@ -657,6 +832,7 @@ export const CONFIG = {
         "date": "2028-02-15",
         "date_end": null,
         "status": "confirmed",
+        "early": true,
         "note": "Early-state order confirmed by DNC vote, 2026-08-15."
       },
       {
@@ -667,6 +843,7 @@ export const CONFIG = {
         "date": "2028-02-22",
         "date_end": null,
         "status": "confirmed",
+        "early": true,
         "note": "Early-state order confirmed by DNC vote, 2026-08-15."
       },
       {
@@ -677,6 +854,7 @@ export const CONFIG = {
         "date": "2028-02-29",
         "date_end": null,
         "status": "confirmed",
+        "early": true,
         "note": "Early-state order confirmed by DNC vote, 2026-08-15."
       },
       {
@@ -687,6 +865,7 @@ export const CONFIG = {
         "date": "2028-03-07",
         "date_end": null,
         "status": "confirmed",
+        "early": false,
         "note": "Date confirmed; the participating states are still proposed."
       },
       {
@@ -697,6 +876,7 @@ export const CONFIG = {
         "date": "2028-08-07",
         "date_end": "2028-08-10",
         "status": "confirmed",
+        "early": false,
         "note": "Dates confirmed; host city to be announced."
       },
       {
@@ -707,6 +887,7 @@ export const CONFIG = {
         "date": null,
         "date_end": null,
         "status": "tbd",
+        "early": true,
         "note": "First in the Republican order (order confirmed); date not yet set, expected January 2028."
       },
       {
@@ -717,12 +898,13 @@ export const CONFIG = {
         "date": null,
         "date_end": null,
         "status": "tbd",
+        "early": false,
         "note": "Host city confirmed as Houston; dates to be announced."
       }
     ]
   }
 };
 
-export const CONFIG_DIGEST = "30894832e259a97cdfeecc9a87c06010ca6b07f5cdd40dfd057d4b41b1509d17";
+export const CONFIG_DIGEST = "95b94404889386349db7fa5f3423d606672e8243eba2237bc6e0e6c6ff357c25";
 
 export default CONFIG;

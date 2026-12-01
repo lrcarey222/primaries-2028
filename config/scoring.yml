@@ -123,6 +123,51 @@ endgame:
   tiebreak_seed: superdelegates-tiebreak
 
 # -----------------------------------------------------------------------------
+# Delegate dividends — primary and caucus results score directly
+# -----------------------------------------------------------------------------
+# After each contest the Chair records the pledged delegates each candidate won
+# in league/results.yml `contests` (citing a source). Every stake on candidate c
+# held over the contest's date pays, per contest (lib/dividends.js):
+#
+#   lot_contracts x delegate_payout x delegates_c / pledged delegates (party)
+#
+# with the party's pledged total in config/league.yml `delegates`. A candidate
+# who swept every pledged delegate pays lot_contracts x delegate_payout (ƒ50 per
+# stake at the defaults) across the whole primary season: half of what the
+# Roll Call pays the nominee (lot_contracts x settlement_payout = ƒ100).
+#
+# Contest results are recorded FACTS, like the Roll Call's nominees, not news:
+# the news layer below stays unscored.
+results:
+  delegate_payout: 0.5
+  # EARLY-STATE BONUS (decided by the Chair). By the formula above a small early
+  # state pays pennies, so each EARLY contest (config/league.yml calendar.events
+  # marked early: true, linked by a league/results.yml contest's `event`) also
+  # pays, per stake,
+  #
+  #   lot_contracts x early_state_bonus x delegates_c / contest_delegates
+  #
+  # split by that contest's OWN delegates (each revision's contest_delegates).
+  # Sweeping every delegate in one early contest pays lot_contracts x
+  # early_state_bonus (ƒ5 per stake at the defaults). It does NOT scale with a
+  # state's size, by design: the early states matter in the game because they
+  # matter in the race, however few delegates they award.
+  early_state_bonus: 0.05
+  # Plausibility WARNINGS on league/results.yml contests (npm run validate and
+  # every scoring run), never errors: a typo would otherwise pay, or fail to
+  # pay, silently once a lock seals it. Also warned: a delegate id in no price
+  # lock or ballot record, a contest dated on no scheduled contest of its party,
+  # two contests of one party on one day, and a contest decided between a lock
+  # and that ballot's commit deadline.
+  plausibility:
+    # One revision handing out more than this share of a party's pledged
+    # delegates (the largest single state is about a tenth): a typo in a count?
+    max_contest_share: 0.15
+    # A revision recorded more than this many days after its contest, or after
+    # the previous revision: a typo in recorded_at? It decides the crediting lock.
+    max_record_lag_days: 30
+
+# -----------------------------------------------------------------------------
 # Awards — per-ballot honours and The Gavel (lib/awards.js)
 # -----------------------------------------------------------------------------
 # An award nobody earned is left empty, never given to the least-bad entry.
@@ -250,6 +295,74 @@ calibration:
     quote_half_spread: 0.004
     # Bidding styles, assigned to delegates in turn (m1 gets the first).
     bots: [steady, overbidder, hoarder, chalk, longshot, steady, idle, chalk, overbidder]
+    # Synthetic primaries and caucuses (scripts/lib/simulate_contests.js). They
+    # are written as league/results.yml contest records and paid as delegate
+    # dividends by the REAL scorer (lib/dividends.js through lib/economy.js);
+    # the simulation only decides who won how many delegates, and when the
+    # Chair recorded it. Fictional ids (zz-d-contest-01, ...).
+    contests:
+      # Per party, each contest is `days` after a configured ballot's lock
+      # (days 0 is ON that lock's day, so it belongs to the window the lock
+      # closes), with `share` of the party's pledged delegates
+      # (config/league.yml delegates) at stake. Shares sum to at most 1; the
+      # rest are never allocated. A roughly 2028-shaped season: a thin early
+      # window from January, one very large early-March day, then a long tail
+      # through June (after the Tenth Ballot: held-to-settlement stakes only).
+      schedule:
+        D:
+          - { after_ballot: 6, days: 15, share: 0.015 }
+          - { after_ballot: 6, days: 25, share: 0.010 }
+          - { after_ballot: 7, days: 4, share: 0.006 }
+          - { after_ballot: 7, days: 11, share: 0.009 }
+          - { after_ballot: 7, days: 18, share: 0.030 }
+          - { after_ballot: 7, days: 25, share: 0.025 }
+          - { after_ballot: 8, days: 4, share: 0.340 }
+          - { after_ballot: 8, days: 11, share: 0.080 }
+          - { after_ballot: 8, days: 18, share: 0.060 }
+          - { after_ballot: 9, days: 25, share: 0.120 }
+          - { after_ballot: 9, days: 32, share: 0.070 }
+          - { after_ballot: 9, days: 46, share: 0.050 }
+          - { after_ballot: 10, days: 18, share: 0.120 }
+        R:
+          - { after_ballot: 6, days: 8, share: 0.016 }
+          - { after_ballot: 6, days: 16, share: 0.009 }
+          - { after_ballot: 7, days: 20, share: 0.020 }
+          - { after_ballot: 7, days: 27, share: 0.030 }
+          - { after_ballot: 8, days: 4, share: 0.360 }
+          - { after_ballot: 8, days: 11, share: 0.150 }
+          - { after_ballot: 8, days: 18, share: 0.080 }
+          - { after_ballot: 9, days: 25, share: 0.100 }
+          - { after_ballot: 9, days: 46, share: 0.080 }
+          - { after_ballot: 10, days: 18, share: 0.100 }
+      # EARLY CONTESTS are not a knob here: the first N contests of each party,
+      # in date order, are early, where N is that party's count of
+      # config/league.yml calendar.events marked early: true (six Democratic
+      # early-window contests, one Republican: Iowa). Each is linked to a
+      # synthetic calendar event marked early and pays the early-state bonus
+      # (results.early_state_bonus) through the real scorer.
+      # A live candidate's vote on contest day is proportional to
+      # price^vote_power x exp(vote_noise_logit x N(0,1)), where price is the
+      # world's nomination price that day: the market leader (and so, usually,
+      # the eventual nominee) tends to win delegates, with upsets. vote_power
+      # below 1 makes votes less lopsided than nomination odds.
+      vote_power: 0.6
+      vote_noise_logit: 0.3
+      # Below this vote share a candidate wins no delegates (the leader always
+      # qualifies); the viable split the contest proportionally.
+      viability: { D: 0.15, R: 0.20 }
+      # At or above this vote share the leader takes every delegate in the
+      # contest. A party with no entry is proportional only.
+      winner_take_all: { R: 0.50 }
+      # The first allocation is recorded this many days after the contest, at
+      # this ET time (it is credited at the first lock at or after that moment).
+      recorded_after_days: 1
+      recorded_time: "10:00"
+      # Chance that a certification revision follows `revision_after_days`
+      # later, moving max(1, round(revision_shift x the contest's delegates))
+      # from one recipient to another live candidate (dividend_adjustment rows).
+      revision_chance: 0.25
+      revision_after_days: 14
+      revision_shift: 0.02
   # Each target is a band on a proportion. Add a target by adding a key; the
   # calibrator reports any key it does not know how to measure.
   targets:
@@ -261,6 +374,13 @@ calibration:
     premium_share_of_spend: { min: 0.02, max: 0.25 }
     # The Roll Call should be worth a real share of the final score, not all of it.
     settlement_share_of_final_wealth: { min: 0.20, max: 0.60 }
+    # Delegate dividends (dividend + dividend_adjustment rows) as a share of the
+    # final score: primary results should count, without replacing the market.
+    dividend_share_of_final_wealth: { min: 0.08, max: 0.35 }
+    # The early-state bonus alone (the early component of those dividends) as a
+    # share of the final score: the early contests should register, without
+    # deciding the season.
+    early_bonus_share_of_final_wealth: { min: 0.02, max: 0.15 }
     # Inequality of net worth after the Fifth Ballot is scored (Gini, 0 = equal).
     # High means the season is decided by the autumn.
     gini_after_ballot_5: { max: 0.30 }

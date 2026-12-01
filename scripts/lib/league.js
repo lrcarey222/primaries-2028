@@ -172,8 +172,10 @@ export function loadSeason(opts = {}) {
    scripts/31_roll_call.mjs, so neither imports the other.
    ========================================================================== */
 import { validate } from "../../lib/schema.js";
-import { buildBallots } from "../../lib/calendar.js";
-import { scoreSeason, lotOutcomes, delegateMetrics, buildState } from "../../lib/economy.js";
+import { buildBallots, buildEvents } from "../../lib/calendar.js";
+import { scoreSeason, lotOutcomes, delegateMetrics, buildState, roundFavors, candidatePool } from "../../lib/economy.js";
+import { DIVIDEND_KINDS } from "../../lib/dividends.js";
+import { isMissing } from "../../lib/na.js";
 import { rankDelegates } from "../../lib/leaderboard.js";
 import { ballotAwards, seasonAwards } from "../../lib/awards.js";
 import { adjudicationQueue } from "../../lib/settlement.js";
@@ -199,13 +201,33 @@ export function validateInputs(loaded, cfg, opts = {}) {
     const r = validate(resultsSchema.schema, loaded.results, { label: "results.yml" });
     if (!r.ok) errors.push(...r.errors.map((e) => `results.yml: ${e.path || "(root)"} ${e.message}`));
     else {
-      const c = resultsSchema.crossChecks(loaded.results, { parties: cfg.league.parties, status: cfg.league.league.status });
+      const pool = candidatePool({ ballots: loaded.ballots, locks: loaded.locks }).map((x) => x.id);
+      const c = resultsSchema.crossChecks(loaded.results, resultsContext(cfg, { pool }));
       errors.push(...c.errors.map((m) => `results.yml: ${m}`));
       warnings.push(...c.warnings.map((m) => `results.yml: ${m}`));
     }
   }
   for (const s of loaded.seals) errors.push(`${s.path}: ${s.state} — ${s.message.split("\n")[0]}`);
   return { errors, warnings };
+}
+
+/**
+ * What league/results.yml's cross-checks need from config: the parties, the
+ * season status, each party's pledged delegates and the First Ballot's lock day,
+ * plus what the plausibility warnings compare against (the ballots, the
+ * scheduled contests, results.plausibility and, when given, the candidate pool).
+ * `events` (buildEvents, each with its `early` flag) also decides the contests'
+ * event links and which are early (the early-state bonus; lib/dividends.js
+ * contestLink), the same calendar scoreSeason reads from cfg.league.
+ */
+export function resultsContext(cfg, { pool = null } = {}) {
+  const ballots = buildBallots(cfg.league.calendar);
+  return {
+    parties: cfg.league.parties, status: cfg.league.league.status,
+    delegates: cfg.league.delegates, firstLockDate: ballots[0]?.lock_date ?? null,
+    // Plausibility warnings (config/schema/results.schema.js).
+    ballots, events: buildEvents(cfg.league.calendar), plausibility: cfg.scoring.results?.plausibility ?? null, pool,
+  };
 }
 
 /** Score the league in `dir` through lock `through` (and the Roll Call if asked). */
@@ -216,7 +238,7 @@ export function scoreLeague({ cfg, dir, through = 1, rollCall = false }) {
   const season = scoreSeason({
     scoring: cfg.scoring, league: cfg.league, calendar,
     managers: loaded.managers, ballots: loaded.ballots, locks: loaded.locks, overrides: loaded.overrides,
-    through, rollCall, results: loaded.results?.nominees ?? [],
+    through, rollCall, results: loaded.results?.nominees ?? [], contests: loaded.results?.contests ?? [],
   });
   return { calendar, loaded, season, opts };
 }
@@ -227,11 +249,19 @@ export function seasonAt(season, i) {
   const opening = Object.fromEntries(Object.entries(step.delegates).map(([m, d]) => [m, {
     wealth: d.wealth, escrow: d.escrow, net_worth: d.net_worth,
   }]));
+  const steps = season.steps.slice(0, i + 1);
+  // Only what was credited by this step: a past ledger is a stable snapshot,
+  // never rewritten with later dividends.
+  const totals = Object.fromEntries(Object.keys(step.delegates).map((m) => [m,
+    roundFavors(steps.flatMap((s) => s.rows)
+      .filter((r) => r.manager === m && DIVIDEND_KINDS.includes(r.kind) && !r.voided && !isMissing(r.value))
+      .reduce((a, r) => a + r.value, 0))]));
   return {
     ...season,
-    steps: season.steps.slice(0, i + 1),
+    steps,
     opening,
     final: step.kind === "roll_call" ? season.final : null,
+    dividends: { ...(season.dividends ?? { contests: [] }), totals },
   };
 }
 

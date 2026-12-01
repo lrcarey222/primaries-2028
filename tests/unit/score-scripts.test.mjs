@@ -186,3 +186,99 @@ test("the state module encodes NA and says it is generated", () => {
   assert.match(text.split("\n")[0], /GENERATED FILE/);
   assert.match(text, /"__na": true/);
 });
+
+/* ------------------------------------------------------------ delegate dividends */
+
+/** Add `contests` to the sandbox's results.yml. */
+function withContests(dir, contests) {
+  const p = join(dir, "results.yml");
+  const doc = yaml.load(readFileSync(p, "utf8"));
+  doc.contests = contests;
+  writeFileSync(p, yaml.dump(doc));
+}
+const fixtureContest = (id, party, date, recorded_at, delegates) => ({
+  id, party, label: `fixture contest ${id}`, date, source: "fixture: state party release",
+  revisions: [{ recorded_at, recorded_by: "the-chair", delegates }],
+});
+
+test("11 credits a delegate dividend in the ledger of the lock after it was recorded, and in the state", async () => {
+  const sb = sandbox();
+  try {
+    // Ballot 4 is not resolved yet in this scenario: the contest lands at lock 4.
+    rmSync(join(sb.dir, "ballots", "ballot-04.yml"));
+    rmSync(join(sb.dir, "ballots", "ballot-04.sha256"));
+    withContests(sb.dir, [fixtureContest("rep-zz-may", "R", "2027-05-01", "2027-05-02T10:00", { "R-ZZDELTA": 50, "R-ZZGOLF": 0 })]);
+    const r = score({ cfg: CFG4, dir: sb.dir, ballot: 4, statePath: sb.statePath });
+    assert.deepEqual(r.errors, []);
+    const l4 = yaml.load(readFileSync(ledgerPath(4, { dir: sb.dir }), "utf8"));
+    const div = l4.rows.find((x) => x.id === "b04:m2:R-ZZDELTA:dividend:rep-zz-may");
+    // The configured R total: 100 x 0.5 x 50 / pledged, to the cent.
+    const expected = Math.round((100 * CFG4.scoring.results.delegate_payout * 50 / CFG4.league.delegates.R.pledged) * 100) / 100;
+    assert.equal(div.value, expected);
+    assert.equal(div.lot_ballot, 3);
+    assert.equal(div.inputs.contest, "rep-zz-may");
+    assert.equal(l4.rows.filter((x) => x.kind === "dividend").length, 1, "a candidate who won 0 writes no row");
+    assert.equal(l4.wealth.m2, 81 + expected, "the dividend counts toward wealth at the lock");
+    const l3 = yaml.load(readFileSync(ledgerPath(3, { dir: sb.dir }), "utf8"));
+    assert.equal(l3.rows.some((x) => /dividend/.test(x.kind)), false, "earlier ledgers carry nothing");
+    const state = await importState(sb.statePath);
+    assert.equal(state.managers.find((m) => m.id === "m2").dividends, expected);
+    assert.deepEqual(state.dividends.totals, { m1: 0, m2: expected, m3: 0 });
+    assert.equal(state.dividends.contests[0].id, "rep-zz-may");
+    assert.equal(state.dividends.contests[0].payouts[0].manager, "m2");
+  } finally {
+    sb.done();
+  }
+});
+
+test("11 refuses a revision that lands at a lock whose ballot is already resolved without it", () => {
+  const sb = sandbox();
+  try {
+    withContests(sb.dir, [fixtureContest("dem-zz-mar", "D", "2027-03-01", "2027-03-02T10:00", { "D-ZZALPHA": 100 })]);
+    const r = score({ cfg: CFG4, dir: sb.dir, ballot: 4, statePath: sb.statePath });
+    assert.equal(r.ok, false);
+    assert.ok(r.errors.some((e) => /ballot 3 is already resolved .*Past auctions are sealed.*recorded_at is when it was actually recorded/.test(e)), r.errors.join("\n"));
+    assert.equal(existsSync(ledgerPath(3, { dir: sb.dir })), false, "nothing is written on error");
+  } finally {
+    sb.done();
+  }
+});
+
+test("11 refuses a results file whose contests hand out more pledged delegates than the party has", () => {
+  const sb = sandbox();
+  try {
+    withContests(sb.dir, [fixtureContest("rep-zz-may", "R", "2027-05-01", "2027-05-02T10:00", { "R-ZZDELTA": CFG4.league.delegates.R.pledged + 1 })]);
+    const r = score({ cfg: CFG4, dir: sb.dir, ballot: 3, write: false });
+    assert.equal(r.ok, false);
+    assert.ok(r.errors.some((e) => /results\.yml: party R: the contests' latest revisions hand out/.test(e)), r.errors.join("\n"));
+  } finally {
+    sb.done();
+  }
+});
+
+test("31 credits dividends recorded after the final lock in the Roll Call ledger; final score includes them", () => {
+  const sb = sandbox();
+  try {
+    withContests(sb.dir, [
+      fixtureContest("dem-zz-sept", "D", "2027-09-01", "2027-09-02T10:00", { "D-ZZALPHA": 200 }),
+      fixtureContest("rep-zz-aug", "R", "2027-08-01", "2027-08-02T10:00", { "R-ZZDELTA": 100 }),
+    ]);
+    const r = rollCall({ cfg: CFG4, dir: sb.dir, statePath: sb.statePath, validateConfig: false });
+    assert.deepEqual(r.errors, []);
+    const doc = yaml.load(readFileSync(rollCallLedgerPath({ dir: sb.dir }), "utf8"));
+    const lot = CFG4.scoring.auction.lot_contracts;
+    const rate = CFG4.scoring.results.delegate_payout;
+    const r2 = (n) => Math.round(n * 100) / 100;
+    const dem = doc.rows.find((x) => x.id === "b05:m1:D-ZZALPHA:dividend:dem-zz-sept");
+    const rep = doc.rows.find((x) => x.id === "b05:m2:R-ZZDELTA:dividend:rep-zz-aug");
+    assert.equal(dem.value, r2(lot * rate * 200 / CFG4.league.delegates.D.pledged));
+    assert.equal(dem.lot_ballot, 3, "D closed at ballot 3: its final-ballot stake is paid");
+    assert.equal(rep.value, r2(lot * rate * 100 / CFG4.league.delegates.R.pledged));
+    assert.equal(rep.lot_ballot, 4);
+    assert.deepEqual(Object.entries(doc.final.scores).map(([m, s]) => [m, s.dividends, s.score]),
+      [["m1", dem.value, r2(139.5 + dem.value)], ["m2", rep.value, r2(111 + rep.value)], ["m3", 0, 53]]);
+    for (const n of [2, 3, 4]) assert.equal(existsSync(ledgerPath(n, { dir: sb.dir })), false, "31 writes only the Roll Call ledger");
+  } finally {
+    sb.done();
+  }
+});

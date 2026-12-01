@@ -21,6 +21,19 @@
    inside try/catch: a private window or blocked storage just means they are not
    remembered, and the page says so.
 
+   Delegate dividends. Above the pool, each open party's hold window for a stake
+   bought at this ballot, (lock_date(k), lock_date(k+1)] or "held to The Roll
+   Call" on the party's final ballot, with the scheduled contests from
+   CONFIG.season.events that fall in it (lib/hold_window.js, which uses the
+   scorer's own lib/dividends.js holdingBallot()), and one line sizing a
+   dividend from config (a sweep of every pledged delegate pays
+   lot_contracts x results.delegate_payout per stake). An early contest in the
+   window (calendar event `early: true`) carries an "Early state" placard, and
+   the panel states the early-state bonus from config (lib/early_state.js:
+   sweeping an early state pays lot_contracts x results.early_state_bonus per
+   stake) and the season's cap. A contest decided before this ballot's cards
+   are sealed keeps its "already decided" note, early or not.
+
    ?demo loads fictional ZZ candidates from demo-data.js and says so. A demo page
    never signs in or submits.
    ============================================================================ */
@@ -30,11 +43,15 @@ import {
 } from "../lib/pledge.js";
 import { currentBallot, formatCivil, parseCivil, compareCivil } from "../lib/calendar.js";
 import { createFirebaseClient, withoutSignInParams, DEAD_SESSION_CODES } from "./firebase.js";
+import { dividendWindows, sweepLine, votingEnded } from "../lib/hold_window.js";
+import { EARLY_STATE_LABEL, earlyBonusOn, earlyBonusLine, dividendCapLine } from "../lib/early_state.js";
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const DEMO_MODE = params.has("demo");
 const SEALED_HISTORY = 10; // cards remembered per ballot, so an older commitment can still be revealed
+const PARTY_NAMES = { D: "Democratic", R: "Republican" };
+const partyName = (p) => PARTY_NAMES[p] ?? p;
 
 /* ------------------------------------------------------------ loading */
 
@@ -120,6 +137,7 @@ const app = {
   CONFIG: null,
   cfg: null,
   pool: null, // normalisePool output
+  windows: {}, // lib/hold_window.js dividendWindows(): per party, the contests this ballot's stakes are held over
   names: new Map(),
   ballot: null, // buildBallots entry
   phase: null,
@@ -197,6 +215,11 @@ async function boot() {
   for (const c of app.pool.candidates) app.names.set(c.candidate, c.name);
 
   const b = app.ballot;
+  app.windows = dividendWindows({
+    ballot: b.ballot, ballots: season.ballots, events: season.events, parties: app.pool.openParties,
+    lastBallot: season.last_ballot, partyStatus: poolSrc.parties ?? poolSrc.meta?.parties ?? {},
+  });
+  renderDividends();
   $("ballot-line").textContent = `${b.label} · commit by ${friendly(b.commit_deadline)} · reveal ${friendly(b.commit_deadline)} to ${friendly(b.reveal_deadline)} (ET)`;
   if (!DEMO_MODE && app.phase === "revealing") banner(`Commitments for the ${b.label} are closed. If you committed, submit your reveal before ${friendly(b.reveal_deadline)} ET.`, "warn");
   if (!DEMO_MODE && app.phase === "holding") banner(`The ${b.label} is closed. The next Pledge Card opens at the next price lock.`, "warn");
@@ -440,7 +463,7 @@ function renderPool() {
     .sort((a, b) => (a.party === b.party ? b.p_lock - a.p_lock : app.pool.openParties.indexOf(a.party) - app.pool.openParties.indexOf(b.party)));
   $("pool").replaceChildren(...rows.map((c) => h("li", { class: "pool-row" },
     h("span", { class: `placard party party-${c.party}` }, c.party),
-    h("span", { class: "who" }, h("strong", {}, c.name), h("small", {}, c.candidate)),
+    h("span", { class: "who" }, h("strong", {}, c.name), h("small", {}, `${c.candidate} · ${dividendHint(c.party)}`)),
     h("span", { class: "num", title: "Lock price per contract" }, cents(c.p_lock)),
     h("span", { class: "num reserve", title: "Reserve: the lowest bid allowed" }, fav(c.reserve)),
     c.lots > 1 ? h("span", { class: "lots", title: `${c.lots} identical stakes on offer; you may win one` }, `×${c.lots}`) : h("span", { class: "lots" }),
@@ -453,6 +476,60 @@ function renderPool() {
       },
     }, onCard.has(c.candidate) ? "On card" : "Add"),
   )));
+}
+
+/* ------------------------------------------------------------ delegate dividends */
+
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+/** An early contest pays the early-state bonus (when config pays one). */
+const isEarly = (e) => e.early === true && earlyBonusOn(app.cfg.scoring);
+
+/** The pool row's short note: how many scheduled contests still to come this ballot's stake is held over. */
+function dividendHint(party) {
+  const w = app.windows[party];
+  if (!w?.window) return "";
+  // A contest decided before this ballot's cards are sealed is not still to come.
+  const ahead = w.contests.filter((e) => !e.decided);
+  const early = ahead.filter(isEarly).length;
+  const n = ahead.length ? `${plural(ahead.length, "contest", "contests")}${early ? `, ${early} early` : ""}` : "no contest";
+  return w.window.to_roll_call ? `held to The Roll Call · ${n}` : `${n} this window`;
+}
+
+/** Per party: the hold window of a stake bought now, and the scheduled contests that pay it. */
+function renderDividends() {
+  const parties = Object.keys(app.windows);
+  $("dividends").hidden = parties.length === 0;
+  if (!parties.length) return;
+  $("sweep-line").textContent = `Every primary and caucus pays the stakes held over it. ${sweepLine(app.cfg)}`;
+  // The early-state bonus, from config, when an early contest is in a window
+  // (or, undated, may fall in one).
+  const early = parties.some((p) => app.windows[p].contests.some(isEarly) || app.windows[p].undated.some(isEarly));
+  $("early-line").hidden = !early;
+  $("early-line").textContent = early ? `${earlyBonusLine(app.cfg)} ${dividendCapLine(app.cfg)}` : "";
+  $("windows").replaceChildren(...parties.map((p) => {
+    const w = app.windows[p];
+    const span = !w.window ? "This ballot is not on the calendar."
+      : w.window.to_roll_call
+        ? `${partyName(p)} stakes from this ballot are held to The Roll Call: every ${partyName(p)} contest after the lock on ${friendly(w.window.from)} pays them.`
+        : `${partyName(p)} stakes from this ballot are held from the lock on ${friendly(w.window.from)} through the lock on ${friendly(w.window.to)}.`;
+    const list = w.contests.length
+      ? h("ul", { class: "contests" }, ...w.contests.map((e) => h("li", {},
+        h("time", { datetime: votingEnded(e) }, friendly(votingEnded(e))), " ",
+        isEarly(e) ? h("span", { class: "placard early" }, EARLY_STATE_LABEL) : null, isEarly(e) ? " " : null, e.label,
+        e.party === null ? h("span", { class: "muted" }, " (both parties)") : null,
+        e.status && e.status !== "confirmed" ? h("span", { class: "muted" }, ` (date ${e.status})`) : null,
+        e.decided ? h("span", { class: "muted" }, " (already decided: results before this ballot closed)") : null)))
+      : h("p", { class: "none" }, `No scheduled ${partyName(p)} contest falls in this window.`);
+    // An undated early contest (a tbd date) keeps its placard too.
+    const undated = w.undated.length
+      ? h("p", { class: "none" }, "Date not set yet, so it may fall here: ",
+        ...w.undated.flatMap((e, i) => [i ? "; " : null, isEarly(e) ? h("span", { class: "placard early" }, EARLY_STATE_LABEL) : null, isEarly(e) ? " " : null, e.label]), ".")
+      : null;
+    return h("li", { class: "window" },
+      h("span", { class: `placard party party-${p}` }, p),
+      h("div", {}, h("p", { class: "span" }, span), list, undated));
+  }));
 }
 
 const decimals = () => {

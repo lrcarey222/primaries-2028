@@ -377,3 +377,29 @@ test("THE PLEDGE CARD'S POOL SHOWS THE RESERVE THE RESOLVER WILL USE: on-time pr
   const raw = poolExport.buildPool(latest).candidates.find((c) => c.id === "D-ZZALPHA");
   assert.deepEqual([late.p, late.reserve], [raw.p, raw.reserve]);
 });
+
+/* ------------------------------------------------------------ the contests a lock seals */
+
+test("the lock checks the league/results.yml it seals (contestCheckAtLock), with the earlier locks' snapshots, and never refuses", async () => {
+  const { contestSnapshot } = await import("../../lib/dividends.js");
+  const rev0 = { recorded_at: "2028-02-09T10:00", recorded_by: "the-chair", delegates: { "D-ZZALPHA": 12 } };
+  const nh = (revisions) => ({ id: "dem-zz-nh", party: "D", label: "fixture", date: "2028-02-08", event: "dem_new_hampshire", source: "fixture: state party release", revisions });
+  const doc = (contests) => ({ meta: { version: "1.0.0" }, nominees: [], contests });
+  // An early contest's latest revision without contest_delegates: reported loudly, before scoring stops on it.
+  const bare = lock.contestCheckAtLock({ cfg, results: doc([nh([rev0])]), prior: [] });
+  assert.match(bare.errors.join("\n"), /dem-zz-nh revision 0: contest_delegates is required on every revision of an early contest/);
+  // The fix (an appended revision) passes, even against a lock that sealed the bare one.
+  const prior = [{ ballot: 7, contest_revisions: contestSnapshot([nh([rev0])]) }];
+  const fixed = nh([rev0, { ...rev0, recorded_at: "2028-02-10T10:00", contest_delegates: 23 }]);
+  assert.deepEqual(lock.contestCheckAtLock({ cfg, results: doc([fixed]), prior }).errors, []);
+  // Editing the sealed revision instead is caught by the append-only rule.
+  const edited = nh([{ ...rev0, contest_delegates: 23 }]);
+  assert.match(lock.contestCheckAtLock({ cfg, results: doc([edited]), prior }).errors.join("\n"), /has been edited since lock 7 sealed it/);
+  assert.deepEqual(lock.contestCheckAtLock({ cfg, results: null, prior }), { errors: [], warnings: [] });
+  // loadPriorLocks carries each earlier lock's snapshot (null for a lock sealed before snapshots).
+  const content = "meta:\n  ballot: 1\n  parties: {D: {status: open}}\ncandidates: {}\n";
+  const records = [{ ballot: 1, path: "league/prices/ballot-01.yml" }];
+  assert.equal(lock.loadPriorLocks(2, { records, read: () => ({ ok: true, state: "sealed", content }) })[0].contest_revisions, null);
+  const withSnap = `${content.replace("candidates: {}\n", "")}  contest_revisions: [{contest: dem-zz-nh, revision: 0, recorded_at: '2028-02-09T10:00', delegates: {D-ZZALPHA: 12}}]\ncandidates: {}\n`;
+  assert.equal(lock.loadPriorLocks(2, { records, read: () => ({ ok: true, state: "sealed", content: withSnap }) })[0].contest_revisions.length, 1);
+});

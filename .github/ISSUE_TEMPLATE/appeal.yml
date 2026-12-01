@@ -26,8 +26,12 @@ body:
       description: >-
         Format `bNN:<delegate>:<candidate or _>:<kind>`, where kind is mark,
         premium, cash_carry, stipend or settlement, e.g. `b03:m4:D-ZZALPHA:mark`
-        or `b03:m4:_:stipend`. Copy it from The Record; every figure in the Floor
-        Report cites one. For a lock price, use `bNN:price:<candidate>`.
+        or `b03:m4:_:stipend`. A delegate dividend row carries its contest:
+        `bNN:<delegate>:<candidate>:dividend:<contest>` (or
+        `dividend_adjustment`). Copy it from The Record; every figure in the
+        Floor Report cites one. For a lock price, use `bNN:price:<candidate>`.
+        A dividend row is corrected by a new revision of the contest result,
+        not by a ruling: the next lock pays the difference.
       placeholder: "b03:m4:D-ZZALPHA:mark"
     validations:
       required: true

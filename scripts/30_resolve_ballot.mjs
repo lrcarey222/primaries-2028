@@ -19,7 +19,13 @@
         section 5 names the commitments alone; this adds the salts — see
         computeSeed)
      5. run lib/auction.js resolveBallot and check its invariants
-     6. write league/ballots/ballot-NN.yml, sealed write-once (lib/locks.js)
+     6. write league/ballots/ballot-NN.yml, sealed write-once (lib/locks.js),
+        with meta.dividends_in: the delegate dividend rows inside the opening
+        wealth (ledger NN), which lib/economy.js holds the ledger to forever
+
+   Before sealing, the season is recomputed through lock NN and must give the
+   ledger file's wealth exactly (ledgerDrift): an auction never runs on a stale
+   budget, and a sealed record never fails the sealed-ballot guard afterwards.
 
    Opening wealth comes from --wealth, else from the ballot's ledger file
    (league/ledger/ballot-NN.yml, written by scripts/11_score_ballot.mjs), else —
@@ -43,7 +49,10 @@ import { sealedRecordPath, parseSidecar, sidecarPathFor } from "../lib/locks.js"
 import { parseCommitObject, parseRevealObject, commitmentPreimage } from "../lib/pledge.js";
 import { resolveBallot, checkResolution } from "../lib/auction.js";
 import { isMissing, decode } from "../lib/na.js";
-import { applyPriceRulings } from "../lib/economy.js";
+import { applyPriceRulings, dividendsIn } from "../lib/economy.js";
+import { scoreLeague } from "./lib/league.js";
+
+const WEALTH_TOLERANCE = 1e-6; // literal-ok: floating-point tolerance on a Favors comparison
 import { applyOverrides } from "../lib/overrides.js";
 import { rosterIndex } from "../lib/roster.js";
 import { civilNow } from "./22_current_ballot.mjs";
@@ -173,6 +182,32 @@ export function openingWealth({ ballot, explicit, ledgerDoc, participants, scori
 }
 
 /**
+ * Before sealing ballot NN: the season recomputed from the records now on disk
+ * must give exactly the opening wealth in league/ledger/ballot-NN.yml. If it
+ * does not (a ruling or a contest result changed after scripts/11 last ran,
+ * or the recompute has errors), the auction would run on a stale budget, or the
+ * record would fail the sealed-ballot guard right after it was pushed. Refuse
+ * instead: run `npm run score` first. Pure.
+ * @param {object} args { ledgerDoc, season: scoreSeason() through NN, ballot: NN }
+ * @returns {string[]} problems (empty = the ledger is current)
+ */
+export function ledgerDrift({ ledgerDoc, season, ballot }) {
+  const problems = season.issues.filter((i) => i.level === "error").map((i) => `scoring: ${i.message}`);
+  if (problems.length) return problems;
+  const step = season.steps.find((s) => s.kind === "ballot" && s.ballot === ballot);
+  if (!step) return [`the season recomputed through lock ${ballot} has no step for it`];
+  const onDisk = ledgerDoc?.wealth ?? {};
+  for (const [id, d] of Object.entries(step.delegates)) {
+    const a = decode(onDisk[id]);
+    const b = d.wealth;
+    const same = (isMissing(a) && isMissing(b)) || (!isMissing(a) && !isMissing(b) && Math.abs(a - b) <= WEALTH_TOLERANCE);
+    if (!same) problems.push(`${id}: league/ledger/ballot-${ballotTag(ballot)}.yml says ${isMissing(a) ? "NA" : a}, but the season recomputed now gives ${isMissing(b) ? "NA" : b}`);
+  }
+  for (const id of Object.keys(onDisk)) if (!(id in step.delegates)) problems.push(`${id} is in the ledger file but not in the recomputed season`);
+  return problems;
+}
+
+/**
  * Who is seated on the First Ballot: the Chair's roster. With no roster, a dry
  * run falls back to the ids that committed (so the Chair can see them) and a
  * real run refuses — any id that reached league/pledges/ would otherwise mint a seat.
@@ -203,7 +238,7 @@ export { applyPriceRulings };
  * Build the ballot record. No IO.
  * @returns {{record: object, text: string, problems: string[]}}
  */
-export function buildBallotRecord({ ballot, priceDoc, priceSha, commits, reveals, wealth, cfg, resolvedAt, priceRulings = [], latePriceRulings = [] }) {
+export function buildBallotRecord({ ballot, priceDoc, priceSha, commits, reveals, wealth, cfg, resolvedAt, priceRulings = [], latePriceRulings = [], dividendsIn = null }) {
   const pool = poolFromPriceLock(priceDoc, cfg);
   // The delegates are the ones with an opening wealth. On the First Ballot that
   // is the Chair's roster; later, the ledger. A pledge from an id that is not seated
@@ -234,6 +269,10 @@ export function buildBallotRecord({ ballot, priceDoc, priceSha, commits, reveals
       ...(priceRulings.length ? { price_rulings: priceRulings.map((a) => ({ candidate: a.candidate, p: a.to, ruling: a.ruling })) } : {}),
       ...(latePriceRulings.length ? { late_price_rulings: latePriceRulings.map((l) => ({ ruling: l.id, candidate: l.candidate, ruled_at: l.ruled_at, note: "after the commit deadline: not applied to reserves" })) } : {}),
       ...(unknown.length ? { set_aside: unknown.map((id) => ({ id, reason: ballot.ballot === 1 ? "not on the First Ballot roster" : "not a delegate in this ballot's ledger" })) } : {}),
+      // The delegate dividends inside this auction's opening wealth (ledger
+      // NN's dividend rows). lib/economy.js holds the ledger to them exactly
+      // ever after: a sealed auction's inputs never change.
+      ...(Array.isArray(dividendsIn) ? { dividends_in: dividendsIn } : {}),
     },
     managers: result.managers,
     lots: result.lots,
@@ -325,6 +364,15 @@ function main() {
   const { wealth, source } = openingWealth({
     ballot: ballot.ballot, explicit, ledgerDoc, participants, scoring: cfg.scoring,
   });
+  if (source === "ledger") {
+    const drift = ledgerDrift({ ledgerDoc, season: scoreLeague({ cfg, through: ballot.ballot }).season, ballot: ballot.ballot });
+    if (drift.length) {
+      drift.forEach((d) => log.error(d));
+      log.error(`league/ledger/ballot-${ballotTag(ballot.ballot)}.yml is not what the season gives now; run \`npm run score\` ` +
+        "(scripts/11_score_ballot.mjs), commit, and resolve again. Nothing was sealed.");
+      process.exit(1);
+    }
+  }
 
   const overrides = readYamlIfExists(paths.league("overrides.yml"))?.overrides ?? [];
   const { doc: priceDoc, applied, late } = applyPriceRulings(yaml.load(lock.content), overrides, ballot.ballot, cfg.scoring,
@@ -337,6 +385,7 @@ function main() {
 
   const { record, text, problems } = buildBallotRecord({
     ballot, priceDoc, priceSha, commits, reveals, wealth, cfg, resolvedAt: now, priceRulings: applied, latePriceRulings: late,
+    dividendsIn: dividendsIn(ledgerDoc?.rows ?? []),
   });
   if (problems.length) {
     problems.forEach((p) => log.error(p));

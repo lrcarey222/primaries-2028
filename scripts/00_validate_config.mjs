@@ -27,12 +27,35 @@ import * as resultsSchema from "../config/schema/results.schema.js";
 import * as firebaseSchema from "../config/schema/firebase.schema.js";
 import { aliasesSchema, checkAliases } from "../lib/aliases.js";
 import { rosterSchema, checkRoster } from "../lib/roster.js";
+import { candidatePool } from "../lib/economy.js";
+import { loadSeason, resultsContext } from "./lib/league.js";
+
+/**
+ * From the league's sealed records (IO): the candidate ids in the price locks
+ * and ballot records (the contests' plausibility warnings) and what each price
+ * lock saw of league/results.yml (the append-only rule on contest revisions).
+ */
+function leagueRecords() {
+  const { ballots, locks } = loadSeason();
+  return {
+    pool: candidatePool({ ballots, locks }).map((c) => c.id),
+    snapshots: Object.fromEntries(Object.entries(locks).map(([n, l]) => [n, l.contest_revisions ?? null])),
+  };
+}
 
 /**
  * league/ records that are inputs to scoring or identity: overrides.yml (the
- * Chair's rulings), results.yml (the Roll Call's nominees) and aliases.yml
+ * Chair's rulings), results.yml (the Roll Call's nominees and the contests'
+ * delegate allocations, which pay delegate dividends) and aliases.yml
  * (candidate identities). A malformed one must stop the pipeline.
- * @param {object} [opts] { dir: league directory (default league/), parties, status }
+ * @param {object} [opts] { dir: league directory (default league/), parties, status,
+ *   delegates (config/league.yml delegates, for the contests' party totals),
+ *   firstLockDate (the First Ballot's lock day, for the early-contest warning),
+ *   and for the contests' plausibility warnings: ballots (buildBallots), events
+ *   (buildEvents; also the contests' event links and the early-state bonus
+ *   rules, which are errors), plausibility (scoring results.plausibility), pool (candidate
+ *   ids in the price locks and ballot records), and snapshots (each price
+ *   lock's meta.contest_revisions, for the append-only rule) }
  */
 export function validateLeagueRecords(opts = {}) {
   const errors = [];
@@ -58,7 +81,10 @@ export function validateLeagueRecords(opts = {}) {
     const r = validate(resultsSchema.schema, results, { label: "league/results.yml" });
     if (!r.ok) errors.push(...r.errors.map((e) => `league/results.yml: ${e.path || "(root)"} ${e.message}`));
     else {
-      const c = resultsSchema.crossChecks(results, { parties: opts.parties, status: opts.status });
+      const c = resultsSchema.crossChecks(results, {
+        parties: opts.parties, status: opts.status, delegates: opts.delegates, firstLockDate: opts.firstLockDate,
+        ballots: opts.ballots, events: opts.events, plausibility: opts.plausibility, pool: opts.pool, snapshots: opts.snapshots,
+      });
       errors.push(...c.errors.map((m) => `league/results.yml: ${m}`));
       warnings.push(...c.warnings.map((m) => `league/results.yml: ${m}`));
     }
@@ -146,7 +172,7 @@ function describeSeason(cfg) {
   lines.push("");
   for (const e of buildEvents(cfg.league.calendar)) {
     const when = e.date ? `${e.date}${e.date_end ? ` to ${e.date_end}` : ""}` : "date TBD";
-    lines.push(`      ${when.padEnd(24)} ${e.label} [${e.status}]`);
+    lines.push(`      ${when.padEnd(24)} ${e.label} [${e.status}]${e.early ? " (early: early-state bonus)" : ""}`);
   }
   return lines;
 }
@@ -163,7 +189,10 @@ function main() {
   }
 
   const configResult = validateAll(cfg);
-  const recordResult = validateLeagueRecords({ parties: cfg.league.parties, status: cfg.league.league.status, maxManagers: cfg.league.managers?.max });
+  const records = leagueRecords();
+  const recordResult = validateLeagueRecords({
+    ...resultsContext(cfg, { pool: records.pool }), snapshots: records.snapshots, maxManagers: cfg.league.managers?.max,
+  });
   const errors = [...configResult.errors, ...recordResult.errors];
   const warnings = [...configResult.warnings, ...recordResult.warnings];
 

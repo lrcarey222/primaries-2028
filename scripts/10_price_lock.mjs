@@ -25,6 +25,16 @@
    for the roster minted in league/ballots/ballot-01.yml. --managers=M overrides
    both.
 
+   DELEGATE DIVIDENDS: the lock also seals what league/results.yml held at this
+   moment, as meta.contest_revisions (lib/dividends.js contestSnapshot). A
+   contest revision is credited only at a lock that saw it, so one committed
+   after this lock (whatever its recorded_at says) lands at the next lock, and
+   a revision a lock saw cannot be edited or deleted unnoticed. Each entry
+   carries the revision's recorded_at, delegates and contest_delegates and its
+   contest's event link (null when absent), the inputs of the early-state
+   bonus included; a lock sealed before those two fields existed simply lacks
+   them and is compared on the rest.
+
    Live runs also append an alias PROPOSAL (confirmed: false) to
    league/aliases.yml for each candidate seen for the first time.
    ============================================================================ */
@@ -34,7 +44,7 @@ import {
   loadConfigs, readYamlIfExists, readTextIfExists, writeTextAtomic, writeSealedRecord, readSealedRecord,
   listSealedRecords, paths, relative, log,
 } from "./lib/io.js";
-import { skipLiveData, modeBanner } from "./lib/env.js";
+import { skipLiveData, modeBanner, isCI } from "./lib/env.js";
 import { GapLog } from "./lib/ingest.js";
 import { buildBallots, lastBallotByParty, formatCivil, parseCivil, compareCivil } from "../lib/calendar.js";
 import { sealedRecordPath } from "../lib/locks.js";
@@ -44,7 +54,9 @@ import { resolveMarkets, aliasesSchema, checkAliases } from "../lib/aliases.js";
 import { validate, formatErrors } from "../lib/schema.js";
 import * as pm from "./ingesters/polymarket.mjs";
 import { civilNow } from "./22_current_ballot.mjs";
-import { loadManagers, loadBallot } from "./lib/league.js";
+import { loadManagers, loadBallot, loadResults, resultsContext } from "./lib/league.js";
+import { contestSnapshot } from "../lib/dividends.js";
+import * as resultsSchema from "../config/schema/results.schema.js";
 
 const MS_PER_SECOND = 1000; // literal-ok: milliseconds in a second
 const MS_PER_DAY = 86400000; // literal-ok: milliseconds in a day
@@ -119,7 +131,11 @@ export function loadPriorLocks(ballotNumber, { records = listSealedRecords(), re
     const v = read(r.path);
     if (!v.ok || v.state !== "sealed") throw new Error(`prior lock ${r.path} does not verify (${v.state}): ${v.message}`);
     const doc = yaml.load(v.content);
-    out.push({ ballot: doc.meta.ballot, parties: doc.meta.parties, candidates: doc.candidates ?? {} });
+    out.push({
+      ballot: doc.meta.ballot, parties: doc.meta.parties, candidates: doc.candidates ?? {},
+      // What that lock sealed of league/results.yml (null: sealed before snapshots).
+      contest_revisions: doc.meta.contest_revisions ?? null,
+    });
   }
   return out;
 }
@@ -236,10 +252,10 @@ function recordFailures(gaps, sourceId, field, failures, at) {
 
 /**
  * Fetch (or load fixtures for) everything the lock needs, and compute it.
- * @returns {Promise<{record, errors, warnings, proposals, gaps, ballot}>}
+ * @returns {Promise<{record, errors, warnings, proposals, gaps, ballot, prior}>} prior: the earlier locks read (loadPriorLocks)
  */
 export async function computePriceLock({
-  cfg = loadConfigs(), ballotNumber, managers = null, now, aliases, priorLocks, crosscheck, sources, roster, held,
+  cfg = loadConfigs(), ballotNumber, managers = null, now, aliases, priorLocks, crosscheck, sources, roster, held, contests,
 } = {}) {
   const tz = cfg.league.calendar.timezone;
   const ballots = buildBallots(cfg.league.calendar);
@@ -380,9 +396,32 @@ export async function computePriceLock({
         price_assumption: "prices-history p is recorded as the source's price; that it is the midpoint is unverified (config/sources.yml polymarket_clob)",
       },
       gaps: gaps.toJSON(),
+      // Every contest revision in league/results.yml at the lock (delegate
+      // dividends are credited only at a lock that saw the revision), with its
+      // contest_delegates and its contest's event (the early-state bonus).
+      contest_revisions: contestSnapshot(contests ?? loadResults()?.contests ?? []),
     },
   });
-  return { record, errors, warnings, proposals, gaps, ballot };
+  return { record, errors, warnings, proposals, gaps, ballot, prior };
+}
+
+/**
+ * league/results.yml's contest rules, run against what this lock is about to
+ * seal (config/schema/results.schema.js: the schema, then contestChecks with
+ * the earlier locks' snapshots for the append-only rule). The lock is sealed
+ * whatever this finds (a lock must not miss its time); its errors are printed
+ * loudly, before scoring, because once sealed a broken record can only be
+ * fixed by appending a corrected revision (league/README.md).
+ * @param {object} args { cfg, results: parsed league/results.yml (or null), prior: loadPriorLocks() }
+ * @returns {{errors: string[], warnings: string[]}}
+ */
+export function contestCheckAtLock({ cfg, results, prior = [] }) {
+  if (!results) return { errors: [], warnings: [] };
+  const v = validate(resultsSchema.schema, results, { label: "results.yml" });
+  if (!v.ok) return { errors: v.errors.map((e) => `${e.path || "(root)"} ${e.message}`), warnings: [] };
+  const snapshots = Object.fromEntries((prior ?? []).map((l) => [l.ballot, l.contest_revisions ?? null]));
+  const c = resultsSchema.contestChecks(results.contests ?? [], { ...resultsContext(cfg), snapshots });
+  return { errors: c.errors, warnings: c.warnings };
 }
 
 export function renderLock(record, { fixture = false } = {}) {
@@ -458,6 +497,25 @@ export async function main(argv = process.argv.slice(2), { readSealed = readSeal
     for (const e of errors) log.error(e);
     log.error("supply check FAILED — nothing written. The auction cannot let every delegate meet holdings.min / party_min.");
     return 1;
+  }
+
+  // The contests this lock seals, checked (never a refusal: see contestCheckAtLock).
+  let cc;
+  try {
+    cc = contestCheckAtLock({ cfg, results: loadResults(), prior: result.prior });
+  } catch (e) {
+    cc = { errors: [`the contest check itself failed (${e.message}); run npm run validate`], warnings: [] };
+  }
+  for (const w of cc.warnings) log.warn(`league/results.yml: ${w}`);
+  if (cc.errors.length) {
+    for (const e of cc.errors) {
+      log.error(`league/results.yml: ${e}`);
+      // A GitHub Actions annotation: shown on the workflow run's summary page.
+      if (isCI()) console.log(`::error title=league/results.yml (sealed by this lock)::${e.replace(/\s+/g, " ")}`);
+    }
+    log.error(`league/results.yml has ${cc.errors.length} contest error(s), and this lock seals it anyway (a lock never misses its time). ` +
+      "Scoring stops until they are fixed: append a corrected revision to each contest named (never edit a sealed one), " +
+      "then re-run this workflow for the same ballot.");
   }
 
   const text = renderLock(record, { fixture });

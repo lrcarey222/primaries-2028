@@ -8,17 +8,31 @@
    worlds (scripts/lib/simulate.js: ZZ candidates whose prices random-walk on
    the logit scale, fields that narrow, dropouts that drift to the bottom tick,
    late entrants that must age into the pool) with bot delegates of mixed
-   styles (steady, overbidder, hoarder, chalk, longshot, idle). Every season
-   runs the REAL code:
+   styles (steady, overbidder, hoarder, chalk, longshot, idle), and synthetic
+   primaries and caucuses (scripts/lib/simulate_contests.js: a configured
+   contest schedule whose delegates go mostly to the market leaders of the
+   day, recorded and sometimes revised like the Chair's league/results.yml
+   `contests`; the first few of each party are early contests, linked to
+   synthetic calendar events marked early, so they also pay the early-state
+   bonus). Every season runs the REAL code:
      lib/market.js buildLockRecord  — reference price, eligibility, lot rationing,
                                       supply check, party close
      lib/auction.js resolveBallot   — the sealed-bid resolver
-     lib/economy.js scoreSeason     — the ledger, wealth and The Roll Call
+     lib/economy.js scoreSeason     — the ledger, wealth, delegate dividends
+                                      (lib/dividends.js) and The Roll Call
      lib/leaderboard.js             — the final ranking with tiebreaks
 
    It reports each `calibration.targets` band (PASS / FAIL), plus the headline
    numbers the Chair asked for, and a recommendation. It NEVER sets
    meta.tuned: true — the Chair decides, by editing config/scoring.yml.
+
+   Delegate dividends are never computed here: the simulated contests are
+   handed to scoreSeason exactly as the Chair would record them, and at each
+   lock only the revisions recorded by then (contestsKnownAt), so a credit can
+   reach the wealth an auction used only if it was known at that lock. The
+   season's league is the configured one with the synthetic contest events in
+   place of calendar.events (withContestEvents), so the scorer resolves each
+   contest's event link, and its early-state bonus, as it would the Chair's.
 
    Deterministic: same config + seed => same table.
    ============================================================================ */
@@ -28,12 +42,14 @@ import { buildBallots, lastBallotByParty } from "../lib/calendar.js";
 import { buildLockRecord, partyStates, inPool } from "../lib/market.js";
 import { normalisePool } from "../lib/pledge.js";
 import { resolveBallot } from "../lib/auction.js";
-import { normaliseLock, scoreSeason, delegateMetrics } from "../lib/economy.js";
+import { normaliseLock, scoreSeason, delegateMetrics, dividendsIn } from "../lib/economy.js";
 import { rankDelegates } from "../lib/leaderboard.js";
 import { decode, isMissing } from "../lib/na.js";
 import { renderLock } from "./10_price_lock.mjs";
 import { poolFromPriceLock } from "./30_resolve_ballot.mjs";
 import { makeWorld, marketInputs, botCard, styleFor, rngFor, priceOn, gini } from "./lib/simulate.js";
+import { simulateContests, contestsKnownAt, withContestEvents } from "./lib/simulate_contests.js";
+import { DIVIDEND_KINDS, contestSnapshot, creditKey } from "../lib/dividends.js";
 
 /** The ballot whose stakes, once marked, define "after the Fifth Ballot". */
 export const MIDSEASON_BALLOT = 5;
@@ -59,15 +75,33 @@ function lockFor({ cfg, world, ballot, managers, priorLocks, lastBallot }) {
 }
 
 /**
+ * The early-state bonus in a season's dividend rows: per stake (creditKey), the
+ * early component of the value in force on its latest row. A stake's rows sum
+ * to that value (each adjustment is the change in it), so this is the part of
+ * the credited dividends the bonus paid.
+ */
+export function earlyBonusTotal(dividendRows) {
+  const latest = new Map();
+  for (const r of dividendRows) {
+    latest.set(creditKey({ contest: r.inputs?.contest, lotBallot: r.lot_ballot, lotId: r.inputs?.lot_id, candidate: r.candidate, manager: r.manager }), r);
+  }
+  return [...latest.values()].reduce((a, r) => a + (num(r.inputs?.early_component) ?? 0), 0);
+}
+
+/**
  * Play one season. Returns per-season facts for the report.
  * @param {object} args {cfg, seed, managers}
  */
-export function simulateSeason({ cfg, seed, managers: M }) {
-  const calendar = buildBallots(cfg.league.calendar);
+export function simulateSeason({ cfg: base, seed, managers: M }) {
+  const calendar = buildBallots(base.league.calendar);
+  // The synthetic contests' own calendar events (early ones marked) replace the
+  // configured ones, so their event links resolve in the real scorer.
+  const cfg = withContestEvents({ cfg: base, calendar });
   const parties = cfg.league.parties;
   const lastBallot = lastBallotByParty(calendar, parties);
   const threshold = cfg.scoring.endgame.presumptive_threshold;
   const world = makeWorld({ cfg, calendar, seed });
+  const contests = simulateContests({ cfg, calendar, world, seed });
   const managers = Array.from({ length: M }, (_, i) => ({ id: `m${i + 1}`, name: `m${i + 1}` }));
   const styles = Object.fromEntries(managers.map((m, i) => [m.id, styleFor(cfg, i)]));
   const rng = rngFor(`${seed}:delegates`);
@@ -91,13 +125,20 @@ export function simulateSeason({ cfg, seed, managers: M }) {
     priorLocks.push({ ballot: n, parties: doc.meta.parties, candidates: doc.candidates });
     for (const p of parties) if (doc.meta.parties[p].status === "final") finalLock[p] = n;
     locks[n] = normaliseLock(doc, n);
+    // The lock seals the contest revisions recorded by its moment, as scripts/10 does.
+    locks[n].contest_revisions = contestSnapshot(contestsKnownAt(contests, ballot.price_lock));
 
     // Opening wealth: the scorer's own figure for this lock.
     let wealth;
+    let sealedDividends = [];
     if (n === 1) wealth = Object.fromEntries(managers.map((m) => [m.id, cfg.scoring.economy.starting_wealth]));
     else {
-      const season = scoreSeason({ scoring: cfg.scoring, league: cfg.league, calendar, managers, ballots, locks, overrides: [], through: n, rollCall: false, results: [] });
+      const season = scoreSeason({
+        scoring: cfg.scoring, league: cfg.league, calendar, managers, ballots, locks, overrides: [], through: n, rollCall: false, results: [],
+        contests: contestsKnownAt(contests, ballot.price_lock),
+      });
       const step = season.steps.find((s) => s.ballot === n);
+      sealedDividends = dividendsIn(step.rows);
       wealth = Object.fromEntries(managers.map((m) => [m.id, num(step.delegates[m.id].wealth)]));
       if (Object.values(wealth).some((w) => w === null)) throw new Error(`season ${seed}: NA wealth at ballot ${n}`);
     }
@@ -108,7 +149,7 @@ export function simulateSeason({ cfg, seed, managers: M }) {
       card: botCard({ style: styles[m.id], manager: m.id, ballot: n, pool, wealth: wealth[m.id], cfg, rng }),
     }]));
     const result = resolveBallot({ pool, cards, wealth, cfg, seed: `${seed}:ballot:${n}`, ballot: n });
-    ballots[n] = { meta: { ballot: n, label: ballot.label }, managers: result.managers, lots: result.lots, audit: result.audit };
+    ballots[n] = { meta: { ballot: n, label: ballot.label, dividends_in: sealedDividends }, managers: result.managers, lots: result.lots, audit: result.audit };
     for (const l of result.lots) {
       if (!l.winner) continue;
       spend += num(l.price);
@@ -126,7 +167,7 @@ export function simulateSeason({ cfg, seed, managers: M }) {
   const through = Math.max(...Object.keys(locks).map(Number));
   const season = scoreSeason({
     scoring: cfg.scoring, league: cfg.league, calendar, managers, ballots, locks, overrides: [],
-    through, rollCall: true, results: nominees,
+    through, rollCall: true, results: nominees, contests,
   });
   const complete = Boolean(season.final?.complete);
   const board = rankDelegates(delegateMetrics(season, managers), { seed: `${cfg.scoring.endgame.tiebreak_seed}:${seed}` });
@@ -142,6 +183,8 @@ export function simulateSeason({ cfg, seed, managers: M }) {
   const rows = season.steps.flatMap((s) => s.rows).filter((r) => !r.voided && !isMissing(r.value));
   const sumKind = (k) => rows.filter((r) => r.kind === k).reduce((a, r) => a + r.value, 0);
   const payouts = rows.filter((r) => r.kind === "settlement").reduce((a, r) => a + (num(r.inputs?.payout) ?? 0), 0);
+  const dividendRows = rows.filter((r) => DIVIDEND_KINDS.includes(r.kind));
+  const nomineeIds = new Set(nominees.map((x) => x.winner));
   const finalTotal = complete ? managers.reduce((a, m) => a + (num(season.final.scores[m.id].score) ?? 0), 0) : null;
 
   return {
@@ -158,6 +201,14 @@ export function simulateSeason({ cfg, seed, managers: M }) {
     final_total: finalTotal,
     stipends: sumKind("stipend"),
     settlement_payouts: payouts,
+    dividends: dividendRows.reduce((a, r) => a + r.value, 0),
+    early_bonus: earlyBonusTotal(dividendRows),
+    nominee_dividends: dividendRows.filter((r) => nomineeIds.has(r.candidate)).reduce((a, r) => a + r.value, 0),
+    dividend_adjustments: dividendRows.filter((r) => r.kind === "dividend_adjustment").length,
+    dividends_forgiven: dividendRows.reduce((a, r) => a + (num(r.inputs?.forgiven) ?? 0), 0),
+    contests: contests.length,
+    early_contests: cfg.league.calendar.events.filter((e) => e.early === true).length,
+    scoring_errors: season.issues.filter((i) => i.level === "error").map((i) => i.message),
     spend,
     premiums,
     idle: managers.filter((m) => styles[m.id] === "idle").map((m) => m.id),
@@ -221,6 +272,8 @@ export function calibrate({ cfg = loadConfigs(), seasons, seed, managers, onProg
     stipend_share_of_final_wealth: share(sum("stipends"), sum("final_total")),
     premium_share_of_spend: share(sum("premiums"), sum("spend")),
     settlement_share_of_final_wealth: share(sum("settlement_payouts"), sum("final_total")),
+    dividend_share_of_final_wealth: share(sum("dividends"), sum("final_total")),
+    early_bonus_share_of_final_wealth: share(sum("early_bonus"), sum("final_total")),
     gini_after_ballot_5: meanOf(done.map((r) => r.gini_mid)),
     last_after_ballot_5_wins: done.length ? done.filter((r) => r.last_at_mid_won).length / done.length : null,
     supply_failure_share_at_max_managers: supLocks ? supFail / supLocks : null,
@@ -232,6 +285,14 @@ export function calibrate({ cfg = loadConfigs(), seasons, seed, managers, onProg
     supply_check_managers: maxM,
     average_premium_burned_per_season: meanOf(done.map((r) => r.premiums)),
     average_spend_per_season: meanOf(done.map((r) => r.spend)),
+    average_dividends_per_season: meanOf(done.map((r) => r.dividends)),
+    nominee_share_of_dividends: share(sum("nominee_dividends"), sum("dividends")),
+    average_early_bonus_per_season: meanOf(done.map((r) => r.early_bonus)),
+    early_bonus_share_of_dividends: share(sum("early_bonus"), sum("dividends")),
+    early_contests_per_season: meanOf(done.map((r) => r.early_contests)),
+    dividend_adjustments_per_season: meanOf(done.map((r) => r.dividend_adjustments)),
+    dividends_forgiven_by_wealth_floor: sum("dividends_forgiven"),
+    seasons_with_scoring_errors: results.filter((r) => r.scoring_errors.length).length,
     supply_failure_share_at_expected_managers: share(results.reduce((a, r) => a + r.supply_failures, 0), results.reduce((a, r) => a + r.locks, 0)),
     wins_by_style: Object.fromEntries([...new Set(done.map((r) => r.winner_style))].sort().map((st) => [st, done.filter((r) => r.winner_style === st).length / done.length])),
   };
@@ -266,6 +327,20 @@ export function recommend({ targets, extras, cfg }) {
     lines.push(t.max !== null && t.value > t.max
       ? "Premiums burn too much of what is spent: competition is fierce relative to supply. Consider more lots per candidate (holdings.max) or a larger pool (lower pool_floor)."
       : "Premiums are negligible: the auction is rarely contested. Consider fewer lots (lower holdings.max) or a higher pool_floor.");
+  }
+  if (fail.dividend_share_of_final_wealth) {
+    const t = fail.dividend_share_of_final_wealth;
+    const rate = cfg.scoring.results.delegate_payout;
+    lines.push(t.max !== null && t.value > t.max
+      ? `Delegate dividends decide too much of the season: lower results.delegate_payout (now ${rate}).`
+      : `Delegate dividends barely register: raise results.delegate_payout (now ${rate}), keeping it at or below endgame.settlement_payout.`);
+  }
+  if (fail.early_bonus_share_of_final_wealth) {
+    const t = fail.early_bonus_share_of_final_wealth;
+    const bonus = cfg.scoring.results.early_state_bonus;
+    lines.push(t.max !== null && t.value > t.max
+      ? `The early-state bonus decides too much of the season: lower results.early_state_bonus (now ${bonus}).`
+      : `The early-state bonus barely registers: raise results.early_state_bonus (now ${bonus}), keeping it at or below results.delegate_payout.`);
   }
   if (fail.gini_after_ballot_5) lines.push("Wealth is too unequal by the autumn: consider a larger stipend relative to starting_wealth so the trailing delegates can still buy in.");
   if (fail.last_after_ballot_5_wins) {
@@ -319,6 +394,10 @@ function main() {
   log.info(`  average premium burned per season   ƒ${fmt(x.average_premium_burned_per_season)} (of ƒ${fmt(x.average_spend_per_season)} spent)`);
   log.info(`  supply-check failures at ${x.supply_check_managers} delegates   ${fmt(out.metrics.supply_failure_share_at_max_managers)} of locks`);
   log.info(`  supply-check failures at ${x.managers} delegates   ${fmt(x.supply_failure_share_at_expected_managers)} of locks`);
+  log.info(`  delegate dividends per season       ƒ${fmt(x.average_dividends_per_season)} (${fmt(x.nominee_share_of_dividends)} of them on the eventual nominees' stakes)`);
+  log.info(`  early-state bonus per season        ƒ${fmt(x.average_early_bonus_per_season)} (${fmt(x.early_bonus_share_of_dividends)} of the dividends; ${fmt(x.early_contests_per_season)} early contests a season)`);
+  log.info(`  dividend adjustments per season     ${fmt(x.dividend_adjustments_per_season)} (ƒ${fmt(x.dividends_forgiven_by_wealth_floor)} forgiven by the wealth floor, all seasons)`);
+  if (x.seasons_with_scoring_errors) log.warn(`seasons whose scoring reported an error: ${x.seasons_with_scoring_errors}`);
   log.info(`  wins by bot style                   ${Object.entries(x.wins_by_style).map(([k, v]) => `${k} ${fmt(v)}`).join(", ")}`);
   log.heading("Recommendation");
   out.recommendation.forEach((l) => log.info(`  - ${l}`));

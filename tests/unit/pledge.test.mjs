@@ -242,3 +242,143 @@ test("Favors format to the tick and money converts exactly", () => {
   assert.equal(decimalsOf(1), 0);
   assert.equal(toMicro(0.1) * 3, toMicro(0.3));
 });
+
+/* ------------------------------------------------------------ delegate dividends: the hold window */
+
+import { holdWindow, scheduledContests, dividendWindows, finalBallots, sweepLine, sweepPayout, groupThousands, votingEnded } from "../../lib/hold_window.js";
+import { holdingBallot } from "../../lib/dividends.js";
+
+// A fictional four-ballot season and contest calendar (labels are made up).
+const HW_BALLOTS = [
+  { ballot: 1, lock_date: "2028-01-07" },
+  { ballot: 2, lock_date: "2028-02-04" },
+  { ballot: 3, lock_date: "2028-03-03" },
+  { ballot: 4, lock_date: "2028-05-19" },
+];
+const HW_EVENTS = [
+  { id: "zz_early", label: "Democratic primary, Zed State (fictional)", kind: "contest", party: "D", date: "2028-01-07" },
+  { id: "zz_d1", label: "Democratic caucuses, Zed North (fictional)", kind: "contest", party: "D", date: "2028-01-22" },
+  { id: "zz_r1", label: "Republican primary, Zed South (fictional)", kind: "contest", party: "R", date: "2028-02-04" },
+  { id: "zz_both", label: "Zed Tuesday (fictional)", kind: "contest", party: null, date: "2028-03-07" },
+  { id: "zz_multi", label: "Republican caucuses, Zed West (fictional)", kind: "contest", party: "R", date: "2028-02-03", date_end: "2028-02-05" },
+  { id: "zz_late", label: "Democratic primary, Zed East (fictional)", kind: "contest", party: "D", date: "2028-06-02" },
+  { id: "zz_tbd", label: "Republican caucuses, Zed Plains (fictional)", kind: "contest", party: "R", date: null },
+  { id: "zz_conv", label: "Convention (fictional)", kind: "convention", party: "D", date: "2028-03-10" },
+];
+const ids = (list) => list.map((e) => e.id);
+
+test("hold window: ballot k's stakes are held over (lock k, lock k+1]; a lock-day contest belongs to the window ending that day", () => {
+  assert.deepEqual(holdWindow({ ballot: 1, ballots: HW_BALLOTS, finalBallot: 4 }), { ballot: 1, from: "2028-01-07", to: "2028-02-04", to_roll_call: false });
+  const d1 = scheduledContests({ ballot: 1, ballots: HW_BALLOTS, events: HW_EVENTS, party: "D", finalBallot: 4 });
+  assert.deepEqual(ids(d1.contests), ["zz_d1"], "on the First Ballot's lock day pays nobody; a convention is not a contest");
+  const r1 = scheduledContests({ ballot: 1, ballots: HW_BALLOTS, events: HW_EVENTS, party: "R", finalBallot: 4 });
+  assert.deepEqual(ids(r1.contests), ["zz_r1"], "2028-02-04 is lock 2's day: it belongs to ballot 1's window");
+  assert.deepEqual(ids(r1.undated), ["zz_tbd"]);
+  const r2 = scheduledContests({ ballot: 2, ballots: HW_BALLOTS, events: HW_EVENTS, party: "R", finalBallot: 4 });
+  assert.deepEqual(ids(r2.contests), ["zz_multi"], "a multi-day contest counts on the day voting ended");
+  for (const party of ["D", "R"]) {
+    assert.deepEqual(ids(scheduledContests({ ballot: 3, ballots: HW_BALLOTS, events: HW_EVENTS, party, finalBallot: 4 }).contests), ["zz_both"], `party null is ${party}'s contest too`);
+  }
+  assert.equal(votingEnded(HW_EVENTS[4]), "2028-02-05");
+});
+
+test("hold window: a party's final ballot is held to The Roll Call, early close included", () => {
+  const last = scheduledContests({ ballot: 4, ballots: HW_BALLOTS, events: HW_EVENTS, party: "D", finalBallot: 4 });
+  assert.equal(last.window.to_roll_call, true);
+  assert.equal(last.window.to, null);
+  assert.deepEqual(ids(last.contests), ["zz_late"]);
+  // The lock marked D final at ballot 2 (presumptive): every later D contest pays ballot 2's stakes.
+  const finals = finalBallots({ ballot: 2, parties: ["D", "R"], lastBallot: { D: 4, R: 4 }, partyStatus: { D: { status: "final" }, R: { status: "open" } } });
+  assert.deepEqual(finals, { D: 2, R: 4 });
+  const w = dividendWindows({ ballot: 2, ballots: HW_BALLOTS, events: HW_EVENTS, parties: ["D", "R"], lastBallot: { D: 4, R: 4 }, partyStatus: { D: { status: "final" } } });
+  assert.equal(w.D.window.to_roll_call, true);
+  assert.deepEqual(ids(w.D.contests), ["zz_both", "zz_late"]);
+  assert.equal(w.R.window.to_roll_call, false);
+  assert.deepEqual(ids(w.R.contests), ["zz_multi"]);
+});
+
+test("hold window agrees with the scorer's holdingBallot for every dated contest and ballot", () => {
+  for (const party of ["D", "R"]) {
+    const closes = { [party]: { ballot: 4 } };
+    for (const e of HW_EVENTS.filter((x) => x.kind === "contest" && votingEnded(x) && (x.party === null || x.party === party))) {
+      const k = holdingBallot({ date: votingEnded(e), party, calendar: HW_BALLOTS, closes });
+      for (const b of HW_BALLOTS) {
+        const listed = ids(scheduledContests({ ballot: b.ballot, ballots: HW_BALLOTS, events: HW_EVENTS, party, finalBallot: 4 }).contests).includes(e.id);
+        assert.equal(listed, k === b.ballot, `${e.id} ballot ${b.ballot}`);
+      }
+    }
+  }
+});
+
+test("the sweep line is computed from config, never hardcoded", () => {
+  const fake = (payout) => ({
+    league: { parties: ["D", "R"], delegates: { D: { pledged: 1000 }, R: { pledged: 400 } } },
+    scoring: { auction: { lot_contracts: 100, bid_tick: 0.1 }, results: { delegate_payout: payout } },
+  });
+  assert.equal(sweepLine(fake(0.5)), "A sweep of every pledged delegate pays ƒ50.0 per stake; each contest pays its share (delegates won ÷ pledged: D 1,000, R 400).");
+  assert.match(sweepLine(fake(0.25)), /pays ƒ25\.0 per stake/);
+  assert.equal(sweepPayout(scoring), scoring.auction.lot_contracts * scoring.results.delegate_payout);
+  assert.ok(sweepLine(CFG).includes(formatFavors(sweepPayout(scoring), scoring.auction.bid_tick)));
+  assert.equal(groupThousands(3949), "3,949");
+  assert.equal(groupThousands(400), "400");
+});
+
+/* ------------------------------------------------------------ the early-state bonus on the Pledge Card */
+
+import { EARLY_STATE_LABEL, EARLY_BONUS_NAME, earlyBonusOn, earlySweepPhrase, earlyBonusLine, dividendCapLine } from "../../lib/early_state.js";
+import { earlySweepPayout } from "../../lib/hold_window.js";
+
+test("the early-state bonus line is computed from config, never hardcoded", () => {
+  const fake = (bonus, payout = 0.5) => ({
+    league: { parties: ["D", "R"], delegates: { D: { pledged: 1000 }, R: { pledged: 400 } } },
+    scoring: { auction: { lot_contracts: 100, bid_tick: 0.1 }, results: { delegate_payout: payout, ...(bonus === undefined ? {} : { early_state_bonus: bonus }) } },
+  });
+  assert.equal(EARLY_STATE_LABEL, "Early state");
+  assert.equal(EARLY_BONUS_NAME, "Early-state bonus");
+  assert.equal(earlySweepPhrase(fake(0.05).scoring), "sweeping an early state pays ƒ5.0 per stake");
+  assert.equal(earlySweepPhrase(fake(0.1).scoring), "sweeping an early state pays ƒ10.0 per stake");
+  assert.match(earlyBonusLine(fake(0.05)), /^Early-state bonus: .*that contest's own delegates .*sweeping an early state pays ƒ5\.0 per stake, whatever its size\.$/);
+  assert.equal(dividendCapLine(fake(0.05)), "Delegate dividends pay at most ƒ50.0 per stake over the season, plus ƒ5.0 per early contest swept.");
+  assert.equal(dividendCapLine(fake(0.02, 0.25)), "Delegate dividends pay at most ƒ25.0 per stake over the season, plus ƒ2.0 per early contest swept.");
+  // No bonus configured (or zero): no bonus sentence, and the cap has no early clause.
+  for (const off of [undefined, 0]) {
+    assert.equal(earlyBonusOn(fake(off).scoring), false);
+    assert.equal(earlyBonusLine(fake(off)), "");
+    assert.equal(dividendCapLine(fake(off)), "Delegate dividends pay at most ƒ50.0 per stake over the season.");
+  }
+  // The real config.
+  const sweep = formatFavors(earlySweepPayout(scoring), scoring.auction.bid_tick);
+  assert.ok(earlyBonusLine(CFG).includes(`sweeping an early state pays ${sweep} per stake`));
+  assert.ok(dividendCapLine(CFG).endsWith(`plus ${sweep} per early contest swept.`));
+});
+
+test("hold window: an early contest is marked, and one decided before sealing keeps its 'already decided' flag", () => {
+  const events = [
+    { id: "zz_first", label: "Democratic primary, Zed First (fictional)", kind: "contest", party: "D", date: "2028-02-05", early: true },
+    { id: "zz_second", label: "Democratic primary, Zed Second (fictional)", kind: "contest", party: "D", date: "2028-02-20", early: true },
+    { id: "zz_plain", label: "Democratic primary, Zed Plain (fictional)", kind: "contest", party: "D", date: "2028-02-25" },
+  ];
+  // Ballot 2 locks 2028-02-04 and its cards are sealed by 2028-02-06.
+  const ballots = HW_BALLOTS.map((b) => (b.ballot === 2 ? { ...b, commit_deadline: "2028-02-06T21:00" } : b));
+  const w = scheduledContests({ ballot: 2, ballots, events, party: "D", finalBallot: 4 });
+  assert.deepEqual(w.contests.map((e) => [e.id, e.early, e.decided]), [
+    ["zz_first", true, true],
+    ["zz_second", true, false],
+    ["zz_plain", false, false],
+  ]);
+});
+
+test("the Pledge Card's demo ballot holds Democratic early states on the configured calendar", async () => {
+  const { DEMO } = await import("../../pledge/demo-data.js");
+  const { buildEvents, lastBallotByParty } = await import("../../lib/calendar.js");
+  const ballots = buildBallots(league.calendar);
+  const w = dividendWindows({ ballot: DEMO.ballot, ballots, events: buildEvents(league.calendar), parties: DEMO.open_parties, lastBallot: lastBallotByParty(ballots, DEMO.open_parties) });
+  assert.ok(w.D.contests.some((e) => e.early), "the demo shows the Early state placard");
+  assert.ok(earlyBonusOn(scoring), "and config pays the bonus, so the panel states it");
+  // An early contest with no date yet is listed as undated and keeps its flag,
+  // so the panel can still mark it (pledge.js renderDividends()).
+  const configured = buildEvents(league.calendar).filter((e) => e.kind === "contest" && e.early === true && !e.date && DEMO.open_parties.includes(e.party));
+  for (const e of configured) {
+    assert.ok(w[e.party]?.undated.some((x) => x.id === e.id && x.early === true), `${e.id}: undated, still flagged early`);
+  }
+});

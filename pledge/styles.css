@@ -92,6 +92,26 @@ input.bad { border-color: var(--bad); outline-color: var(--bad); box-shadow: ins
   font-size: .9rem; line-height: 1;
 }
 
+/* ---------------------------------------------------------------- delegate dividends */
+.dividends { margin: 4px 0 14px; padding: 10px 12px; border: 1px solid var(--line); border-left: 4px solid var(--band); border-radius: var(--radius); background: var(--surface-2); }
+.dividends h3 { margin-bottom: 4px; }
+.dividends .help { margin: 4px 0 8px; }
+.windows { list-style: none; margin: 0; padding: 0; }
+.window { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; padding: 8px 0; border-top: 1px solid var(--line); }
+.window:first-child { border-top: 0; }
+.window > div { min-width: 0; }
+.window p { margin: 0; }
+.window .span { font-weight: 600; }
+.window .contests { margin: 4px 0 0; padding-left: 1.1rem; font-size: .92rem; }
+.window .contests time { font-variant-numeric: tabular-nums; font-weight: 600; }
+.window .none { color: var(--muted); font-size: .9rem; margin-top: 4px; }
+.window .muted { color: var(--muted); }
+/* An early contest: an "Early state" placard (site/theme.css), red band and a
+   star. The label, not the colour, is the cue; the text is placard ink. */
+.window .placard.early { --placard-band: var(--og-red); font-size: .7rem; padding: 0 .3rem; }
+.window .placard.early::before { content: "★ "; content: "★ " / ""; color: var(--placard-r); }
+.dividends .early-line { margin-top: -4px; }
+
 /* ---------------------------------------------------------------- buttons */
 button {
   font: 600 .95rem/1.2 var(--display); font-stretch: condensed; text-transform: uppercase; letter-spacing: .06em;

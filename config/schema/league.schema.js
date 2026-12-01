@@ -6,7 +6,8 @@
    `context` argument read by scripts/00_validate_config.mjs.
    ============================================================================ */
 import { S } from "../../lib/schema.js";
-import { buildBallots, checkBallots } from "../../lib/calendar.js";
+import { buildBallots, checkBallots, parseCivil, formatCivil } from "../../lib/calendar.js";
+import { decidedBeforeSealing } from "../../lib/dividends.js";
 
 /* Season lifecycle. Documented in config/league.yml:
      setup -> active -> settling -> settled
@@ -16,6 +17,7 @@ export const LEAGUE_STATUSES = Object.freeze(["setup", "active", "settling", "se
 export const PARTIES = Object.freeze(["D", "R"]);
 export const BALLOT_STATUSES = Object.freeze(["proposed", "confirmed"]);
 export const EVENT_STATUSES = Object.freeze(["proposed", "confirmed", "tbd"]);
+export const DELEGATE_STATUSES = Object.freeze(["proposed", "confirmed"]);
 export const EVENT_KINDS = Object.freeze(["contest", "convention", "filing", "other"]);
 export const WEEKDAYS = Object.freeze([
   "sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday",
@@ -48,9 +50,13 @@ const event = S.object(
     date: S.nullable(S.date()),
     date_end: S.date(),
     status: S.enum([...EVENT_STATUSES]),
+    // An early contest: league/results.yml contests linked to it (their `event`)
+    // also pay the early-state bonus (lib/dividends.js). Only on a contest of
+    // one party (crossChecks).
+    early: S.boolean(),
     note: S.string({ minLength: 1 }),
   },
-  { optional: ["date_end", "note"] },
+  { optional: ["date_end", "early", "note"] },
 );
 
 export const schema = S.object({
@@ -70,6 +76,20 @@ export const schema = S.object({
   }),
 
   parties: S.array(party, { min: 1, unique: true }),
+
+  // Pledged delegates per party: the denominator of a delegate dividend
+  // (lib/dividends.js). Confirmed by the Chair once the party's rules are final.
+  delegates: S.record(
+    S.object(
+      {
+        pledged: count(1),
+        status: S.enum([...DELEGATE_STATUSES]),
+        note: S.string({ minLength: 1 }),
+      },
+      { optional: ["note"] },
+    ),
+    { keyPattern: /^[DR]$/ },
+  ),
 
   holdings: S.object({
     min: count(1),
@@ -140,6 +160,14 @@ export function crossChecks(cfg, context = {}) {
   if (m.expected < m.min || m.expected > m.max)
     E(`managers.expected (${m.expected}) falls outside the ${m.min}–${m.max} seat range`);
 
+  /* --- pledged delegates: every party needs a total, or its dividends cannot be sized --- */
+  for (const p of cfg.parties) {
+    if (!cfg.delegates?.[p]) E(`delegates has no entry for party ${p} — its delegate dividends could never be sized`);
+  }
+  for (const p of Object.keys(cfg.delegates ?? {})) {
+    if (!cfg.parties.includes(p)) E(`delegates.${p} names a party that is not one of the league's parties`);
+  }
+
   /* --- holdings --- */
   const h = cfg.holdings;
   if (h.min > h.max) E(`holdings.min (${h.min}) exceeds holdings.max (${h.max})`);
@@ -181,6 +209,21 @@ export function crossChecks(cfg, context = {}) {
       E(`calendar.events ${e.id} names party "${e.party}", which is not one of the league's parties`);
     if (e.date_end !== undefined && e.date === null)
       E(`calendar.events ${e.id} has a date_end but no date`);
+    // The early-state bonus flag: a contest's, and one party's (a joint day such
+    // as Super Tuesday is many states, not one early contest).
+    if (e.early !== undefined && e.kind !== "contest")
+      E(`calendar.events ${e.id} is a ${e.kind}; only a contest can be marked early`);
+    else if (e.early === true && (e.party === null || e.party === undefined))
+      E(`calendar.events ${e.id} is marked early but has no party (party null) — an early contest belongs to one party`);
+    // A contest decided between a lock and that ballot's commit deadline is
+    // public while the ballot is bid, at a reserve that ignores it.
+    const ended = e.date_end ?? e.date;
+    if (e.kind === "contest" && ended !== null && ended !== undefined) {
+      for (const b of ballots.filter((x) => decidedBeforeSealing({ date: ended, ballot: x })))
+        W(`calendar.events ${e.id} on ${formatCivil(parseCivil(ended), { withTime: false })} falls between ${b.label}'s price lock ` +
+          `(${b.price_lock}) and its commit deadline (${b.commit_deadline}): its result is public while that ballot is bid, ` +
+          `and it pays that ballot's stakes. Consider moving the lock.`);
+    }
   }
 
   /* --- status gates ---

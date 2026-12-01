@@ -95,6 +95,12 @@
     <h2 id="pool-h"><span class="step">2</span> The pool</h2>
     <p class="help">Each stake is <strong id="lot-size">100</strong> contracts on one candidate. The reserve is the
       lowest bid allowed. Bids are in steps of <strong id="tick">ƒ0.1</strong>.</p>
+    <div id="dividends" class="dividends" aria-labelledby="dividends-h" role="region" hidden>
+      <h3 id="dividends-h">Delegate dividends</h3>
+      <p class="help" id="sweep-line"></p>
+      <p class="help early-line" id="early-line" hidden></p>
+      <ul id="windows" class="windows"></ul>
+    </div>
     <input id="search" class="search" type="search" placeholder="Filter by name or id" aria-label="Filter the pool">
     <ul id="pool" class="pool" aria-live="polite"></ul>
   </section>
