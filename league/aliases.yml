@@ -45,3 +45,1417 @@
 # =============================================================================
 version: 1
 candidates:
+  D-EL-SAYED:
+    party: D
+    label: Abdul El-Sayed
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559706', title: Abdul El-Sayed}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-SPANBERGER:
+    party: D
+    label: Abigail Spanberger
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559697', title: Abigail Spanberger}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-HAMILTON:
+    party: D
+    label: Adam Hamilton
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559705', title: Adam Hamilton}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-SCHIFF:
+    party: D
+    label: Adam Schiff
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559700', title: Adam Schiff}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-PADILLA:
+    party: D
+    label: Alex Padilla
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559702', title: Alex Padilla}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-OCASIO-CORTEZ:
+    party: D
+    label: Alexandria Ocasio-Cortez
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559653', title: Alexandria Ocasio-Cortez}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-YANG:
+    party: D
+    label: Andrew Yang
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559688', title: Andrew Yang}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-BESHEAR:
+    party: D
+    label: Andy Beshear
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559660', title: Andy Beshear}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-OBAMA-BARACK:
+    party: D
+    label: Barack Obama
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559676', title: Barack Obama}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-SANDERS:
+    party: D
+    label: Bernie Sanders
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559679', title: Bernie Sanders}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-OROURKE:
+    party: D
+    label: Beto O’Rourke
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559689', title: Beto O’Rourke}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-CLINTON-CHELSEA:
+    party: D
+    label: Chelsea Clinton
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559684', title: Chelsea Clinton}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-MURPHY-CHRIS:
+    party: D
+    label: Chris Murphy
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559691', title: Chris Murphy}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-HOLLEN:
+    party: D
+    label: Chris Van Hollen
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559703', title: Chris Van Hollen}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-BOOKER:
+    party: D
+    label: Cory Booker
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559665', title: Cory Booker}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-JOHNSON:
+    party: D
+    label: Dwayne 'The Rock' Johnson
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559686', title: Dwayne 'The Rock' Johnson}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-SLOTKIN:
+    party: D
+    label: Elissa Slotkin
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559699', title: Elissa Slotkin}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-NEWSOM:
+    party: D
+    label: Gavin Newsom
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559652', title: Gavin Newsom}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-CLOONEY:
+    party: D
+    label: George Clooney
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559683', title: George Clooney}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-RAIMONDO:
+    party: D
+    label: Gina Raimondo
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559670', title: Gina Raimondo}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-PLATNER:
+    party: D
+    label: Graham Platner
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559696', title: Graham Platner}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-WHITMER:
+    party: D
+    label: Gretchen Whitmer
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559659', title: Gretchen Whitmer}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-JEFFRIES:
+    party: D
+    label: Hakeem Jeffries
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559698', title: Hakeem Jeffries}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-CLINTON-HILLARY:
+    party: D
+    label: Hillary Clinton
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559677', title: Hillary Clinton}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-BIDEN:
+    party: D
+    label: Hunter Biden
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559682', title: Hunter Biden}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-PRITZKER:
+    party: D
+    label: J.B. Pritzker
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559663', title: J.B. Pritzker}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-TALARICO:
+    party: D
+    label: James Talarico
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559695', title: James Talarico}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-POLIS:
+    party: D
+    label: Jared Polis
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559674', title: Jared Polis}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-CROCKETT:
+    party: D
+    label: Jasmine Crockett
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559692', title: Jasmine Crockett}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-FETTERMAN:
+    party: D
+    label: John Fetterman
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559673', title: John Fetterman}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-OSSOFF:
+    party: D
+    label: Jon Ossoff
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559661', title: Jon Ossoff}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-STEWART:
+    party: D
+    label: Jon Stewart
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559675', title: Jon Stewart}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-SHAPIRO:
+    party: D
+    label: Josh Shapiro
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559655', title: Josh Shapiro}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-STEIN:
+    party: D
+    label: Josh Stein
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559701', title: Josh Stein}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-HARRIS:
+    party: D
+    label: Kamala Harris
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559658', title: Kamala Harris}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-KARDASHIAN:
+    party: D
+    label: Kim Kardashian
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559690', title: Kim Kardashian}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-JAMES:
+    party: D
+    label: LeBron James
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559681', title: LeBron James}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-CHENEY:
+    party: D
+    label: Liz Cheney
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559678', title: Liz Cheney}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-CUBAN:
+    party: D
+    label: Mark Cuban
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559662', title: Mark Cuban}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-KELLY:
+    party: D
+    label: Mark Kelly
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559668', title: Mark Kelly}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-OBAMA-MICHELLE:
+    party: D
+    label: Michelle Obama
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559667', title: Michelle Obama}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-LANDRIEU:
+    party: D
+    label: Mitch Landrieu
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559704', title: Mitch Landrieu}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-MRBEAST:
+    party: D
+    label: MrBeast
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559685', title: MrBeast}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-WINFREY:
+    party: D
+    label: Oprah Winfrey
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559687', title: Oprah Winfrey}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-BUTTIGIEG:
+    party: D
+    label: Pete Buttigieg
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559654', title: Pete Buttigieg}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-MURPHY-PHIL:
+    party: D
+    label: Phil Murphy
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559680', title: Phil Murphy}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-EMANUEL:
+    party: D
+    label: Rahm Emanuel
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559669', title: Rahm Emanuel}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-WARNOCK:
+    party: D
+    label: Raphael Warnock
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559664', title: Raphael Warnock}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-KHANNA:
+    party: D
+    label: Ro Khanna
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559694', title: Ro Khanna}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-SAND:
+    party: D
+    label: Rob Sand
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559709', title: Rob Sand}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-COOPER:
+    party: D
+    label: Roy Cooper
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559672', title: Roy Cooper}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-GALLEGO:
+    party: D
+    label: Ruben Gallego
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559693', title: Ruben Gallego}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-COLOM:
+    party: D
+    label: Scott Colom
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559707', title: Scott Colom}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-FAIN:
+    party: D
+    label: Shawn Fain
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559708', title: Shawn Fain}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-SMITH:
+    party: D
+    label: Stephen A. Smith
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559657', title: Stephen A. Smith}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-WALZ:
+    party: D
+    label: Tim Walz
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559666', title: Tim Walz}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-MOORE:
+    party: D
+    label: Wes Moore
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559656', title: Wes Moore}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-MAMDANI:
+    party: D
+    label: Zohran Mamdani
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559671', title: Zohran Mamdani}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-KEMP:
+    party: R
+    label: Brian Kemp
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '561985', title: Brian Kemp}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-DONALDS:
+    party: R
+    label: Byron Donalds
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '561986', title: Byron Donalds}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-OWENS:
+    party: R
+    label: Candace Owens
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '562009', title: Candace Owens}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-TRUMP-DONALD:
+    party: R
+    label: Donald Trump
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '561973', title: Donald Trump}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-TRUMP-JR:
+    party: R
+    label: Donald Trump Jr.
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '561978', title: Donald Trump Jr.}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-BURGUM:
+    party: R
+    label: Doug Burgum
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '562012', title: Doug Burgum}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-STEFANIK:
+    party: R
+    label: Elise Stefanik
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '561987', title: Elise Stefanik}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-MUSK:
+    party: R
+    label: Elon Musk
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '561990', title: Elon Musk}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-TRUMP-ERIC:
+    party: R
+    label: Eric Trump
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '562006', title: Eric Trump}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-KIRK:
+    party: R
+    label: Erika Kirk
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '562002', title: Erika Kirk}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-YOUNGKIN:
+    party: R
+    label: Glenn Youngkin
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '561977', title: Glenn Youngkin}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-ABBOTT:
+    party: R
+    label: Greg Abbott
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '561983', title: Greg Abbott}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-TRUMP-IVANKA:
+    party: R
+    label: Ivanka Trump
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '561998', title: Ivanka Trump}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-VANCE:
+    party: R
+    label: J.D. Vance
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '561974', title: J.D. Vance}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-KENT:
+    party: R
+    label: Joe Kent
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '562007', title: Joe Kent}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-MCENTEE:
+    party: R
+    label: John McEntee
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '562016', title: John McEntee}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-KENNEDY:
+    party: R
+    label: John N. Kennedy
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '562014', title: John N. Kennedy}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-THUNE:
+    party: R
+    label: John Thune
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '561993', title: John Thune}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-HAWLEY:
+    party: R
+    label: Josh Hawley
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '561988', title: Josh Hawley}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-BRITT:
+    party: R
+    label: Katie Britt
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '561992', title: Katie Britt}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-KARDASHIAN:
+    party: R
+    label: Kim Kardashian
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '562003', title: Kim Kardashian}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-NOEM:
+    party: R
+    label: Kristi Noem
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '561994', title: Kristi Noem}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-RUBIO:
+    party: R
+    label: Marco Rubio
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '561975', title: Marco Rubio}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-GREENE:
+    party: R
+    label: Marjorie Taylor Greene
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '562004', title: Marjorie Taylor Greene}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-GAETZ:
+    party: R
+    label: Matt Gaetz
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '561991', title: Matt Gaetz}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-JOHNSON:
+    party: R
+    label: Mike Johnson
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '562011', title: Mike Johnson}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-PENCE:
+    party: R
+    label: Mike Pence
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '561995', title: Mike Pence}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-HALEY:
+    party: R
+    label: Nikki Haley
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '561980', title: Nikki Haley}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-HEGSETH:
+    party: R
+    label: Pete Hegseth
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '562008', title: Pete Hegseth}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-PAUL:
+    party: R
+    label: Rand Paul
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '562000', title: Rand Paul}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-SCOTT-RICK:
+    party: R
+    label: Rick Scott
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '562015', title: Rick Scott}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-KENNEDY-JR:
+    party: R
+    label: Robert F. Kennedy Jr.
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '561984', title: Robert F. Kennedy Jr.}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-DESANTIS:
+    party: R
+    label: Ron DeSantis
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '561979', title: Ron DeSantis}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-SANDERS:
+    party: R
+    label: Sarah Huckabee Sanders
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '561982', title: Sarah Huckabee Sanders}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-BANNON:
+    party: R
+    label: Steve Bannon
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '562001', title: Steve Bannon}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-CRUZ:
+    party: R
+    label: Ted Cruz
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '561989', title: Ted Cruz}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-MASSIE:
+    party: R
+    label: Thomas Massie
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '562005', title: Thomas Massie}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-SCOTT-TIM:
+    party: R
+    label: Tim Scott
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '562010', title: Tim Scott}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-BRADY:
+    party: R
+    label: Tom Brady
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '561999', title: Tom Brady}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-COTTON:
+    party: R
+    label: Tom Cotton
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '562013', title: Tom Cotton}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-CARLSON:
+    party: R
+    label: Tucker Carlson
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '561996', title: Tucker Carlson}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-GABBARD:
+    party: R
+    label: Tulsi Gabbard
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '561976', title: Tulsi Gabbard}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-RAMASWAMY:
+    party: R
+    label: Vivek Ramaswamy
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '561981', title: Vivek Ramaswamy}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-02T04:16
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
