@@ -1459,3 +1459,45 @@ candidates:
     confirmed_by: null
     confirmed_at: null
     note: null
+  D-PIKER:
+    party: D
+    label: Hasan Piker
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559711', title: Hasan Piker}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-08T17:31
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  D-NELSON:
+    party: D
+    label: Sara Nelson
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559710', title: Sara Nelson}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-08T17:31
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
+  R-MILLER:
+    party: R
+    label: Stephen Miller
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '562017', title: Stephen Miller}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-08T17:31
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
