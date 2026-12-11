@@ -1501,3 +1501,17 @@ candidates:
     confirmed_by: null
     confirmed_at: null
     note: null
+  D-ANDREWS:
+    party: D
+    label: Annie Andrews
+    confirmed: false
+    match_basis: new_listing
+    polymarket: {market_id: '559712', title: Annie Andrews}
+    predictit: null
+    fec: null
+    news_query: null
+    proposed_at: 2026-12-10T23:34
+    proposed_by: scripts/13_daily_snapshot.mjs
+    confirmed_by: null
+    confirmed_at: null
+    note: null
