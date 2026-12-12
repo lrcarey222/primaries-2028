@@ -1,0 +1,755 @@
+# Daily snapshot 2026-12-11, written by scripts/13_daily_snapshot.mjs. DISPLAY ONLY: never scores.
+date: '2026-12-11'
+generated_at: 2026-12-11T23:24
+mode: live
+display_only: true
+marks:
+  D-ANDREWS:
+    party: D
+    label: Annie Andrews
+    mid: {__na: true}
+    best_bid: {__na: true}
+    best_ask: 0.001
+    market_id: '559712'
+  D-BESHEAR:
+    party: D
+    label: Andy Beshear
+    mid: 0.036
+    best_bid: 0.035
+    best_ask: 0.036
+    market_id: '559660'
+  D-BIDEN:
+    party: D
+    label: Hunter Biden
+    mid: 0.002
+    best_bid: 0.001
+    best_ask: 0.002
+    market_id: '559682'
+  D-BOOKER:
+    party: D
+    label: Cory Booker
+    mid: 0.013
+    best_bid: 0.012
+    best_ask: 0.013
+    market_id: '559665'
+  D-BUTTIGIEG:
+    party: D
+    label: Pete Buttigieg
+    mid: 0.091
+    best_bid: 0.09
+    best_ask: 0.091
+    market_id: '559654'
+  D-CHENEY:
+    party: D
+    label: Liz Cheney
+    mid: {__na: true}
+    best_bid: {__na: true}
+    best_ask: 0.001
+    market_id: '559678'
+  D-CLINTON-CHELSEA:
+    party: D
+    label: Chelsea Clinton
+    mid: 0.013
+    best_bid: 0.01
+    best_ask: 0.015
+    market_id: '559684'
+  D-CLINTON-HILLARY:
+    party: D
+    label: Hillary Clinton
+    mid: 0.002
+    best_bid: 0.001
+    best_ask: 0.002
+    market_id: '559677'
+  D-CLOONEY:
+    party: D
+    label: George Clooney
+    mid: {__na: true}
+    best_bid: {__na: true}
+    best_ask: 0.001
+    market_id: '559683'
+  D-COLOM:
+    party: D
+    label: Scott Colom
+    mid: 0.002
+    best_bid: 0.001
+    best_ask: 0.002
+    market_id: '559707'
+  D-COOPER:
+    party: D
+    label: Roy Cooper
+    mid: 0.004
+    best_bid: 0.003
+    best_ask: 0.004
+    market_id: '559672'
+  D-CROCKETT:
+    party: D
+    label: Jasmine Crockett
+    mid: 0.002
+    best_bid: 0.001
+    best_ask: 0.002
+    market_id: '559692'
+  D-CUBAN:
+    party: D
+    label: Mark Cuban
+    mid: 0.005
+    best_bid: 0.004
+    best_ask: 0.006
+    market_id: '559662'
+  D-EL-SAYED:
+    party: D
+    label: Abdul El-Sayed
+    mid: 0.018
+    best_bid: 0.017
+    best_ask: 0.018
+    market_id: '559706'
+  D-EMANUEL:
+    party: D
+    label: Rahm Emanuel
+    mid: 0.014
+    best_bid: 0.014
+    best_ask: 0.015
+    market_id: '559669'
+  D-FAIN:
+    party: D
+    label: Shawn Fain
+    mid: 0.005
+    best_bid: 0.004
+    best_ask: 0.005
+    market_id: '559708'
+  D-FETTERMAN:
+    party: D
+    label: John Fetterman
+    mid: {__na: true}
+    best_bid: {__na: true}
+    best_ask: 0.001
+    market_id: '559673'
+  D-GALLEGO:
+    party: D
+    label: Ruben Gallego
+    mid: 0.006
+    best_bid: 0.005
+    best_ask: 0.006
+    market_id: '559693'
+  D-HAMILTON:
+    party: D
+    label: Adam Hamilton
+    mid: {__na: true}
+    best_bid: {__na: true}
+    best_ask: 0.001
+    market_id: '559705'
+  D-HARRIS:
+    party: D
+    label: Kamala Harris
+    mid: 0.061
+    best_bid: 0.06
+    best_ask: 0.061
+    market_id: '559658'
+  D-HOLLEN:
+    party: D
+    label: Chris Van Hollen
+    mid: 0.01
+    best_bid: 0.009
+    best_ask: 0.01
+    market_id: '559703'
+  D-JAMES:
+    party: D
+    label: LeBron James
+    mid: {__na: true}
+    best_bid: {__na: true}
+    best_ask: 0.001
+    market_id: '559681'
+  D-JEFFRIES:
+    party: D
+    label: Hakeem Jeffries
+    mid: 0.002
+    best_bid: 0.001
+    best_ask: 0.002
+    market_id: '559698'
+  D-JOHNSON:
+    party: D
+    label: Dwayne 'The Rock' Johnson
+    mid: 0.005
+    best_bid: 0.004
+    best_ask: 0.005
+    market_id: '559686'
+  D-KARDASHIAN:
+    party: D
+    label: Kim Kardashian
+    mid: {__na: true}
+    best_bid: {__na: true}
+    best_ask: 0.001
+    market_id: '559690'
+  D-KELLY:
+    party: D
+    label: Mark Kelly
+    mid: 0.023
+    best_bid: 0.022
+    best_ask: 0.023
+    market_id: '559668'
+  D-KHANNA:
+    party: D
+    label: Ro Khanna
+    mid: 0.026
+    best_bid: 0.025
+    best_ask: 0.026
+    market_id: '559694'
+  D-LANDRIEU:
+    party: D
+    label: Mitch Landrieu
+    mid: 0.002
+    best_bid: 0.001
+    best_ask: 0.002
+    market_id: '559704'
+  D-MAMDANI:
+    party: D
+    label: Zohran Mamdani
+    mid: 0.002
+    best_bid: 0.001
+    best_ask: 0.002
+    market_id: '559671'
+  D-MOORE:
+    party: D
+    label: Wes Moore
+    mid: 0.023
+    best_bid: 0.022
+    best_ask: 0.023
+    market_id: '559656'
+  D-MRBEAST:
+    party: D
+    label: MrBeast
+    mid: 0.002
+    best_bid: 0.001
+    best_ask: 0.002
+    market_id: '559685'
+  D-MURPHY-CHRIS:
+    party: D
+    label: Chris Murphy
+    mid: 0.002
+    best_bid: 0.001
+    best_ask: 0.002
+    market_id: '559691'
+  D-MURPHY-PHIL:
+    party: D
+    label: Phil Murphy
+    mid: {__na: true}
+    best_bid: {__na: true}
+    best_ask: 0.001
+    market_id: '559680'
+  D-NELSON:
+    party: D
+    label: Sara Nelson
+    mid: 0.005
+    best_bid: 0.004
+    best_ask: 0.005
+    market_id: '559710'
+  D-NEWSOM:
+    party: D
+    label: Gavin Newsom
+    mid: 0.127
+    best_bid: 0.126
+    best_ask: 0.127
+    market_id: '559652'
+  D-OBAMA-BARACK:
+    party: D
+    label: Barack Obama
+    mid: 0.002
+    best_bid: 0.001
+    best_ask: 0.002
+    market_id: '559676'
+  D-OBAMA-MICHELLE:
+    party: D
+    label: Michelle Obama
+    mid: 0.008
+    best_bid: 0.007
+    best_ask: 0.008
+    market_id: '559667'
+  D-OCASIO-CORTEZ:
+    party: D
+    label: Alexandria Ocasio-Cortez
+    mid: 0.006
+    best_bid: 0.005
+    best_ask: 0.006
+    market_id: '559653'
+  D-OROURKE:
+    party: D
+    label: Beto O’Rourke
+    mid: {__na: true}
+    best_bid: {__na: true}
+    best_ask: 0.001
+    market_id: '559689'
+  D-OSSOFF:
+    party: D
+    label: Jon Ossoff
+    mid: 0.225
+    best_bid: 0.224
+    best_ask: 0.225
+    market_id: '559661'
+  D-PADILLA:
+    party: D
+    label: Alex Padilla
+    mid: {__na: true}
+    best_bid: {__na: true}
+    best_ask: 0.001
+    market_id: '559702'
+  D-PIKER:
+    party: D
+    label: Hasan Piker
+    mid: {__na: true}
+    best_bid: {__na: true}
+    best_ask: 0.001
+    market_id: '559711'
+  D-PLATNER:
+    party: D
+    label: Graham Platner
+    mid: {__na: true}
+    best_bid: {__na: true}
+    best_ask: 0.001
+    market_id: '559696'
+  D-POLIS:
+    party: D
+    label: Jared Polis
+    mid: 0.002
+    best_bid: 0.001
+    best_ask: 0.002
+    market_id: '559674'
+  D-PRITZKER:
+    party: D
+    label: J.B. Pritzker
+    mid: 0.032
+    best_bid: 0.031
+    best_ask: 0.032
+    market_id: '559663'
+  D-RAIMONDO:
+    party: D
+    label: Gina Raimondo
+    mid: 0.002
+    best_bid: 0.001
+    best_ask: 0.002
+    market_id: '559670'
+  D-SAND:
+    party: D
+    label: Rob Sand
+    mid: 0.002
+    best_bid: 0.001
+    best_ask: 0.002
+    market_id: '559709'
+  D-SANDERS:
+    party: D
+    label: Bernie Sanders
+    mid: 0.01
+    best_bid: 0.01
+    best_ask: 0.011
+    market_id: '559679'
+  D-SCHIFF:
+    party: D
+    label: Adam Schiff
+    mid: {__na: true}
+    best_bid: {__na: true}
+    best_ask: 0.001
+    market_id: '559700'
+  D-SHAPIRO:
+    party: D
+    label: Josh Shapiro
+    mid: 0.056
+    best_bid: 0.055
+    best_ask: 0.056
+    market_id: '559655'
+  D-SLOTKIN:
+    party: D
+    label: Elissa Slotkin
+    mid: 0.009
+    best_bid: 0.007
+    best_ask: 0.01
+    market_id: '559699'
+  D-SMITH:
+    party: D
+    label: Stephen A. Smith
+    mid: 0.002
+    best_bid: 0.001
+    best_ask: 0.002
+    market_id: '559657'
+  D-SPANBERGER:
+    party: D
+    label: Abigail Spanberger
+    mid: 0.002
+    best_bid: 0.001
+    best_ask: 0.002
+    market_id: '559697'
+  D-STEIN:
+    party: D
+    label: Josh Stein
+    mid: 0.002
+    best_bid: 0.001
+    best_ask: 0.002
+    market_id: '559701'
+  D-STEWART:
+    party: D
+    label: Jon Stewart
+    mid: 0.004
+    best_bid: 0.003
+    best_ask: 0.004
+    market_id: '559675'
+  D-TALARICO:
+    party: D
+    label: James Talarico
+    mid: 0.014
+    best_bid: 0.013
+    best_ask: 0.015
+    market_id: '559695'
+  D-WALZ:
+    party: D
+    label: Tim Walz
+    mid: {__na: true}
+    best_bid: {__na: true}
+    best_ask: 0.001
+    market_id: '559666'
+  D-WARNOCK:
+    party: D
+    label: Raphael Warnock
+    mid: 0.058
+    best_bid: 0.057
+    best_ask: 0.059
+    market_id: '559664'
+  D-WHITMER:
+    party: D
+    label: Gretchen Whitmer
+    mid: 0.007
+    best_bid: 0.006
+    best_ask: 0.007
+    market_id: '559659'
+  D-WINFREY:
+    party: D
+    label: Oprah Winfrey
+    mid: {__na: true}
+    best_bid: {__na: true}
+    best_ask: 0.001
+    market_id: '559687'
+  D-YANG:
+    party: D
+    label: Andrew Yang
+    mid: {__na: true}
+    best_bid: {__na: true}
+    best_ask: 0.001
+    market_id: '559688'
+  R-ABBOTT:
+    party: R
+    label: Greg Abbott
+    mid: 0.002
+    best_bid: 0.001
+    best_ask: 0.002
+    market_id: '561983'
+  R-BANNON:
+    party: R
+    label: Steve Bannon
+    mid: 0.002
+    best_bid: 0.001
+    best_ask: 0.002
+    market_id: '562001'
+  R-BRADY:
+    party: R
+    label: Tom Brady
+    mid: {__na: true}
+    best_bid: {__na: true}
+    best_ask: 0.001
+    market_id: '561999'
+  R-BRITT:
+    party: R
+    label: Katie Britt
+    mid: 0.003
+    best_bid: 0.002
+    best_ask: 0.003
+    market_id: '561992'
+  R-BURGUM:
+    party: R
+    label: Doug Burgum
+    mid: 0.002
+    best_bid: 0.001
+    best_ask: 0.002
+    market_id: '562012'
+  R-CARLSON:
+    party: R
+    label: Tucker Carlson
+    mid: 0.033
+    best_bid: 0.032
+    best_ask: 0.033
+    market_id: '561996'
+  R-COTTON:
+    party: R
+    label: Tom Cotton
+    mid: 0.004
+    best_bid: 0.003
+    best_ask: 0.004
+    market_id: '562013'
+  R-CRUZ:
+    party: R
+    label: Ted Cruz
+    mid: 0.027
+    best_bid: 0.026
+    best_ask: 0.027
+    market_id: '561989'
+  R-DESANTIS:
+    party: R
+    label: Ron DeSantis
+    mid: 0.144
+    best_bid: 0.143
+    best_ask: 0.145
+    market_id: '561979'
+  R-DONALDS:
+    party: R
+    label: Byron Donalds
+    mid: 0.005
+    best_bid: 0.004
+    best_ask: 0.005
+    market_id: '561986'
+  R-GABBARD:
+    party: R
+    label: Tulsi Gabbard
+    mid: 0.003
+    best_bid: 0.002
+    best_ask: 0.003
+    market_id: '561976'
+  R-GAETZ:
+    party: R
+    label: Matt Gaetz
+    mid: {__na: true}
+    best_bid: {__na: true}
+    best_ask: 0.001
+    market_id: '561991'
+  R-GREENE:
+    party: R
+    label: Marjorie Taylor Greene
+    mid: 0.004
+    best_bid: 0.003
+    best_ask: 0.004
+    market_id: '562004'
+  R-HALEY:
+    party: R
+    label: Nikki Haley
+    mid: 0.004
+    best_bid: 0.003
+    best_ask: 0.004
+    market_id: '561980'
+  R-HAWLEY:
+    party: R
+    label: Josh Hawley
+    mid: 0.019
+    best_bid: 0.018
+    best_ask: 0.019
+    market_id: '561988'
+  R-HEGSETH:
+    party: R
+    label: Pete Hegseth
+    mid: 0.004
+    best_bid: 0.003
+    best_ask: 0.004
+    market_id: '562008'
+  R-JOHNSON:
+    party: R
+    label: Mike Johnson
+    mid: {__na: true}
+    best_bid: {__na: true}
+    best_ask: 0.001
+    market_id: '562011'
+  R-KARDASHIAN:
+    party: R
+    label: Kim Kardashian
+    mid: {__na: true}
+    best_bid: {__na: true}
+    best_ask: 0.001
+    market_id: '562003'
+  R-KEMP:
+    party: R
+    label: Brian Kemp
+    mid: 0.018
+    best_bid: 0.017
+    best_ask: 0.018
+    market_id: '561985'
+  R-KENNEDY:
+    party: R
+    label: John N. Kennedy
+    mid: 0.005
+    best_bid: 0.004
+    best_ask: 0.005
+    market_id: '562014'
+  R-KENNEDY-JR:
+    party: R
+    label: Robert F. Kennedy Jr.
+    mid: 0.004
+    best_bid: 0.003
+    best_ask: 0.004
+    market_id: '561984'
+  R-KENT:
+    party: R
+    label: Joe Kent
+    mid: 0.004
+    best_bid: 0.003
+    best_ask: 0.004
+    market_id: '562007'
+  R-KIRK:
+    party: R
+    label: Erika Kirk
+    mid: 0.002
+    best_bid: 0.001
+    best_ask: 0.002
+    market_id: '562002'
+  R-MASSIE:
+    party: R
+    label: Thomas Massie
+    mid: 0.023
+    best_bid: 0.022
+    best_ask: 0.023
+    market_id: '562005'
+  R-MCENTEE:
+    party: R
+    label: John McEntee
+    mid: 0.033
+    best_bid: 0.032
+    best_ask: 0.034
+    market_id: '562016'
+  R-MILLER:
+    party: R
+    label: Stephen Miller
+    mid: 0.002
+    best_bid: 0.001
+    best_ask: 0.002
+    market_id: '562017'
+  R-MUSK:
+    party: R
+    label: Elon Musk
+    mid: 0.003
+    best_bid: 0.002
+    best_ask: 0.003
+    market_id: '561990'
+  R-NOEM:
+    party: R
+    label: Kristi Noem
+    mid: 0.002
+    best_bid: 0.001
+    best_ask: 0.002
+    market_id: '561994'
+  R-OWENS:
+    party: R
+    label: Candace Owens
+    mid: 0.002
+    best_bid: 0.001
+    best_ask: 0.002
+    market_id: '562009'
+  R-PAUL:
+    party: R
+    label: Rand Paul
+    mid: 0.007
+    best_bid: 0.006
+    best_ask: 0.007
+    market_id: '562000'
+  R-PENCE:
+    party: R
+    label: Mike Pence
+    mid: 0.002
+    best_bid: 0.001
+    best_ask: 0.003
+    market_id: '561995'
+  R-RAMASWAMY:
+    party: R
+    label: Vivek Ramaswamy
+    mid: 0.002
+    best_bid: 0.001
+    best_ask: 0.002
+    market_id: '561981'
+  R-RUBIO:
+    party: R
+    label: Marco Rubio
+    mid: 0.234
+    best_bid: 0.233
+    best_ask: 0.234
+    market_id: '561975'
+  R-SANDERS:
+    party: R
+    label: Sarah Huckabee Sanders
+    mid: 0.005
+    best_bid: 0.004
+    best_ask: 0.006
+    market_id: '561982'
+  R-SCOTT-RICK:
+    party: R
+    label: Rick Scott
+    mid: 0.003
+    best_bid: 0.002
+    best_ask: 0.003
+    market_id: '562015'
+  R-SCOTT-TIM:
+    party: R
+    label: Tim Scott
+    mid: 0.004
+    best_bid: 0.003
+    best_ask: 0.004
+    market_id: '562010'
+  R-STEFANIK:
+    party: R
+    label: Elise Stefanik
+    mid: 0.003
+    best_bid: 0.002
+    best_ask: 0.003
+    market_id: '561987'
+  R-THUNE:
+    party: R
+    label: John Thune
+    mid: {__na: true}
+    best_bid: {__na: true}
+    best_ask: 0.001
+    market_id: '561993'
+  R-TRUMP-DONALD:
+    party: R
+    label: Donald Trump
+    mid: 0.006
+    best_bid: 0.005
+    best_ask: 0.006
+    market_id: '561973'
+  R-TRUMP-ERIC:
+    party: R
+    label: Eric Trump
+    mid: 0.003
+    best_bid: 0.002
+    best_ask: 0.003
+    market_id: '562006'
+  R-TRUMP-IVANKA:
+    party: R
+    label: Ivanka Trump
+    mid: 0.011
+    best_bid: 0.01
+    best_ask: 0.012
+    market_id: '561998'
+  R-TRUMP-JR:
+    party: R
+    label: Donald Trump Jr.
+    mid: 0.01
+    best_bid: 0.009
+    best_ask: 0.01
+    market_id: '561978'
+  R-VANCE:
+    party: R
+    label: J.D. Vance
+    mid: 0.342
+    best_bid: 0.341
+    best_ask: 0.342
+    market_id: '561974'
+  R-YOUNGKIN:
+    party: R
+    label: Glenn Youngkin
+    mid: 0.014
+    best_bid: 0.013
+    best_ask: 0.015
+    market_id: '561977'
+predictit:
+  status: not_run
+  reason: >-
+    source_not_verified: "predictit" is "needs_verification". GUARDRAIL 6 — terms have not been read and dated, so no
+    live request is made.
+  contracts: {}
+  unmatched: []
+  proposals: []
+gaps:
+  - source: predictit
+    subject: null
+    field: predictit_marketdata
+    reason: 'source_not_verified: "predictit" is "needs_verification". GUARDRAIL 6 — terms have not been read and dated, so no live request is made.'
+    at: 2026-12-11T23:24
