@@ -3,7 +3,7 @@
 export const WIRE = {
   "meta": {
     "as_of": "2026-12-16",
-    "generated_at": "2026-12-16T00:07",
+    "generated_at": "2026-12-16T15:23",
     "attribution": {
       "text": "News via the GDELT Project",
       "url": "https://www.gdeltproject.org/"
