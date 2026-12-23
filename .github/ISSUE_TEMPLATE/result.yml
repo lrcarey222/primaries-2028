@@ -1,4 +1,4 @@
-name: Record a nominee (The Roll Call)
+name: Record a nominee (settlement)
 description: The Chair records a party's nominee once they are formally nominated and accept, citing a source.
 title: "[Result] <party> nominee — <candidate id>"
 labels: ["result"]
@@ -6,21 +6,24 @@ body:
   - type: markdown
     attributes:
       value: |
-        **The Roll Call** (docs/design.md section 7). Once a party's convention has
+        **Settlement** (docs/design.md section 12). Once a party's convention has
         formally nominated its candidate **and the nominee has accepted**, the
-        Chair records the result here. The nominee's stakes then pay
-        `lot_contracts × settlement_payout`; every other candidate in that party
-        pays 0.
+        Chair records the result here. At the first weekly lock that sees the
+        record, the party settles: the nominee's price becomes the nominee
+        settlement price and every other candidate in that party the others'
+        settlement price (config/scoring.yml `endgame.settlement_prices`). That
+        last move scores like any other week, and the party's candidates score
+        nothing after it. The season ends when both parties have settled.
 
         The Chair copies the record into `league/results.yml` under
         `nominees:` (one entry per party; shape enforced by
-        `config/schema/results.schema.js`) and runs `npm run rollcall`. Until a
-        party has a record its stakes stay *awaiting result* — never a loss for
-        everyone.
+        `config/schema/results.schema.js`), runs `npm run validate` and commits.
+        The weekly run does the rest. Until a party has a record its candidates
+        keep scoring on their market prices.
 
         This form is for the **nominee** only. A primary or caucus result (the
-        pledged delegates each candidate won, paid as delegate dividends) uses
-        the **Record a contest result** form and goes under `contests:`.
+        pledged delegates each candidate won, credited as delegate dividends)
+        uses the **Record a contest result** form and goes under `contests:`.
 
   - type: dropdown
     id: party

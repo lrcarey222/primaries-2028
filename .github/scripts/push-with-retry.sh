@@ -3,7 +3,7 @@
 #
 # usage: bash .github/scripts/push-with-retry.sh "<commit message>" "<rebuild command>" <path>...
 #
-# Daily, ballot and resolve each rebuild site/ (every page carries a build
+# The daily and weekly runs each rebuild site/ (every page carries a build
 # timestamp), and they run in different concurrency groups, so two of them can
 # push at once. A plain `git pull --rebase` then hits a content conflict in
 # site/*.html and leaves a rebase in progress, and every retry fails at once.
@@ -11,10 +11,10 @@
 # Here a failed rebase is ABORTED. If a rebuild command is given, the paths are
 # DERIVED files: the local commit is dropped, the branch moves to the remote tip,
 # the rebuild command regenerates them on top of it, and the commit is retried.
-# With no rebuild command (sealed records, pledges) a conflict fails loudly and
-# nothing is thrown away silently.
+# With no rebuild command (sealed records, pulled claims and trades) a conflict
+# fails loudly and nothing is thrown away silently.
 #
-# Workflows push sealed records (league/prices, league/ballots) in their OWN
+# Workflows push sealed records (league/prices, league/transactions) in their OWN
 # call, with no rebuild command, before any derived step runs, so a failure in a
 # later step can never discard a seal.
 set -u

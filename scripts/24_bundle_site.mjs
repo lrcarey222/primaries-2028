@@ -8,7 +8,7 @@
    than re-rendering them, so the bundle cannot drift from the real pages. The
    header, calendar strip and footer come from the first page; each page's
    <main> becomes a route behind a hash (#the-wire.html). An in-page anchor
-   (#ballot-03, a ledger row id) opens the route that holds it.
+   (#transactions-week-03, a ledger row id) opens the route that holds it.
 
    ASSERTIONS (the bundle refuses to be written otherwise):
      - no external request: no remote script, stylesheet, font, image or
@@ -16,16 +16,21 @@
      - a REHEARSAL site stays a rehearsal: if any source page carries
        data-rehearsal, the bundle carries the rehearsal banner and title, so a
        standalone copy can never be mistaken for the real league.
-   The Pledge Card link points at its own bundle (scripts/25_bundle_pledge.mjs),
-   expected next to this file.
+   The My Team link points at its own bundle (scripts/25_bundle_team.mjs),
+   expected next to this file as my-team.html.
+
+   The auction board's data block and script (site/draft.html on draft
+   night) sit after the footer, outside <main>, so they stay out of the
+   bundle: its draft route is the board's read-only first view. The Chair
+   runs the live board from site/draft.html itself.
    ============================================================================ */
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
 import { paths, log, relative } from "./lib/io.js";
-import { NAV, PLEDGE_HREF, REHEARSAL_TEXT, STYLESHEETS } from "../lib/site.js";
+import { NAV, TEAM_HREF, REHEARSAL_TEXT, STYLESHEETS } from "../lib/site.js";
 
 export const PAGES = NAV.map((n) => n.href);
-export const PLEDGE_BUNDLE = "pledge-card.html";
+export const TEAM_BUNDLE = "my-team.html";
 
 /** Every stylesheet the pages link (the shared theme first), concatenated. */
 export function siteStyles(dir) {
@@ -55,11 +60,11 @@ export function bundleSite(pages, css) {
   const footer = grab(first, "footer");
   const nav = header
     .replace(/href="([a-z0-9-]+\.html)"/g, 'href="#$1"')
-    .replace(`href="${PLEDGE_HREF}"`, `href="${PLEDGE_BUNDLE}"`);
+    .replace(`href="${TEAM_HREF}"`, `href="${TEAM_BUNDLE}"`);
   const sections = names.map((f) => {
     const main = grab(pages[f], "main").replace(/^<main[^>]*>|<\/main>$/g, "")
       .replace(/href="([a-z0-9-]+\.html)(#[^"]*)?"/g, (_, p, h) => `href="#${h ? h.slice(1) : p}"`)
-      .replaceAll(`href="${PLEDGE_HREF}"`, `href="${PLEDGE_BUNDLE}"`);
+      .replaceAll(`href="${TEAM_HREF}"`, `href="${TEAM_BUNDLE}"`);
     return `<div class="route" data-route="${f}" hidden>\n${main}\n</div>`;
   }).join("\n");
   const title = rehearsal ? "Superdelegates (REHEARSAL)" : "Superdelegates";

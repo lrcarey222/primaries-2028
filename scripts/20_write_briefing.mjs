@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 /* ============================================================================
-   20 — The Floor Report, weekly.
+   20 — The Floor Report, weekly (docs/design.md section 17).
    ----------------------------------------------------------------------------
-   usage: node scripts/20_write_briefing.mjs [--now=YYYY-MM-DDTHH:MM] [--force] [--dry-run]
+   usage: node scripts/20_write_briefing.mjs [--week=N] [--force] [--dry-run]
 
-   Keyed by ballot window: the report for week K of ballot NN is
-   league/briefings/ballot-NN-wK.md. It gossips about the delegates' decisions
-   in the window (the current ballot's auction and ledger, and the one before),
-   and every figure cites a ledger row or a ballot row (lib/briefing.js).
+   Keyed by week: the report for week NN is league/briefings/week-NN.md, about
+   the week just scored (league/ledger/week-NN.yml: moves, dividends,
+   matchups) and the transactions processed at its lock
+   (league/transactions/week-NN.yml: waiver claims and trades). Every figure
+   cites a ledger or transaction row (lib/briefing.js). Without --week it
+   reports on the latest scored week.
 
    NOTHING ELSE DEPENDS ON THIS. No ANTHROPIC_API_KEY, a failed call, or a report
    that fails validation means no report that week: the reason is logged and
@@ -15,83 +17,75 @@
    An existing report is not overwritten without --force.
    ============================================================================ */
 import { join } from "node:path";
-import { loadConfigs, readYamlIfExists, writeTextAtomic, exists, paths, relative, log } from "./lib/io.js";
+import { loadConfigs, readYamlIfExists, writeTextAtomic, exists, paths, relative, log, listFiles } from "./lib/io.js";
 import { validateAll } from "./00_validate_config.mjs";
-import { civilNow } from "./22_current_ballot.mjs";
+import { civilNow } from "./22_current_week.mjs";
 import { modeBanner } from "./lib/env.js";
 import { writeText, makeClient } from "./lib/anthropic.js";
-import { buildBallots, currentBallot, parseCivil, daysBetween, formatCivil, ballotTag } from "../lib/calendar.js";
+import { buildWeeks, parseCivil, formatCivil, weekTag, parseWeekTag } from "../lib/calendar.js";
 import {
   FLOOR_REPORT_SYSTEM, buildReportPrompt, citableRows, derivedFacts, validateFloorReport,
-  renderReportMarkdown, ballotNotes,
+  renderReportMarkdown, weekNotes,
 } from "../lib/briefing.js";
 
-const DAYS_PER_WEEK = 7;
 const MAX_GAPS_IN_PROMPT = 10;
 
-export const reportPath = (leagueDir, ballot, week) => join(leagueDir, "briefings", `ballot-${ballotTag(ballot)}-w${week}.md`);
+export const reportPath = (leagueDir, k) => join(leagueDir, "briefings", `${weekTag(k)}.md`);
 
-/** Ledger rows from a league/ledger/ballot-NN.yml, whatever its top-level key. */
+/** Ledger rows from a league/ledger/week-NN.yml, whatever its top-level key. */
 export function ledgerRowsOf(doc) {
   if (!doc) return [];
   if (Array.isArray(doc)) return doc;
   return doc.rows ?? doc.ledger ?? doc.entries ?? [];
 }
 
-/** Calendar years the season spans: its ballots' lock years and league.season. */
-export function seasonYears(league, ballots) {
+/** Calendar years the season spans: its locks' years and league.season. */
+export function seasonYears(league, weeks) {
   const years = new Set([Number(league.league.season)]);
-  for (const b of ballots) years.add(parseCivil(b.lock_date).y);
+  for (const w of weeks) years.add(parseCivil(w.lock_date).y);
   return [...years].sort();
+}
+
+/** The latest week with a ledger file in `leagueDir`, or null. */
+export function latestScoredWeek(leagueDir) {
+  const ks = listFiles(join(leagueDir, "ledger"), { extension: ".yml" }).map((n) => parseWeekTag(n.replace(/\.yml$/, ""))).filter((k) => k !== null);
+  return ks.length ? Math.max(...ks) : null;
 }
 
 /**
  * Gather everything the report needs. Pure apart from reading league files.
  * Returns {status: "ready", ...} or {status: "skipped", reason}.
  */
-export function planFloorReport({ configs, now, leagueDir = paths.league() }) {
-  const ballots = buildBallots(configs.league.calendar);
-  const t = typeof now === "string" ? parseCivil(now) : now;
-  const { ballot } = currentBallot(ballots, t);
-  if (!ballot) return { status: "skipped", reason: "pre-season: no ballot window is open" };
+export function planFloorReport({ configs, week = null, leagueDir = paths.league() }) {
+  const weeks = buildWeeks(configs.league.calendar);
+  const k = week ?? latestScoredWeek(leagueDir);
+  if (k === null) return { status: "skipped", reason: "pre-season: no week has been scored yet" };
+  const ledger = readYamlIfExists(join(leagueDir, "ledger", `${weekTag(k)}.yml`));
+  if (!ledger) return { status: "skipped", reason: `week ${k} has not been scored yet (league/ledger/${weekTag(k)}.yml)` };
+  const tx = readYamlIfExists(join(leagueDir, "transactions", `${weekTag(k)}.yml`));
+  const transactions = tx ? [tx] : [];
+  const ledgerRows = ledgerRowsOf(ledger);
+  const teams = [...new Set(ledgerRows.map((r) => r.team).filter((t) => t && t !== "_"))].sort();
 
-  const week = Math.floor(daysBetween(parseCivil(ballot.locks_at), t) / DAYS_PER_WEEK) + 1;
-  const window = [ballot.ballot - 1, ballot.ballot].filter((n) => n >= 1);
-  const ballotDocs = window
-    .map((n) => readYamlIfExists(join(leagueDir, "ballots", `ballot-${ballotTag(n)}.yml`)))
-    .filter(Boolean);
-  const ledgerRows = window.flatMap((n) => ledgerRowsOf(readYamlIfExists(join(leagueDir, "ledger", `ballot-${ballotTag(n)}.yml`))));
-
-  if (ballotDocs.length === 0 && ledgerRows.length === 0)
-    return { status: "skipped", reason: `no resolved ballot or ledger in the window of ballot ${ballot.ballot} yet` };
-
-  const managers = [...new Set([
-    ...ballotDocs.flatMap((d) => (d.managers ?? []).map((m) => m.id)),
-    ...ledgerRows.map((r) => r.manager).filter((m) => m && m !== "_"),
-  ])].sort();
-
-  const rows = citableRows({ ledgerRows, ballots: ballotDocs });
+  const rows = citableRows({ ledgerRows, transactions });
   const derived = derivedFacts({
-    ballotNumbers: ballots.map((b) => b.ballot),
-    years: seasonYears(configs.league, ballots),
-    week,
-    managers,
-    ballots: ballotDocs,
+    weeks: weeks.filter((w) => w.k >= 1).map((w) => w.k),
+    years: seasonYears(configs.league, weeks),
+    teams,
+    transactions,
     ledgerRows,
   });
   const words = configs.scoring.briefing.weekly_words;
-  const prompt = buildReportPrompt({
-    ballot, week, rows, notes: ballotNotes(ballotDocs), derived, words, maxGaps: MAX_GAPS_IN_PROMPT,
-  });
-  return { status: "ready", ballot, week, rows, derived, words, prompt, path: reportPath(leagueDir, ballot.ballot, week) };
+  const prompt = buildReportPrompt({ week: k, rows, notes: weekNotes({ ledger, transactions }), derived, words, maxGaps: MAX_GAPS_IN_PROMPT });
+  return { status: "ready", week: k, rows, derived, words, prompt, path: reportPath(leagueDir, k) };
 }
 
 /**
  * Plan, write, validate, publish. Never throws for a model problem.
  * @returns {{status: "written"|"skipped"|"rejected", reason?, path?, violations?}}
  */
-export async function runFloorReport({ configs, now, leagueDir = paths.league(), client, force = false, dryRun = false, generatedAt }) {
-  const plan = planFloorReport({ configs, now, leagueDir });
+export async function runFloorReport({ configs, week = null, leagueDir = paths.league(), client, force = false, dryRun = false, generatedAt }) {
+  const plan = planFloorReport({ configs, week, leagueDir });
   if (plan.status !== "ready") return plan;
   if (exists(plan.path) && !force) return { status: "skipped", reason: `${relative(plan.path)} already exists (pass --force to rewrite)` };
   if (dryRun) return { status: "skipped", reason: "dry run", prompt: plan.prompt, path: plan.path };
@@ -109,15 +103,13 @@ export async function runFloorReport({ configs, now, leagueDir = paths.league(),
   const checked = validateFloorReport({ text: reply.text, rows: plan.rows, derived: plan.derived, words: plan.words });
   if (!checked.ok) return { status: "rejected", reason: "the report failed citation validation", violations: checked.violations };
 
-  writeTextAtomic(plan.path, renderReportMarkdown({
-    ballot: plan.ballot, week: plan.week, text: reply.text, generatedAt, model: llm.model,
-  }));
+  writeTextAtomic(plan.path, renderReportMarkdown({ week: plan.week, text: reply.text, generatedAt, model: llm.model }));
   return { status: "written", path: plan.path, words: checked.words, citations: checked.citations.length };
 }
 
 async function main() {
   const args = process.argv.slice(2);
-  const nowArg = args.find((a) => a.startsWith("--now="))?.split("=")[1];
+  const weekArg = args.find((a) => a.startsWith("--week="))?.split("=")[1];
   const configs = loadConfigs();
   log.info(`superdelegates: the Floor Report | ${modeBanner()}`);
 
@@ -127,9 +119,9 @@ async function main() {
     process.exit(1);
   }
 
-  const now = nowArg ?? formatCivil(civilNow(configs.league.calendar.timezone));
+  const now = formatCivil(civilNow(configs.league.calendar.timezone));
   const result = await runFloorReport({
-    configs, now, force: args.includes("--force"), dryRun: args.includes("--dry-run"), generatedAt: now,
+    configs, week: weekArg ? Number(weekArg) : null, force: args.includes("--force"), dryRun: args.includes("--dry-run"), generatedAt: now,
   });
 
   if (result.status === "written") {

@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>My Team · Superdelegates</title>
+<meta name="description" content="Your Superdelegates roster, waiver claims and trades.">
+<link rel="stylesheet" href="../site/theme.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="masthead">
+  <p class="kicker">Superdelegates</p>
+  <h1>My Team</h1>
+  <p class="sub" id="week-line">Loading the league…</p>
+  <p class="back"><a href="../site/index.html">The Floor</a></p>
+</header>
+
+<main id="app">
+  <div id="banner" class="banner" hidden></div>
+
+  <section class="panel" id="signin-panel" aria-labelledby="signin-h" hidden>
+    <h2 id="signin-h"><span class="step" aria-hidden="true">0</span> Sign in</h2>
+
+    <div id="signin-out" hidden>
+      <p class="help">Sign in with your email to send waiver claims and trade offers straight to the league. We email you a
+        link; open it on this device and you are signed in. No password.</p>
+      <div class="row">
+        <label class="field">
+          <span>Email</span>
+          <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com">
+        </label>
+        <button id="send-link" class="primary" type="button">Email me a sign-in link</button>
+      </div>
+      <p class="help" id="signin-sent" role="status" hidden></p>
+    </div>
+
+    <div id="signin-confirm" hidden>
+      <p class="help">You opened a sign-in link. Enter the email address you asked for it with to finish.</p>
+      <div class="row">
+        <label class="field">
+          <span>Email</span>
+          <input id="confirm-email" type="email" inputmode="email" autocomplete="email">
+        </label>
+        <button id="finish-signin" class="primary" type="button">Finish signing in</button>
+      </div>
+    </div>
+
+    <div id="signin-in" hidden>
+      <p class="help">Signed in as <strong id="signed-email"></strong>.
+        <button id="sign-out" type="button">Sign out</button></p>
+      <p class="help" id="seat" role="status"></p>
+    </div>
+
+    <div id="signup" hidden>
+      <h3>Claim your team</h3>
+      <p class="help" id="signup-help">Choose the team id you will use all season (m1, m2, …) and the name the league
+        will know your team by. You can do this once, before the sign-up deadline; the Chair then confirms the team register.</p>
+      <div class="row">
+        <label class="field">
+          <span>Team id</span>
+          <input id="signup-id" inputmode="text" autocomplete="off" placeholder="m4" maxlength="32">
+        </label>
+        <label class="field">
+          <span>Team name</span>
+          <input id="signup-name" autocomplete="nickname" maxlength="40">
+        </label>
+        <button id="signup-btn" class="primary" type="button">Claim this team</button>
+      </div>
+    </div>
+
+    <p class="error" id="signin-error" role="alert" hidden></p>
+  </section>
+
+  <section class="panel" id="team-panel" aria-labelledby="team-h">
+    <h2 id="team-h"><span class="step" aria-hidden="true">1</span> Your team</h2>
+    <div class="row">
+      <label class="field" id="team-field">
+        <span>Team</span>
+        <select id="team"></select>
+      </label>
+      <dl class="stats">
+        <div><dt>FAAB</dt><dd id="faab" class="accent">—</dd></div>
+        <div><dt>Points</dt><dd id="total">—</dd></div>
+        <div><dt>Record</dt><dd id="record">—</dd></div>
+        <div><dt>Rank</dt><dd id="rank">—</dd></div>
+      </dl>
+    </div>
+    <p class="help" id="matchup"></p>
+  </section>
+
+  <section class="panel" id="roster-panel" aria-labelledby="roster-h">
+    <h2 id="roster-h"><span class="step" aria-hidden="true">2</span> Roster <span class="count" id="roster-count"></span></h2>
+    <p class="help" id="scoring-line"></p>
+    <p class="help" id="roster-line"></p>
+    <div class="table-wrap">
+      <table class="roster">
+        <thead><tr><th scope="col">Candidate</th><th scope="col" class="num">Price</th><th scope="col" class="num" id="week-points-h">Last week</th><th scope="col">How</th></tr></thead>
+        <tbody id="roster"></tbody>
+      </table>
+    </div>
+    <p class="help" id="roster-note"></p>
+    <p class="help house-rule" id="house-rule"></p>
+  </section>
+
+  <section class="panel" id="claims-panel" aria-labelledby="claims-h">
+    <h2 id="claims-h"><span class="step" aria-hidden="true">3</span> Waiver claims <span class="count" id="claims-count"></span></h2>
+    <p class="help" id="waiver-line"></p>
+    <ol id="claims" class="claims"></ol>
+    <p class="empty" id="claims-empty">No claims. Pick a free agent below to add one.</p>
+    <ul id="claim-hints" class="hints" aria-live="polite"></ul>
+
+    <h3>Free agents</h3>
+    <p class="help">Each free agent's price and minimum bid at the last lock. A claim must bid at least the minimum bid.</p>
+    <input id="search" class="search" type="search" placeholder="Filter by name or id" aria-label="Filter the free agents">
+    <ul id="free-agents" class="pool" aria-live="polite"></ul>
+
+    <div id="claims-submit" class="submit" hidden>
+      <div class="row">
+        <button id="submit-claims" class="primary" type="button">Submit claims</button>
+        <button id="refresh-claims" type="button">Check again</button>
+      </div>
+      <ul id="claims-status" class="hints status" aria-live="polite"></ul>
+      <p class="error" id="claims-error" role="alert" hidden></p>
+    </div>
+
+    <div id="claims-block" class="block" hidden>
+      <div class="block-head">
+        <h3>Your claim list <span class="tag post">send to the Chair</span></h3>
+        <button type="button" class="copy" data-copy="claims-text">Copy</button>
+      </div>
+      <pre id="claims-text" tabindex="0"></pre>
+      <p class="help" id="claims-where"></p>
+    </div>
+  </section>
+
+  <section class="panel" id="trades-panel" aria-labelledby="trades-h">
+    <h2 id="trades-h"><span class="step" aria-hidden="true">4</span> Trades</h2>
+    <p class="help" id="trade-line"></p>
+
+    <div id="builder">
+      <h3>Propose a trade</h3>
+      <div class="row">
+        <label class="field">
+          <span>With</span>
+          <select id="partner"></select>
+        </label>
+      </div>
+      <div class="sides">
+        <fieldset>
+          <legend>You give</legend>
+          <ul id="give-list" class="picks"></ul>
+          <label class="field faab-field"><span>FAAB ($), with or instead of candidates</span><input id="give-faab" inputmode="numeric" value="0"></label>
+        </fieldset>
+        <fieldset>
+          <legend>You get</legend>
+          <ul id="get-list" class="picks"></ul>
+          <label class="field faab-field"><span>FAAB ($), with or instead of candidates</span><input id="get-faab" inputmode="numeric" value="0"></label>
+        </fieldset>
+      </div>
+      <ul id="offer-hints" class="hints" aria-live="polite"></ul>
+      <button id="propose" class="primary" type="button">Propose trade</button>
+      <div id="offer-block" class="block" hidden>
+        <div class="block-head">
+          <h3>The offer <span class="tag post">send to the Chair</span></h3>
+          <button type="button" class="copy" data-copy="offer-text">Copy</button>
+        </div>
+        <pre id="offer-text" tabindex="0"></pre>
+        <p class="help">With the league server off, the Chair files an accepted trade by hand once both managers confirm these exact terms.</p>
+      </div>
+    </div>
+
+    <div id="offers" hidden>
+      <h3>Offers to you</h3>
+      <ul id="inbox" class="offers" aria-live="polite"></ul>
+      <h3>Your offers</h3>
+      <ul id="sent" class="offers" aria-live="polite"></ul>
+      <button id="refresh-offers" type="button">Check again</button>
+    </div>
+    <p class="error" id="trades-error" role="alert" hidden></p>
+  </section>
+</main>
+
+<footer class="colophon">
+  <p>Points only: nothing here is money. FAAB is a waiver budget, not cash. Prices are fixed at each weekly lock.</p>
+</footer>
+
+<script type="module" src="team.js"></script>
+</body>
+</html>

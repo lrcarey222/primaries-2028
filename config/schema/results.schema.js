@@ -1,10 +1,12 @@
 /* ============================================================================
-   SCHEMA — league/results.yml (The Roll Call and the contests)
+   SCHEMA — league/results.yml (the nominees and the contests)
    ----------------------------------------------------------------------------
-   docs/design.md section 7. The Chair records each party's nominee when the
+   docs/design.md section 12. The Chair records each party's nominee when the
    nominee is formally nominated and accepts, citing a source. One record per
-   party; the nominee's lots pay lot_contracts x settlement_payout and every
-   other candidate in that party pays 0 (lib/settlement.js).
+   party; the party SETTLES at the next weekly lock that sees it: the nominee is
+   priced at endgame.settlement_prices.nominee (1.0) and every other candidate
+   of the party at .others (0.0), and that final move scores like any other
+   week (lib/settlement.js). A record a lock has seen is append-only.
 
    DELEGATE DIVIDENDS. `contests` records each primary or caucus: the pledged
    delegates each candidate won, citing a source. A contest is a list of
@@ -25,11 +27,13 @@
    a loss for everyone; a candidate a revision does not list won no delegates
    there (the revision is the whole allocation as the source reports it).
 
-   Read by scripts/11_score_ballot.mjs and scripts/31_roll_call.mjs.
+   Read by scripts/10_price_lock.mjs (settlement, snapshots) and
+   scripts/11_score_week.mjs (dividends), and checked by npm run validate.
    ============================================================================ */
 import { S } from "../../lib/schema.js";
 import { parseCivil, compareCivil, formatCivil, daysBetween } from "../../lib/calendar.js";
-import { decidedBeforeSealing, snapshotIssues, contestLink } from "../../lib/dividends.js";
+import { snapshotIssues, contestLink } from "../../lib/dividends.js";
+import { nomineeSnapshotIssues } from "../../lib/settlement.js";
 
 const CANDIDATE = /^[DR]-[A-Z0-9-]+$/;
 const CONTEST_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -82,7 +86,7 @@ export const contestRecord = S.object(
     id: S.string({ pattern: CONTEST_ID }),
     party: S.enum(["D", "R"]),
     label: S.string({ minLength: 1 }),
-    // The civil day voting ended (ET). Decides whose stakes are paid.
+    // The civil day voting ended (ET). Decides whose roster is paid (the week containing it).
     date: S.date(),
     // The config/league.yml calendar.events id this contest is. An event marked
     // early: true makes it an early contest (the early-state bonus). Optional:
@@ -118,11 +122,13 @@ export const revisionTotal = (rev) => Object.values(rev.delegates ?? {}).reduce(
  * @param {object} context  {
  *   parties: ["D","R"], status: league.status,
  *   delegates: config/league.yml `delegates` ({D: {pledged}}), for the party totals,
- *   firstLockDate: the First Ballot's lock_date (YYYY-MM-DD), for the early-contest warning,
- *   snapshots: { [ballot]: that price lock's meta.contest_revisions }, for the append-only rule,
+ *   firstLockDate: lock 0's lock_date (YYYY-MM-DD), for the early-contest warning,
+ *   lastLockDate: the calendar's last lock date, for the after-the-season warning,
+ *   snapshots: { [k]: that price lock's meta.contest_revisions }, for the append-only rule,
+ *   nomineeSnapshots: { [k]: that price lock's meta.nominees }, for the nominees' append-only rule,
  *   events: buildEvents(calendar) (with each event's `early`), for the contests' event links
  *     and the early-state bonus rules (errors) as well as the plausibility warnings,
- *   and the plausibility context (pool, events, plausibility, ballots; see plausibility())
+ *   and the plausibility context (pool, events, plausibility; see plausibility())
  * }
  */
 export function crossChecks(doc, context = {}) {
@@ -141,6 +147,7 @@ export function crossChecks(doc, context = {}) {
     errors.push(`league.status is "settled" but league/results.yml does not record a nominee for every party ` +
       `(${parties.filter((p) => !seen.has(p)).join(", ")} missing)`);
 
+  if (context.nomineeSnapshots) errors.push(...nomineeSnapshotIssues({ nominees: doc.nominees, snapshots: context.nomineeSnapshots }));
   const c = contestChecks(doc.contests ?? [], { ...context, parties });
   errors.push(...c.errors);
   warnings.push(...c.warnings);
@@ -164,8 +171,11 @@ export function contestChecks(contests, context = {}) {
     if (!parties.includes(c.party)) errors.push(`${where}: party ${c.party} is not one of the league's parties`);
     const date = parseCivil(c.date);
     if (context.firstLockDate && compareCivil(date, parseCivil(context.firstLockDate)) <= 0)
-      warnings.push(`${where} is dated ${civilDate(c.date)}, on or before the First Ballot's lock (${context.firstLockDate}): ` +
-        `nobody held a stake then, so it pays nobody`);
+      warnings.push(`${where} is dated ${civilDate(c.date)}, on or before lock 0 (${context.firstLockDate}): ` +
+        `no week contains it, so it pays nobody`);
+    if (context.lastLockDate && compareCivil(date, parseCivil(context.lastLockDate)) > 0)
+      warnings.push(`${where} is dated ${civilDate(c.date)}, after the season's final lock (${context.lastLockDate}): ` +
+        `the books are closed, so it pays nobody`);
     c.revisions.forEach((r, i) => {
       const at = `${where} revision ${i}`;
       for (const id of Object.keys(r.delegates ?? {})) {
@@ -215,8 +225,8 @@ export function contestChecks(contests, context = {}) {
  * calendar, and an unusual allocation can be real), for the typos that would
  * otherwise pay, or fail to pay, silently once a lock seals them. Each check
  * runs only when its context is supplied.
- *   pool          candidate ids in any price lock or ballot record: a delegate
- *                 id outside it pays nobody (a typo for a held candidate?)
+ *   pool          candidate ids in any price lock: a delegate id outside it
+ *                 pays nobody (a typo for a rostered candidate?)
  *   events        config/league.yml calendar.events: a contest dated on no
  *                 scheduled contest of its party (a year typo?)
  *   plausibility  config/scoring.yml results.plausibility: a revision recorded
@@ -225,8 +235,6 @@ export function contestChecks(contests, context = {}) {
  *                 max_contest_share of the party's pledged delegates, or whose
  *                 contest_delegates (the contest's own total, which splits the
  *                 early-state bonus) is itself more than that share of them
- *   ballots       buildBallots(): a contest decided between a lock and that
- *                 ballot's commit deadline (public while the ballot is bid)
  * Two contests of one party on one day are flagged too: both pay.
  */
 function plausibility(c, context, sameDay) {
@@ -238,7 +246,7 @@ function plausibility(c, context, sameDay) {
     const named = new Set(c.revisions.flatMap((r) => Object.keys(r.delegates ?? {}).filter((id) => r.delegates[id] > 0)));
     for (const id of named) {
       if (!pool.has(id))
-        out.push(`${where}: ${id} is not in the candidate pool (no price lock or ballot record offers it), so its delegates pay nobody — a typo?`);
+        out.push(`${where}: ${id} is not in the candidate pool (no price lock lists it), so its delegates pay nobody — a typo?`);
     }
   }
   if (Array.isArray(context.events)) {
@@ -272,11 +280,6 @@ function plausibility(c, context, sameDay) {
         out.push(`${where} revision ${i} says the contest awards ${own} of ${pledged} pledged ${c.party} delegates (contest_delegates), more than ` +
           `results.plausibility.max_contest_share (${plaus.max_contest_share}) — a typo in contest_delegates?`);
     });
-  }
-  for (const b of context.ballots ?? []) {
-    if (decidedBeforeSealing({ date: day, ballot: b }))
-      out.push(`${where} on ${day} was decided between ${b.label ?? `ballot ${b.ballot}`}'s price lock (${b.price_lock}) and its commit deadline ` +
-        `(${b.commit_deadline}): its result was public while that ballot was bid, and it pays that ballot's stakes.`);
   }
   const key = `${c.party}|${day}`;
   if (sameDay.has(key))

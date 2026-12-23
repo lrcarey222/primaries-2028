@@ -1,12 +1,13 @@
 /* ============================================================================
    FIREBASE (node side) — read-only REST access to the Realtime Database.
    ----------------------------------------------------------------------------
-   docs/design.md section 5. The pull scripts (33, 34) read from Firebase; they
+   docs/design.md section 15. The pull scripts (33, 34) read from Firebase; they
    never write to it. REST only, no SDK, no new dependency:
 
-     GET <databaseURL>/<path>.json            (public nodes: commits, and reveals
-                                               after the reveal deadline)
-     GET <databaseURL>/<path>.json?auth=<id token>   (claims: signed-in only)
+     GET <databaseURL>/<path>.json            (public nodes: acceptances and vetoes
+                                               at once; waiver claims, offers and
+                                               sent/ pointers after the claim deadline)
+     GET <databaseURL>/<path>.json?auth=<id token>   (signups: signed-in only)
 
    `fetchImpl` is injectable so tests never make a live request. A console
    export (Realtime Database -> ⋮ -> Export JSON) can stand in for the live
@@ -64,3 +65,14 @@ export function fromExport(exported, path, root) {
   if (v === undefined && root && parts[0] === root) v = walk(exported, parts.slice(1));
   return v ?? {};
 }
+
+/* --------------------------------------------------------------------------
+   The database layout (docs/design.md section 15). One definition, shared with
+   My Team and the rules generator: lib/firebase_rules.js dbPaths().
+   -------------------------------------------------------------------------- */
+
+/** wNN: the per-week key under waivers/, offers/, sent/, accepted/ and vetoes/. */
+export { weekKey } from "../../lib/firebase_rules.js";
+
+/** Paths under /<root> (lib/firebase_rules.js dbPaths). */
+export { dbPaths as movePaths } from "../../lib/firebase_rules.js";

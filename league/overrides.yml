@@ -5,8 +5,8 @@
 #
 # A ruling is an INPUT to scoring, never an edit to its output. The scorer reads
 # this file on every run and applies these records after computing the automated
-# value (lib/overrides.js), so re-scoring ballot 4 replays ballot 4's rulings
-# rather than erasing them.
+# value (lib/overrides.js), so re-scoring week 4 replays week 4's rulings rather
+# than erasing them.
 #
 # Shape is enforced by config/schema/overrides.schema.js. Kinds:
 #   set_value      replace the computed value outright (cite a `source`)
@@ -14,29 +14,51 @@
 #   void           refuse to count the row at all (not the same as zero)
 #   manual_award   record something the pipeline cannot reach
 #
-# target.kind is a ledger row kind (mark, premium, cash_carry, stipend,
-# settlement) or `price` for a lock price flagged needs_review (no manager).
+# target:
+#   week        the week NN the row belongs to; for a price, the lock index k
+#               (0 = the opening prices)
+#   team        the team (omitted for a price ruling, which is league-wide)
+#   candidate   a candidate id, or "_" for a team-level row (h2h, manual_award)
+#   kind        move | h2h | price | manual_award
+#   ledger_row  e.g. w04:m3:D-ZZALPHA:move (preferred when known)
+# dividend and dividend_adjustment rows are refused: correct a contest with a
+# new revision in league/results.yml instead.
+#
+# value: a move, h2h or manual_award value is whole POINTS (points.scale x the
+# price move, rounded to points.precision): a 0.3-point price swing is 30, the
+# head-to-head bonus 260. The validator refuses a value off the whole-point grid
+# (a stale old-units 2.6 or 0.3). A price value is a probability on the
+# market.price_precision grid (0.214).
 #
 # Examples, for reference — append, never edit a past ruling (supersede it):
 #
-#   - id: ovr-b04-price-d-zzalpha
+#   - id: ovr-w04-price-d-zzalpha
 #     kind: set_value
-#     target: { ballot: 4, candidate: D-ZZALPHA, kind: price }
+#     target: { week: 4, candidate: D-ZZALPHA, kind: price }
 #     value: 0.214
 #     source: "Polymarket /midpoint at 23:58 ET, screenshot in issue #12"
 #     reason: Cross-check flagged a stale history point; the live midpoint is used.
 #     ruled_by: the-chair
-#     ruled_at: 2027-07-24T10:00
+#     ruled_at: 2027-02-06T10:00
 #     appeal_issue: 12
 #
-#   - id: ovr-b05-m3-mark-r-zzbravo
+#   - id: ovr-w05-m3-move-r-zzbravo
 #     kind: set_value
-#     target: { ballot: 5, manager: m3, candidate: R-ZZBRAVO, kind: mark, ledger_row: "b05:m3:R-ZZBRAVO:mark" }
-#     value: -1.2
-#     source: "Polymarket prices-history, six valid days re-fetched 2027-10-23"
+#     target: { week: 5, team: m3, candidate: R-ZZBRAVO, kind: move, ledger_row: "w05:m3:R-ZZBRAVO:move" }
+#     value: -120
+#     source: "Polymarket prices-history, six valid days re-fetched 2027-02-13"
 #     reason: The lock price was NA (four days missing); recomputed from the re-fetch.
 #     ruled_by: the-chair
-#     ruled_at: 2027-10-23T18:00
+#     ruled_at: 2027-02-13T18:00
+#
+#   - id: ovr-w09-m2-award
+#     kind: manual_award
+#     target: { week: 9, team: m2, candidate: "_", kind: manual_award }
+#     value: 100
+#     source: "League vote, issue #20"
+#     reason: Best trash talk of the week, by acclaim.
+#     ruled_by: the-chair
+#     ruled_at: 2027-03-13T12:00
 # =============================================================================
 meta:
   version: 1.0.0

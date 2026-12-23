@@ -6,16 +6,15 @@
    `context` argument read by scripts/00_validate_config.mjs.
    ============================================================================ */
 import { S } from "../../lib/schema.js";
-import { buildBallots, checkBallots, parseCivil, formatCivil } from "../../lib/calendar.js";
-import { decidedBeforeSealing } from "../../lib/dividends.js";
+import { buildWeeks, checkWeeks, draftWindow, buildEvents } from "../../lib/calendar.js";
 
 /* Season lifecycle. Documented in config/league.yml:
-     setup -> active -> settling -> settled
-   Per-ballot phase (pledging / revealing / holding) is derived from the calendar
-   by lib/calendar.js currentBallot(), never stored. */
-export const LEAGUE_STATUSES = Object.freeze(["setup", "active", "settling", "settled"]);
+     setup -> drafting -> active -> settled
+   Where a week stands (claiming / locked) is derived from the calendar by
+   lib/calendar.js currentWeek(), never stored. */
+export const LEAGUE_STATUSES = Object.freeze(["setup", "drafting", "active", "settled"]);
 export const PARTIES = Object.freeze(["D", "R"]);
-export const BALLOT_STATUSES = Object.freeze(["proposed", "confirmed"]);
+export const CALENDAR_STATUSES = Object.freeze(["proposed", "confirmed"]);
 export const EVENT_STATUSES = Object.freeze(["proposed", "confirmed", "tbd"]);
 export const DELEGATE_STATUSES = Object.freeze(["proposed", "confirmed"]);
 export const EVENT_KINDS = Object.freeze(["contest", "convention", "filing", "other"]);
@@ -24,21 +23,20 @@ export const WEEKDAYS = Object.freeze([
 ]);
 
 const party = S.enum([...PARTIES]);
-const time = S.string({ pattern: /^\d{2}:\d{2}$/ });
+const time = S.string({ pattern: /^([01]\d|2[0-3]):[0-5]\d$/ });
 const count = (min = 0) => S.number({ integer: true, min });
 
-const ballot = S.object(
+const move = S.object(
   {
-    label: S.string({ minLength: 1 }),
-    // A civil date (end of that day ET) or a civil datetime.
+    // The lock index k that moves; it keeps its index.
+    lock: count(0),
+    // Its new day (end of that day ET) or a civil datetime.
     price_lock: S.date(),
-    commit_deadline: S.date({ withTime: true }),
-    reveal_deadline: S.date({ withTime: true }),
-    status: S.enum([...BALLOT_STATUSES]),
-    // Marks this as the LAST scheduled ballot for these parties.
-    parties: S.array(party, { min: 1, unique: true }),
+    // Optional: an explicit claim deadline; else calendar.weeks.claim_time on the new day.
+    claim_deadline: S.date({ withTime: true }),
+    note: S.string({ minLength: 1 }),
   },
-  { optional: ["commit_deadline", "reveal_deadline", "parties"] },
+  { optional: ["claim_deadline", "note"] },
 );
 
 const event = S.object(
@@ -68,8 +66,8 @@ export const schema = S.object({
     commissioner: S.nullable(S.string({ minLength: 1 })),
   }),
 
-  // A shape, not a roll call.
-  managers: S.object({
+  // A shape, not a list: teams are registered in league/roster.yml.
+  teams: S.object({
     min: count(2),
     max: count(2),
     expected: count(2),
@@ -91,62 +89,40 @@ export const schema = S.object({
     { keyPattern: /^[DR]$/ },
   ),
 
-  holdings: S.object({
-    min: count(1),
+  // Up to max candidates, at least min_per_party of each party (design section 6).
+  roster: S.object({
     max: count(1),
-    party_min: count(0),
-  }),
-
-  cards: S.object({
-    max_bids: count(1),
+    min_per_party: count(1),
   }),
 
   calendar: S.object({
     timezone: S.string({ minLength: 1 }),
     lock_weekday: S.enum([...WEEKDAYS]),
-    defaults: S.object({
-      commit_after_lock_days: count(0),
-      commit_time: time,
-      reveal_after_commit_days: count(0),
-      reveal_time: time,
+    draft: S.object({
+      pool_lock: S.date(),
+      signup_deadline: S.date({ withTime: true }),
+      held_by: S.date({ withTime: true }),
+      status: S.enum([...CALENDAR_STATUSES]),
     }),
-    ballots: S.array(ballot, { min: 1 }),
+    weeks: S.object({
+      first_lock: S.date(),
+      every_days: count(1),
+      claim_time: time,
+      last_lock: S.date(),
+      moves: S.array(move),
+      status: S.enum([...CALENDAR_STATUSES]),
+    }),
+    trade_deadline: S.date(),
     events: S.array(event),
   }),
 });
 
 /**
- * Lots the pool must offer at a price lock for `managerCount` delegates
- * (docs/design.md section 4). A RUNTIME check for scripts/10_price_lock.mjs,
- * because supply depends on live prices; exported here so the rule has one home.
- *
- * @param {object} cfg            parsed league.yml
- * @param {number} managerCount   delegates actually seated
- * @param {string[]} openParties  parties still open at this lock
- * @returns {{ total: number, per_party: Record<string, number>, max_demand: number }}
- *   total       lots the pool MUST offer (managers x holdings.min) — fail the lock below this
- *   per_party   lots each open party MUST offer: managers x party_min while
- *               both parties are open; managers x holdings.min once only one is
- *               (lib/market.js partyNeed — the same rule)
- *   max_demand  lots that could be bought if everyone filled holdings.max
- *               (managers x holdings.max) — supply below this is legal, but means
- *               not every delegate can reach the maximum; report it
- */
-export function requiredLots(cfg, managerCount, openParties = cfg.parties) {
-  const h = cfg.holdings;
-  const need = Math.max(h.party_min, h.min - h.party_min * Math.max(0, openParties.length - 1));
-  const perParty = Object.fromEntries(openParties.map((p) => [p, managerCount * need]));
-  return {
-    total: managerCount * cfg.holdings.min,
-    per_party: perParty,
-    max_demand: managerCount * cfg.holdings.max,
-  };
-}
-
-/**
  * @param {object} cfg      parsed league.yml
- * @param {object} context  { hasPriceLocks, hasResults } — which league artefacts
- *                          exist. Passed in rather than read, so this stays pure.
+ * @param {object} context  { hasPriceLocks (a weekly lock is sealed), hasDraftPool
+ *                          (league/prices/draft.yml is sealed), hasResults } —
+ *                          which league artefacts exist. Passed in rather than read,
+ *                          so this stays pure. A key left undefined skips its gate.
  */
 export function crossChecks(cfg, context = {}) {
   const errors = [];
@@ -154,11 +130,11 @@ export function crossChecks(cfg, context = {}) {
   const E = (m) => errors.push(m);
   const W = (m) => warnings.push(m);
 
-  /* --- seat range --- */
-  const m = cfg.managers;
-  if (m.min > m.max) E(`managers.min (${m.min}) exceeds managers.max (${m.max})`);
-  if (m.expected < m.min || m.expected > m.max)
-    E(`managers.expected (${m.expected}) falls outside the ${m.min}–${m.max} seat range`);
+  /* --- team range --- */
+  const t = cfg.teams;
+  if (t.min > t.max) E(`teams.min (${t.min}) exceeds teams.max (${t.max})`);
+  if (t.expected < t.min || t.expected > t.max)
+    E(`teams.expected (${t.expected}) falls outside the ${t.min}–${t.max} range`);
 
   /* --- pledged delegates: every party needs a total, or its dividends cannot be sized --- */
   for (const p of cfg.parties) {
@@ -168,31 +144,26 @@ export function crossChecks(cfg, context = {}) {
     if (!cfg.parties.includes(p)) E(`delegates.${p} names a party that is not one of the league's parties`);
   }
 
-  /* --- holdings --- */
-  const h = cfg.holdings;
-  if (h.min > h.max) E(`holdings.min (${h.min}) exceeds holdings.max (${h.max})`);
-  const partyFloor = h.party_min * cfg.parties.length;
-  if (partyFloor > h.max)
-    E(`holdings.party_min (${h.party_min}) x ${cfg.parties.length} parties = ${partyFloor} exceeds ` +
-      `holdings.max (${h.max}) — no legal holding would exist while every party is open`);
-  else if (partyFloor > h.min)
-    W(`holdings.party_min x parties (${partyFloor}) is above holdings.min (${h.min}); while both parties are ` +
-      `open the effective minimum is ${partyFloor}`);
-
-  /* --- cards --- */
-  if (cfg.cards.max_bids < h.max)
-    E(`cards.max_bids (${cfg.cards.max_bids}) is below holdings.max (${h.max}) — a delegate could never ` +
-      `list enough bids to fill their holdings`);
+  /* --- rosters: room for one of each party --- */
+  const r = cfg.roster;
+  if (r.max < r.min_per_party * cfg.parties.length)
+    E(`roster.max (${r.max}) cannot hold roster.min_per_party (${r.min_per_party}) of each of the ${cfg.parties.length} parties`);
 
   /* --- calendar --- */
-  let ballots = [];
+  let weeks = [];
+  let draft = null;
+  let derived = false;
   try {
-    ballots = buildBallots(cfg.calendar);
+    weeks = buildWeeks(cfg.calendar);
+    draft = draftWindow(cfg.calendar);
+    derived = true;
   } catch (e) {
-    E(`calendar.ballots could not be derived: ${e.message}`);
+    E(`calendar could not be derived: ${e.message}`);
   }
-  if (ballots.length) {
-    const check = checkBallots(ballots, { parties: cfg.parties, lockWeekday: cfg.calendar.lock_weekday });
+  if (derived) {
+    let events = [];
+    try { events = buildEvents(cfg.calendar); } catch (e) { E(`calendar.events could not be derived: ${e.message}`); }
+    const check = checkWeeks(weeks, { lockWeekday: cfg.calendar.lock_weekday, tradeDeadline: cfg.calendar.trade_deadline, draft, events });
     check.errors.forEach((x) => E(`calendar: ${x}`));
     check.warnings.forEach((x) => W(`calendar: ${x}`));
   }
@@ -215,28 +186,24 @@ export function crossChecks(cfg, context = {}) {
       E(`calendar.events ${e.id} is a ${e.kind}; only a contest can be marked early`);
     else if (e.early === true && (e.party === null || e.party === undefined))
       E(`calendar.events ${e.id} is marked early but has no party (party null) — an early contest belongs to one party`);
-    // A contest decided between a lock and that ballot's commit deadline is
-    // public while the ballot is bid, at a reserve that ignores it.
-    const ended = e.date_end ?? e.date;
-    if (e.kind === "contest" && ended !== null && ended !== undefined) {
-      for (const b of ballots.filter((x) => decidedBeforeSealing({ date: ended, ballot: x })))
-        W(`calendar.events ${e.id} on ${formatCivil(parseCivil(ended), { withTime: false })} falls between ${b.label}'s price lock ` +
-          `(${b.price_lock}) and its commit deadline (${b.commit_deadline}): its result is public while that ballot is bid, ` +
-          `and it pays that ballot's stakes. Consider moving the lock.`);
-    }
   }
 
   /* --- status gates ---
      Gated on ARTEFACTS in league/, which the validator reads and passes in. */
   const status = cfg.league.status;
-  if ((status === "active" || status === "settling" || status === "settled") && context.hasPriceLocks === false)
-    E(`league.status is "${status}" but no league/prices/ballot-NN.yml exists. The season becomes active ` +
-      `at the First Ballot's price lock.`);
+  if (status === "drafting" && context.hasDraftPool === false)
+    E(`league.status is "drafting" but league/prices/draft.yml does not exist. The draft starts once the ` +
+      `draft-pool lock is sealed.`);
+  if ((status === "active" || status === "settled") && context.hasPriceLocks === false)
+    E(`league.status is "${status}" but no league/prices/week-NN.yml exists. The season becomes active ` +
+      `at lock 0.`);
   if (status === "settled" && context.hasResults === false)
-    E(`league.status is "settled" but league/results.yml does not exist. The Roll Call records each ` +
-      `party's nominee there before the season can settle.`);
-  if (status === "setup" && context.hasPriceLocks === true)
-    W(`league.status is "setup" but a price lock has already been sealed — advance the status to "active".`);
+    E(`league.status is "settled" but league/results.yml does not exist. Each party's nominee is recorded ` +
+      `there before the season can settle.`);
+  if (status === "setup" && context.hasDraftPool === true)
+    W(`league.status is "setup" but the draft-pool lock has been sealed — advance the status to "drafting".`);
+  if ((status === "setup" || status === "drafting") && context.hasPriceLocks === true)
+    W(`league.status is "${status}" but a weekly lock has been sealed — advance the status to "active".`);
 
-  return { errors, warnings };
+  return { errors, warnings, derived: { weeks, draft, roster_max: r.max, min_per_party: r.min_per_party } };
 }

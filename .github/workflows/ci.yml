@@ -38,4 +38,4 @@ jobs:
         run: |
           node scripts/21_build_site.mjs --out="$RUNNER_TEMP/site"
           node scripts/24_bundle_site.mjs "$RUNNER_TEMP/superdelegates-site.html" --from="$RUNNER_TEMP/site"
-          npm run bundle:pledge
+          npm run bundle:team

@@ -6,23 +6,31 @@
 # justification fails tests/unit/guardrails.test.mjs.
 #
 # docs/design.md is the specification. Every value below is a DEFAULT taken from
-# it, and none is tuned: meta.tuned stays false until scripts/05_calibrate.mjs
-# signs the economy off.
+# it; meta.tuned records whether scripts/05_calibrate.mjs has signed the
+# calibration targets off (it is set by hand, never by the script).
 #
 # All prices are PROBABILITIES in [0, 1]. A raw 22 where 0.22 belongs is rejected
 # by the schema, because it would scale every figure it touches by a hundred.
-# Money is Favors (written ƒ). A stake ("lot") is lot_contracts contracts on one
-# candidate, so a lot on a 0.22 candidate costs ƒ22.0 at reserve.
+# Points are hundredths of a percentage point of price movement (points.scale x
+# the change in price, whole points: a 0.3-point move in the price, 0.200 to
+# 0.203, earns 30 points); FAAB is whole dollars of waiver budget, never points.
 # =============================================================================
 
 meta:
   version: 0.1.0
   # Every ledger row records the version it was scored under, so a re-score under
   # new values is visibly a new scoring run rather than a silent rewrite.
-  tuned: false
+  # TUNED 2026-12-08: npm run calibrate on the auction format (2000 seasons,
+  # 8 teams) passed every pass/fail target in calibration.targets, with the
+  # favourites contested (the default room) and ignored (--room=ignored).
+  # RE-RUN 2026-12-08 after the Chair's decisions of that day (minimum bid
+  # 75% of the price, points x100 in whole points): every pass/fail target
+  # passed again at 8 teams in both rooms and at 6 teams (contested), 2000
+  # seasons each, with h2h.win_bonus unchanged at 260.
+  tuned: true
 
 # -----------------------------------------------------------------------------
-# Reference price P_c (design section 3) — lib/market.js
+# Reference price P_c (design section 3, recipe unchanged) — lib/market.js
 # -----------------------------------------------------------------------------
 market:
   # Source ids in config/sources.yml. The scoring source sets the price; the
@@ -58,11 +66,15 @@ market:
   history_max_range_days: 14
 
 # -----------------------------------------------------------------------------
-# Eligibility — who is in a ballot's pool (design section 4)
+# Eligibility — who can be bought in the draft or claimed (design section 4)
 # -----------------------------------------------------------------------------
+# A candidate is ELIGIBLE (in the draft pool, or a free agent) at a lock when
+# their market passes every quality check below: a valid (non-NA) reference
+# price, listing age, the active filter, the spread test, the volume floor, and
+# an open party. There is NO price floor: what a candidate costs is the
+# minimum bid (draft below), not a cut-off. Sealed per candidate in each lock
+# record (eligible, with the reasons, and min_bid).
 pool:
-  # Reference price at the lock must be at least this.
-  pool_floor: 0.01
   # The market must have existed at least this long at the lock: its start date
   # AND its first price point must both be at least this old (a placeholder slot
   # renamed into a new candidate keeps its original start date).
@@ -84,81 +96,172 @@ pool:
   # inactive placeholder slots ("Person ..") had 0 and the phantom duplicate
   # reported none. So this floor does not bind on any listed candidate today.
   # It is there to keep out a slot that was activated but has barely traded.
-  # The floor price and the spread test do the real screening. The lock file
-  # records each candidate's volume so the Chair can move this with evidence.
+  # With no price floor, this and the spread test are what keep the pool to
+  # real, liquid markets. The lock file records each candidate's
+  # volume so the Chair can move this with evidence.
   min_volume: 10000
 
 # -----------------------------------------------------------------------------
-# Sealed-bid auction — Pledge Cards (design section 5) — lib/auction.js
+# Points (design section 7) — lib/season.js
 # -----------------------------------------------------------------------------
-auction:
-  # Contracts per stake. Reserve r_c = lot_contracts x P_c Favors.
-  lot_contracts: 100
-  # Bids are multiples of this and must be at least the reserve. Second prices
-  # are rounded UP to it.
-  bid_tick: 0.1
+# A candidate on a team's roster for week k scores
+#   move = round_to(scale x (P_k - P_(k-1)), precision)
+# so a candidate from 0.220 to 0.254 scores +340, and one from 0.200 to 0.203
+# scores +30. Up is plus, down is minus. The Chair's decision of 2026-12-08
+# moved points up two decimal places (scale 100 -> 10000, precision 0.1 -> 1):
+# prices sit on the 0.001 grid, so every move is a whole multiple of 10 points.
+# Every other points-denominated number (h2h.win_bonus; the dividends and the
+# early-state bonus, which multiply by scale) moved with it, so the game's
+# balance is unchanged, except that dividend and early-state components now
+# round to whole points (10x finer than the old 0.1), so a small allocation can
+# pay a point or two where it used to pay 0.
+points:
+  scale: 10000
+  precision: 1
 
 # -----------------------------------------------------------------------------
-# Economy (design section 6) — all three provisional until calibrated
+# The auction draft (design section 5) — lib/auction_draft.js
 # -----------------------------------------------------------------------------
-#   cash(k)   = W(k) - sum of prices paid at ballot k
-#   W(k+1)    = cash(k) x cash_carry_rate + sum(lot_contracts x P_c(k+1)) + stipend
-economy:
-  starting_wealth: 100
-  stipend: 5
-  cash_carry_rate: 1.0
+# The Chair's decision of 2026-12-07 (replacing the snake draft and the roster
+# slots). Every team has `budget` whole dollars on draft night. A candidate's
+# MINIMUM BID at a lock is
+#
+#   max(min_bid_floor, ceil(min_bid_fraction x P x budget))
+#
+# on the reference price P (on the market.price_precision grid; computed in
+# whole grid ticks, so a 0.200 candidate is exactly $15 at 0.75): in the draft
+# on the draft-pool lock's price, for a waiver claim on the price at the lock
+# that processes it. Each lock record seals it per candidate (min_bid).
+# Unspent draft dollars carry over as the team's season FAAB: there is no
+# separate waiver budget. The strategy study behind the decision found a $200
+# budget played no differently from $100.
+draft:
+  budget: 100
+  min_bid_floor: 1
+  # The Chair's decision of 2026-12-08: a minimum bid is 75% of the price in
+  # dollars (0.200 -> $15, 0.216 -> $17, 0.004 -> the $1 floor). Above 0, at
+  # most 1. The draft-pool lock seals it (meta.recipe.min_bid_fraction), so an
+  # edit after that lock is drift: the draft replays with the sealed value.
+  min_bid_fraction: 0.75
+  # Shown on the auction board and in the rulebook: neutral advice from the
+  # 2026-12-07 strategy study (in every simulated room the season winner
+  # owned an eventual nominee; after the draft the free-agent pool held under
+  # 0.03 of each party's nomination chances).
+  note: "Favourites are usually worth bidding well above their minimum. Cash saved for waivers buys little: after the draft the free-agent pool usually holds only a few percent of each party's chances."
 
 # -----------------------------------------------------------------------------
-# Endgame — party close and the Roll Call (design section 7)
+# FAAB waivers (design section 8) — lib/waivers.js
+# -----------------------------------------------------------------------------
+# FAAB is the draft money a team did not spend, plus or minus dollars moved in
+# trades; unspent FAAB is worth nothing at season end. A claim's bid must be at
+# least the add's minimum bid at the lock that processes it (draft above).
+waivers:
+  # Claims per team per week.
+  max_claims: 10
+  # Equal bids from teams level in the standings break on a coin flip per team,
+  # seeded by this text and the week (lib/leaderboard.js coinFlip). Reproducible
+  # by anyone; changing it mid-season would reshuffle ties, so do not.
+  tiebreak_seed: superdelegates-waivers
+
+# -----------------------------------------------------------------------------
+# Trades (design section 9) — lib/trades.js
+# -----------------------------------------------------------------------------
+# The trade deadline is a calendar date: config/league.yml calendar.trade_deadline.
+trades:
+  # Candidates each side may give in one trade. The counts each way may
+  # differ; both rosters must stay within config/league.yml roster.max and
+  # keep roster.min_per_party of each party.
+  max_per_side: 4
+
+# -----------------------------------------------------------------------------
+# Head-to-head matchups (design section 10) — lib/schedule.js
+# -----------------------------------------------------------------------------
+h2h:
+  # Points for out-scoring this week's opponent (moves + dividends credited that
+  # week); a tie splits it. A multiple of 2 x points.precision, so a tie splits
+  # exactly (130 each). SCALED x100 with points (the Chair's decision of
+  # 2026-12-08): the calibration below was measured at 2.6 on the old scale,
+  # and the spread shares are scale-free, so 260 is the same bonus.
+  # SET BY CALIBRATION (scripts/05_calibrate.mjs --sweep, re-run 2026-12-05 on
+  # the 4-slot rosters: one D slot, one R slot, two FLEX, with the bots' slot
+  # swaps and FLEX long shots; waivers, trades, dividends and settlement in
+  # play). Target: SD of teams' season H2H points / SD of their season totals
+  # in 0.15-0.25 (calibration.targets.h2h_share_of_spread). Measured share:
+  #   bonus      1.8    2.0    2.2    2.4    2.6    2.8    3.0    3.2    3.4
+  #   4 teams  0.132  0.145  0.157  0.169  0.181  0.193  0.204  0.215  0.226  (1000 seasons)
+  #   8 teams  0.143  0.157  0.170  0.183  0.196  0.208  0.220  0.232  0.244  (2000 seasons)
+  #   11 teams 0.152  0.166  0.180  0.194  0.207  0.221  0.233  0.246  0.258  (1000 seasons)
+  # (The 5-slot rosters measured 0.181 / 0.195 / 0.219 at 4 / 8 / 14 teams.)
+  # 2.6 kept every league size then allowed (teams 4-11) nearest the middle
+  # of the band (at most 0.019 from 0.20); 2.4 sat 0.031 low at 4 teams, 2.8
+  # 0.021 high at 11. A matchup win is worth about one good week of one
+  # candidate. RE-CHECKED for the auction draft (2026-12-07 strategy study,
+  # rosters up to 8, carryover FAAB): 0.17 / 0.18 / 0.19 at 6 / 8 / 10 teams,
+  # inside the band, so it stays 2.6. CONFIRMED by npm run calibrate on the
+  # auction format (2026-12-08, 2000 seasons, 8 teams, favourites contested):
+  #   bonus      2.0    2.2    2.4    2.6    2.8    3.0
+  #   8 teams  0.152  0.165  0.178  0.190  0.202  0.214
+  # (0.196 on the 4-slot rosters before.) RE-MEASURED in whole points after
+  # the Chair's decisions of 2026-12-08 (75% minimum bids, x100 points,
+  # FAAB-only trade sides), 2000 seasons each, so it stays 260:
+  #   bonus                    200    220    240    260    280    300
+  #   8 teams, contested     0.152  0.166  0.178  0.191  0.203  0.215
+  #   8 teams, ignored       0.152  0.165  0.178  0.190  0.202  0.214
+  #   6 teams, contested     0.145  0.157  0.169  0.181  0.193  0.204
+  win_bonus: 260
+  # The round-robin schedule reshuffles each cycle, seeded by this text and the
+  # cycle number. Changing it mid-season rewrites future matchups, so do not.
+  seed: superdelegates-schedule
+
+# -----------------------------------------------------------------------------
+# Settlement and the final standings (design section 12)
 # -----------------------------------------------------------------------------
 endgame:
-  # A party closes at the first lock where some candidate is at or above this.
-  presumptive_threshold: 0.90
-  # The nominee's stakes pay lot_contracts x this; every other candidate in the
-  # party pays 0.
-  settlement_payout: 1.0
-  # The leaderboard's last tiebreak is a coin flip per delegate, seeded by this
-  # text, the season and the manager id (lib/leaderboard.js). Reproducible by
-  # anyone; changing it mid-season would reshuffle exact ties, so do not.
+  # When a party's nominee is recorded (league/results.yml nominees), the next
+  # lock prices the nominee at `nominee` and every other candidate of the party
+  # at `others`. That final move scores like any other week.
+  settlement_prices:
+    nominee: 1.0
+    others: 0.0
+  # The standings' last tiebreak (after H2H wins and dividend points) is a coin
+  # flip per team, seeded by this text, the season and the team id
+  # (lib/leaderboard.js). Reproducible by anyone; do not change it mid-season.
   tiebreak_seed: superdelegates-tiebreak
 
 # -----------------------------------------------------------------------------
-# Delegate dividends — primary and caucus results score directly
+# Delegate dividends — primary and caucus results score directly (design 11)
 # -----------------------------------------------------------------------------
 # After each contest the Chair records the pledged delegates each candidate won
-# in league/results.yml `contests` (citing a source). Every stake on candidate c
-# held over the contest's date pays, per contest (lib/dividends.js):
+# in league/results.yml `contests` (citing a source). The team that rostered
+# candidate c in the week containing the contest earns, per contest
+# (lib/dividends.js):
 #
-#   lot_contracts x delegate_payout x delegates_c / pledged delegates (party)
+#   points.scale x delegate_payout x delegates_c / pledged delegates (party)
 #
 # with the party's pledged total in config/league.yml `delegates`. A candidate
-# who swept every pledged delegate pays lot_contracts x delegate_payout (ƒ50 per
-# stake at the defaults) across the whole primary season: half of what the
-# Roll Call pays the nominee (lot_contracts x settlement_payout = ƒ100).
+# who swept every pledged delegate earns points.scale x delegate_payout (5,000
+# points at the defaults) across the whole primary season.
 #
-# Contest results are recorded FACTS, like the Roll Call's nominees, not news:
-# the news layer below stays unscored.
+# Contest results are recorded FACTS, like the nominees, not news: the news
+# layer below stays unscored.
 results:
   delegate_payout: 0.5
-  # EARLY-STATE BONUS (decided by the Chair). By the formula above a small early
-  # state pays pennies, so each EARLY contest (config/league.yml calendar.events
-  # marked early: true, linked by a league/results.yml contest's `event`) also
-  # pays, per stake,
+  # EARLY-STATE BONUS (decided by the Chair). Each EARLY contest
+  # (config/league.yml calendar.events marked early: true, linked by a
+  # league/results.yml contest's `event`) also earns
   #
-  #   lot_contracts x early_state_bonus x delegates_c / contest_delegates
+  #   points.scale x early_state_bonus x delegates_c / contest_delegates
   #
-  # split by that contest's OWN delegates (each revision's contest_delegates).
-  # Sweeping every delegate in one early contest pays lot_contracts x
-  # early_state_bonus (ƒ5 per stake at the defaults). It does NOT scale with a
+  # split by that contest's OWN delegates. Sweeping one early contest earns
+  # points.scale x early_state_bonus (500 points at the defaults), whatever the
   # state's size, by design: the early states matter in the game because they
-  # matter in the race, however few delegates they award.
+  # matter in the race.
   early_state_bonus: 0.05
   # Plausibility WARNINGS on league/results.yml contests (npm run validate and
   # every scoring run), never errors: a typo would otherwise pay, or fail to
-  # pay, silently once a lock seals it. Also warned: a delegate id in no price
-  # lock or ballot record, a contest dated on no scheduled contest of its party,
-  # two contests of one party on one day, and a contest decided between a lock
-  # and that ballot's commit deadline.
+  # pay, silently once a lock seals it. Also warned: a candidate id in no price
+  # lock, a contest dated on no scheduled contest of its party, and two
+  # contests of one party on one day.
   plausibility:
     # One revision handing out more than this share of a party's pledged
     # delegates (the largest single state is about a tenth): a typo in a count?
@@ -168,18 +271,14 @@ results:
     max_record_lag_days: 30
 
 # -----------------------------------------------------------------------------
-# Awards — per-ballot honours and The Gavel (lib/awards.js)
+# Awards — weekly High Score, The Gavel, Best Pickup, Best Draft Pick
+# (lib/awards.js, design section 12). Flavour only, never points; none needs a
+# number today. An award nobody earned is left empty.
 # -----------------------------------------------------------------------------
-# An award nobody earned is left empty, never given to the least-bad entry.
-awards:
-  # Dark Horse: best gain on a lot whose reserve was under this share of
-  # lot_contracts (a long shot when it was bought).
-  dark_horse_reserve_share: 0.05
-  # Floor Fight: the lot with the most competing bids, if at least this many.
-  floor_fight_min_bids: 2
+awards: {}
 
 # -----------------------------------------------------------------------------
-# The news layer — context only, NEVER scored (design section 9)
+# The news layer — context only, NEVER scored (design section 17)
 # -----------------------------------------------------------------------------
 news:
   # Must stay false. The market already prices the news; scoring it would count
@@ -198,7 +297,7 @@ news:
     - legal
     - withdrawal
     - other
-  # "Why did it move?": for a held candidate whose display mark moved by at least
+  # "Why did it move?": for a rostered candidate whose display mark moved by at least
   # this much over why_moved_window_days, show the top why_moved_top_clusters
   # clusters from that window, labelled as context, not cause.
   why_moved_threshold: 0.03
@@ -226,7 +325,7 @@ news:
   attention_days: 30
 
 # -----------------------------------------------------------------------------
-# The Floor Report — weekly manager gossip (design section 9)
+# The Floor Report — weekly manager gossip (design section 17)
 # -----------------------------------------------------------------------------
 briefing:
   # Target length of the weekly Floor Report.
@@ -264,76 +363,115 @@ briefing:
     min_confidence: 0.6
 
 # -----------------------------------------------------------------------------
-# Calibration — scripts/05_calibrate.mjs
+# The rulebook (GUARDRAIL 10) — scripts/99_build_rulebook.mjs
 # -----------------------------------------------------------------------------
-# The calibrator simulates synthetic seasons on the configured calendar and
-# economy and reports each target below. meta.tuned flips to true only when every
-# target is inside its band.
+rulebook:
+  # docs/rulebook.md must fit on one page; the test fails above this.
+  max_words: 600
+
+# -----------------------------------------------------------------------------
+# Calibration — scripts/05_calibrate.mjs (design section 19)
+# -----------------------------------------------------------------------------
+# The calibrator plays whole synthetic seasons through the real lock recipe,
+# auction-draft replay, waiver and trade processors, schedule and scorer, and
+# reports each target below. meta.tuned flips to true only when every
+# pass/fail target is inside its band.
 calibration:
+  # Seasons per run. Each is a whole ~85-week season through the real code
+  # (about 0.1-0.3 s each); npm run calibrate spreads them over worker threads.
+  # 2000 keeps the sampling noise of a win share near 0.007 at 8 teams.
   synthetic_seasons: 2000
   seed: superdelegates-calibration
-  # Daily volatility of a candidate's price, on the logit scale so prices stay
-  # inside (0, 1).
-  daily_sigma_logit: 0.08
+  # Daily volatility of a candidate's log-odds at the start of the season (for
+  # a small price, its daily relative move). 0.04 gives a mid-priced candidate
+  # (0.10-0.30) a median weekly move of about 140 points (1.4 cents) in 2027,
+  # the "few cents" of design section 10.
+  daily_sigma_logit: 0.04
   # The synthetic world scripts/05_calibrate.mjs and scripts/90_rehearse_season.mjs
-  # run on (fictional ZZ candidates; never a forecast).
+  # run on (fictional ZZ candidates; never a forecast). Prices move as a
+  # martingale (scripts/lib/simulate.js): points are price changes, so a world
+  # whose favourites drift up predictably would hand the season to the chalk.
   simulation:
-    # Candidates listed per party when the season opens.
-    field_size: 10
-    # Chance, per ballot window and party, that a new candidate is listed.
-    late_entrants_per_ballot: 0.3
-    # Chance, per ballot window, that a candidate outside a party's top two quits
-    # (their market then drifts to the bottom tick).
-    dropout_per_ballot: 0.08
-    # Spread of the candidates' starting strength, on the logit scale.
-    initial_spread_logit: 0.6
-    # How sharply a field concentrates by the final lock: the strength multiplier
-    # grows from 1 at the first lock to this at the last, quadratically in time
-    # (slow through 2027, fast once voting starts).
-    concentration_end: 4.0
+    # Candidates listed per party when the season opens. The live Polymarket
+    # nomination events listed 58 (D) and 43 (R) active markets on 2026-12-01.
+    field_size: 40
+    # Chance, per week and party, that a new candidate is listed (at a tail price).
+    late_entrants_per_week: 0.035
+    # Chance, per week, that a candidate outside a party's top two quits (their
+    # market then drifts to the bottom tick).
+    dropout_per_week: 0.01
+    # Spread of the opening log-prices (a softmax of this x N(0,1)). 1.6 gives
+    # a leader near 0.24 and about 18 candidates per party at or above 0.01 at
+    # the draft-pool lock (10th percentile 12-13). The live snapshot of
+    # 2026-12-01 had 17 (D) and 11 (R) at or above 0.01, with leaders at 0.24
+    # and 0.32 (the strategy study's field of 2026-12-06: 0.23 and 0.31), so
+    # the synthetic Republican field is a little flatter at the top than the
+    # live one.
+    initial_spread_logit: 1.6
+    # How sharply a field concentrates: the daily volatility multiplies by up to
+    # this, rising as f^4 from lock 0 to the delegate midpoint of the contest
+    # schedule (flat through 2027, steep into the primaries). At 8 the median
+    # leader is near 0.58 at the first lock of 2028, 0.88 before Super Tuesday
+    # and 0.97 by the end of March; a contested race lasts into June now and then.
+    concentration_end: 8.0
     # Half the bid-ask spread of a synthetic live quote at lock.
     quote_half_spread: 0.004
-    # Bidding styles, assigned to delegates in turn (m1 gets the first).
-    bots: [steady, overbidder, hoarder, chalk, longshot, steady, idle, chalk, overbidder]
+    # Bot managers: the five draft strategies of the 2026-12-07 auction-draft
+    # study (scripts/lib/simulate_auction.js for the auction, scripts/lib/simulate.js
+    # botClaims for waivers):
+    #   stars     0.88 of the budget on up to four favourites (a party's top three);
+    #             claims a top-two free agent at 0.10 or more with half its FAAB
+    #   depth     long shots (0.002-0.05) with 0.40; a 0.60 reserve for rising free agents
+    #   balanced  one mid-priced candidate per party, then long shots; claims lags;
+    #             proposes one-for-one lag trades (at most two ticks of price given)
+    #   hedger    two of one party's top four, the other party's best it can afford,
+    #             long shots; claims its hedge party's top two at 0.05 or more
+    #   idle      drafts like balanced, then never claims, trades or accepts (the
+    #             idle_team_win_share subject)
+    # npm run calibrate seats them in BALANCED LINE-UPS: floor(teams/5) teams of
+    # each, the rest rotating over every subset by season, so over a multiple of
+    # C(5, teams mod 5) seasons (10 at 8 teams) each holds a fifth of the seats.
+    # The rehearsal assigns them to teams in turn (m1 gets the first).
+    bots: [stars, depth, balanced, hedger, idle]
     # Synthetic primaries and caucuses (scripts/lib/simulate_contests.js). They
     # are written as league/results.yml contest records and paid as delegate
-    # dividends by the REAL scorer (lib/dividends.js through lib/economy.js);
-    # the simulation only decides who won how many delegates, and when the
-    # Chair recorded it. Fictional ids (zz-d-contest-01, ...).
+    # dividends by the REAL scorer; the simulation only decides who won how many
+    # delegates, and when the Chair recorded it. Fictional ids (zz-d-contest-01, ...).
     contests:
-      # Per party, each contest is `days` after a configured ballot's lock
-      # (days 0 is ON that lock's day, so it belongs to the window the lock
-      # closes), with `share` of the party's pledged delegates
+      # Per party, each contest is `days` after a weekly lock (`after_lock` is
+      # the lock index k; days 0 is ON that lock's day, so it belongs to the
+      # week the lock closes), with `share` of the party's pledged delegates
       # (config/league.yml delegates) at stake. Shares sum to at most 1; the
       # rest are never allocated. A roughly 2028-shaped season: a thin early
       # window from January, one very large early-March day, then a long tail
-      # through June (after the Tenth Ballot: held-to-settlement stakes only).
+      # through June. (Lock 52 is 2028-01-07, 56 is 02-04, 60 is 03-03, 63 is
+      # 03-24, 71 is 05-19.)
       schedule:
         D:
-          - { after_ballot: 6, days: 15, share: 0.015 }
-          - { after_ballot: 6, days: 25, share: 0.010 }
-          - { after_ballot: 7, days: 4, share: 0.006 }
-          - { after_ballot: 7, days: 11, share: 0.009 }
-          - { after_ballot: 7, days: 18, share: 0.030 }
-          - { after_ballot: 7, days: 25, share: 0.025 }
-          - { after_ballot: 8, days: 4, share: 0.340 }
-          - { after_ballot: 8, days: 11, share: 0.080 }
-          - { after_ballot: 8, days: 18, share: 0.060 }
-          - { after_ballot: 9, days: 25, share: 0.120 }
-          - { after_ballot: 9, days: 32, share: 0.070 }
-          - { after_ballot: 9, days: 46, share: 0.050 }
-          - { after_ballot: 10, days: 18, share: 0.120 }
+          - { after_lock: 52, days: 15, share: 0.015 }
+          - { after_lock: 52, days: 25, share: 0.010 }
+          - { after_lock: 56, days: 4, share: 0.006 }
+          - { after_lock: 56, days: 11, share: 0.009 }
+          - { after_lock: 56, days: 18, share: 0.030 }
+          - { after_lock: 56, days: 25, share: 0.025 }
+          - { after_lock: 60, days: 4, share: 0.340 }
+          - { after_lock: 60, days: 11, share: 0.080 }
+          - { after_lock: 60, days: 18, share: 0.060 }
+          - { after_lock: 63, days: 25, share: 0.120 }
+          - { after_lock: 63, days: 32, share: 0.070 }
+          - { after_lock: 63, days: 46, share: 0.050 }
+          - { after_lock: 71, days: 18, share: 0.120 }
         R:
-          - { after_ballot: 6, days: 8, share: 0.016 }
-          - { after_ballot: 6, days: 16, share: 0.009 }
-          - { after_ballot: 7, days: 20, share: 0.020 }
-          - { after_ballot: 7, days: 27, share: 0.030 }
-          - { after_ballot: 8, days: 4, share: 0.360 }
-          - { after_ballot: 8, days: 11, share: 0.150 }
-          - { after_ballot: 8, days: 18, share: 0.080 }
-          - { after_ballot: 9, days: 25, share: 0.100 }
-          - { after_ballot: 9, days: 46, share: 0.080 }
-          - { after_ballot: 10, days: 18, share: 0.100 }
+          - { after_lock: 52, days: 8, share: 0.016 }
+          - { after_lock: 52, days: 16, share: 0.009 }
+          - { after_lock: 56, days: 20, share: 0.020 }
+          - { after_lock: 56, days: 27, share: 0.030 }
+          - { after_lock: 60, days: 4, share: 0.360 }
+          - { after_lock: 60, days: 11, share: 0.150 }
+          - { after_lock: 60, days: 18, share: 0.080 }
+          - { after_lock: 63, days: 25, share: 0.100 }
+          - { after_lock: 63, days: 46, share: 0.080 }
+          - { after_lock: 71, days: 18, share: 0.100 }
       # EARLY CONTESTS are not a knob here: the first N contests of each party,
       # in date order, are early, where N is that party's count of
       # config/league.yml calendar.events marked early: true (six Democratic
@@ -363,28 +501,45 @@ calibration:
       revision_chance: 0.25
       revision_after_days: 14
       revision_shift: 0.02
-  # Each target is a band on a proportion. Add a target by adding a key; the
-  # calibrator reports any key it does not know how to measure.
+  # Each target is a band on a proportion (min, max), a ceiling relative to
+  # the fair share 1/teams (max_ratio_to_fair), or report_only (printed, never
+  # pass or fail); design section 19. Add a target by adding a key; the
+  # calibrator reports any key it does not know how to measure. Spread shares
+  # are SD across teams of a component's season points / SD of their season
+  # totals, averaged over seasons. The targets were re-set by the Chair's
+  # decision of 2026-12-07 (the auction draft).
   targets:
-    # A delegate who never bids should almost never finish first.
-    idle_strategy_win_share: { max: 0.05 }
-    # Stipends should matter, but not decide the season.
-    stipend_share_of_final_wealth: { min: 0.05, max: 0.35 }
-    # Premiums (the only money sink) as a share of all Favors spent at auction.
-    premium_share_of_spend: { min: 0.02, max: 0.25 }
-    # The Roll Call should be worth a real share of the final score, not all of it.
-    settlement_share_of_final_wealth: { min: 0.20, max: 0.60 }
-    # Delegate dividends (dividend + dividend_adjustment rows) as a share of the
-    # final score: primary results should count, without replacing the market.
-    dividend_share_of_final_wealth: { min: 0.08, max: 0.35 }
-    # The early-state bonus alone (the early component of those dividends) as a
-    # share of the final score: the early contests should register, without
-    # deciding the season.
-    early_bonus_share_of_final_wealth: { min: 0.02, max: 0.15 }
-    # Inequality of net worth after the Fifth Ballot is scored (Gini, 0 = equal).
-    # High means the season is decided by the autumn.
-    gini_after_ballot_5: { max: 0.30 }
-    # The delegate in last place after the Fifth Ballot should sometimes still win.
-    last_after_ballot_5_wins: { min: 0.02 }
-    # Locks whose pool-supply check fails with a full league (managers.max).
-    supply_failure_share_at_max_managers: { max: 0.02 }
+    # The Chair's decision (2026-12-04): weekly matchups should matter, as a
+    # minority share of the spread. h2h.win_bonus is retuned only if it leaves
+    # the band.
+    h2h_share_of_spread: { min: 0.15, max: 0.25 }
+    # Primary results should count without replacing the market: below 0.08
+    # dividends would be decoration; above 0.35 a team's delegate haul would
+    # rival its price moves, double-counting what the market already prices.
+    dividend_share_of_spread: { min: 0.08, max: 0.35 }
+    # The early-state bonus alone: visible (it is a rule managers will ask
+    # about) but small, a fraction of the dividends it rides on.
+    early_bonus_share_of_spread: { min: 0.02, max: 0.15 }
+    # An IDLE team (drafts, then never a claim, a trade or an acceptance) wins
+    # less often than an average team: its win rate at most 1.0 x the fair
+    # share 1/teams. The strategy study found the draft is almost the whole
+    # game (0.107-0.118 at 8 teams against a fair 0.125); no rule it tested
+    # reached the old ceiling of 0.08, and a manager who drafts well and never
+    # moves may legitimately win.
+    idle_team_win_share: { max_ratio_to_fair: 1.0 }
+    # The largest gap between any nomination seat's win share and 1/teams
+    # (replaces draft_slot_fairness; the band is carried over from it). 0.04
+    # allows the sampling noise of 2000 seasons (about 0.007 per seat, so a
+    # max over 8 seats near 0.015-0.02) plus a small real edge.
+    nomination_seat_fairness: { max: 0.04 }
+    # The largest gap between any of the five strategies' share of season
+    # wins and its share of the seats (1/5 with balanced line-ups). Reported,
+    # not pass/fail: which strategy leads depends on how the room prices the
+    # favourites, which no simulation can know (the study: 0.024 when the
+    # favourites are contested, 0.061 when they sell cheaply, at 8 teams).
+    strategy_worst_gap: { report_only: true }
+    # Comeback: the team last at mid-season (week floor(final_lock / 2), late
+    # 2027) still wins at least now and then. 1/M would be no memory at all.
+    last_at_midseason_wins: { min: 0.02 }
+    # The mid-season leader should not have the title in hand: at most half the time.
+    leader_at_midseason_wins: { max: 0.50 }

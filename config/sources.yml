@@ -13,7 +13,7 @@
 #   scoring     sets a number that scores (the reference price)
 #   crosscheck  can flag a scoring number for the Chair's review, never changes one
 #   context     shown on the site, never scored (news, badges, attention)
-#   results     the Roll Call: who was nominated
+#   results     settlement: who each party nominated
 #
 # The midterms-era review of rater, polling and results sources is in
 # docs/tos-review.md (inherited). Sources nothing in this league uses were
@@ -204,7 +204,7 @@ sources:
     cadence: daily
 
   # ---------------------------------------------------------------------------
-  # RESULTS — the Roll Call
+  # RESULTS — settlement (each party's nominee)
   # ---------------------------------------------------------------------------
   commissioner_manual:
     label: The Chair's manual entry

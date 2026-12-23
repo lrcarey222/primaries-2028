@@ -44,11 +44,11 @@ import { activeFilter, roundTo } from "../lib/market.js";
 import { resolveMarkets, matchPredictit } from "../lib/aliases.js";
 import * as pm from "./ingesters/polymarket.mjs";
 import * as pi from "./ingesters/predictit.mjs";
-import { civilNow } from "./22_current_ballot.mjs";
+import { civilNow } from "./22_current_week.mjs";
 import { loadAliases, loadPriorLocks, priorIdsFrom, appendAliasProposals } from "./10_price_lock.mjs";
 
 const DATE_LENGTH = 10; // literal-ok: "YYYY-MM-DD"
-const BIG_BALLOT = 1e6; // literal-ok: "every prior lock" when listing ids for a daily snapshot
+const EVERY_LOCK = 1e6; // literal-ok: "every prior lock" when listing ids for a daily snapshot
 
 export function parseArgs(argv) {
   const out = { ifAbsent: false, replace: false, dryRun: false, out: null, date: null };
@@ -148,7 +148,7 @@ export async function computeSnapshot({ cfg = loadConfigs(), date, now, aliases,
   const g = await pm.gamma.run({ ...ctx, events: cfg.scoring.market.polymarket_events });
   const markets = isNA(g.data) ? [] : g.data.markets.filter((m) => m.active);
   const aliasDoc = aliases ?? loadAliases();
-  const prior = priorLocks ?? loadPriorLocks(BIG_BALLOT);
+  const prior = priorLocks ?? loadPriorLocks(EVERY_LOCK);
   const { ids, proposals } = resolveMarkets(markets, aliasDoc, priorIdsFrom(prior));
 
   const r = await pi.marketdata.run(ctx);

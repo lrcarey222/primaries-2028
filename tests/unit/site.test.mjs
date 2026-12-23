@@ -1,440 +1,478 @@
-/* lib/site.js — the pure page renderers, on fictional ZZ data. */
-import { test } from "node:test";
+/* lib/site.js and scripts/21_build_site.mjs — the static site for the
+   season-long auction format (docs/design.md sections 5 and 16), on
+   fictional ZZ data: a pre-season build from config alone, and a seven-team
+   league played through the auction and the real weekly scripts
+   (tests/unit/site-league.mjs). The auction board's own behaviour is in
+   tests/unit/auction-board.test.mjs. */
+import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import yaml from "js-yaml";
 import {
-  buildPages, siteModel, calendarStatus, favors, cents, NAV, PLEDGE_HREF, markdownHtml, briefingHtml,
-  priceBoardRows, leaderboardRows, sparkline, REHEARSAL_TEXT, NA_TEXT,
-  contestRows, dividendsByDelegate, dividendTotals, dividendLedgerRows, esc,
+  buildPages, siteModel, calendarStatus, points, faab, cents, NAV, TEAM_HREF, markdownHtml, briefingHtml,
+  standingsRows, rosterCards, freeAgentRows, matchupsFor, projections, contestRows, dividendsByTeam, renderDraftBoard,
+  sparkline, REHEARSAL_TEXT, NA_TEXT, esc, formatLine, houseRuleText, rosterRuleText, minBidText, auctionData,
 } from "../../lib/site.js";
-import { earlyBonusLine, dividendCapLine } from "../../lib/early_state.js";
-import { earlySweepPayout } from "../../lib/hold_window.js";
-import { formatFavors } from "../../lib/pledge.js";
-import { buildBallots } from "../../lib/calendar.js";
+import { buildWeeks, draftWindow } from "../../lib/calendar.js";
+import { matchupsForWeek } from "../../lib/schedule.js";
+import { rosterMap } from "../../lib/rosters.js";
+import { minBid, bidRules } from "../../lib/auction_draft.js";
 import { loadConfigs, readText, paths } from "../../scripts/lib/io.js";
-import { readGeneratedModule } from "../../scripts/21_build_site.mjs";
+import { buildSite, readGeneratedModule, loadSiteInputs } from "../../scripts/21_build_site.mjs";
+import { EXTERNAL_REQUEST } from "../../scripts/24_bundle_site.mjs";
+import { loadSeason } from "../../scripts/lib/league.js";
+import { buildLeague, TEAMS, TEAM_NAMES, NOW, CONTEST, LONG_SHOTS } from "./site-league.mjs";
 
 const cfg = loadConfigs();
-const ballots = buildBallots(cfg.league.calendar);
+const weeks = buildWeeks(cfg.league.calendar);
 const NA = { __na: true };
+const PAGES = ["index.html", "draft.html", "the-wire.html", "floor-report.html", "the-record.html", "rules.html"];
+/** The redraft vocabulary retired by design section 1 (rules.html renders the rulebook, which has its own test). */
+const RETIRED = /Favors|ƒ|Pledge Card|\bballots?\b|\bstakes?\b|\breserves?\b|\bpremiums?\b|\bstipends?\b|Roll Call|\bwealth\b/i;
+/** The slot vocabulary retired by the 2026-12-07 decision. */
+const SLOTS_GONE = /\bFLEX\b|party-slot floor|slot swap|\bsnake draft\b|\bpicks? \d|On the clock/;
+const text = (html) => html.replace(/<script\b[\s\S]*?<\/script>/g, " ").replace(/<[^>]+>/g, " ").replace(/&[a-z]+;|&#\d+;/g, " ");
 
-const lock = {
-  meta: { ballot: 1, label: "First Ballot", lock_at: "2026-12-11T23:59", lock_date: "2026-12-11", parties: { D: { status: "open" }, R: { status: "open" } } },
-  candidates: {
-    "D-ZZALPHA": { party: "D", label: "Zara Zzalpha", p: 0.224, eligible: true, lots: 1, reserve: 22.4, flags: ["needs_review"], reasons: [] },
-    "R-ZZBRAVO": { party: "R", label: "Bram Zzbravo", p: 0.31, eligible: true, lots: 1, reserve: 31, flags: [], reasons: [] },
-    "R-ZZCHARLIE": { party: "R", label: "Cal Zzcharlie", p: NA, eligible: false, lots: 0, reserve: NA, flags: [], reasons: ["price_na"] },
-    "D-ZZDELTA": { party: "D", label: "Dee Zzdelta", p: 0.004, eligible: false, lots: 0, reserve: 0.4, flags: [], reasons: ["below_floor"] },
-  },
-};
-const snapshot = { date: "2026-12-20", marks: { "D-ZZALPHA": { mid: 0.25 }, "R-ZZBRAVO": { mid: NA } } };
-const state = {
-  ballot: 1,
-  managers: [
-    { id: "m1", name: "m1", wealth: 60, escrow: 0, holdings: [{ candidate: "D-ZZALPHA", party: "D", price_paid: 24.5, p_lock: 0.224, ballot: 1, status: "open" }] },
-    { id: "m2", name: "m2", wealth: NA, escrow: 0, holdings: [] },
-  ],
-};
-const ledger = {
-  meta: { ballot: 2, label: "Second Ballot", kind: "ballot", lots_ballot: 1 },
-  leaderboard: [
-    { id: "m1", name: "m1", rank: 1, score: 63.1, wealth: 63.1, escrow: 0, premiums_paid: 2.1, decided_by: "score" },
-    { id: "m2", name: "m2", rank: null, score: NA, wealth: NA, escrow: 0, premiums_paid: 0, decided_by: null },
-  ],
-  rows: [
-    { id: "b02:m1:D-ZZALPHA:mark", kind: "mark", value: 2.6, manager: "m1", candidate: "D-ZZALPHA" },
-    { id: "b02:m2:R-ZZCHARLIE:mark", kind: "mark", value: NA, needs_adjudication: true, inputs: { gap: "no price at the Second Ballot lock" } },
-  ],
-  adjudication: [{ id: "b02:m2:R-ZZCHARLIE:mark" }],
-  awards: [],
-};
-const record = {
-  meta: { ballot: 1, label: "First Ballot", seed: "ab".repeat(32), price_lock_sha256: "cd".repeat(32), resolved_at: "2026-12-14T21:00" },
-  managers: [{ id: "m1", wealth_in: 60, spent: 24.5, cash_left: 35.5, card_status: "revealed", holdings: ["D-ZZALPHA"] }],
-  lots: [{ lot_id: "D-ZZALPHA", candidate: "D-ZZALPHA", party: "D", reserve: 22.4, p_lock: 0.224, winner: "m1", price: 24.5, second_bid: 24.5, pass: 1 }],
-  audit: ["m1 won D-ZZALPHA at ƒ24.5 = second bid from m2; m1 bid ƒ30.0"],
-};
-const wire = {
-  meta: { as_of: "2026-12-20", attribution: { text: "News via the GDELT Project", url: "https://www.gdeltproject.org/" }, window_days: 30 },
-  candidates: {
-    "D-ZZALPHA": {
-      id: "D-ZZALPHA", name: null, off_topic_hidden: 2,
-      feed: [{ id: "c1", title: "Zara Zzalpha <b>launches</b> a fictional tour", url: "https://a.example/x", domain: "a.example", first_seen: "2026-12-18T10:00:00Z", outlet_count: 3, tag: "early_state_travel" }],
-      badges: { declared: { date: "2026-11-20" }, out: null },
-      attention: [{ date: "2026-12-18", views: 10 }, { date: "2026-12-19", views: NA }, { date: "2026-12-20", views: 30 }],
-      why_moved: { status: "moved", change: 0.04, from: { value: 0.21 }, to: { value: 0.25 }, label: "Context, not cause.", clusters: [] },
-    },
-  },
-};
+const preseason = () => buildPages({ cfg, now: "2026-12-04T12:00", builtAt: "2026-12-04T12:00" });
 
-const full = () => buildPages({
-  cfg, ballots, now: "2026-12-20T12:00", builtAt: "2026-12-20T12:00",
-  ledgers: [{ name: "ballot-02.yml", doc: ledger }], records: { 1: record }, locks: { 1: lock },
-  snapshot, state, wire, briefings: [{ name: "ballot-01-w1", markdown: "# The Floor Report: First Ballot\n\n<!-- b01:x = 1 -->\n\nm1 paid **ƒ24.5**." }],
-  overrides: [], results: null, rulebook: "# Rules\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n- one\n- two\n",
-});
+/* ------------------------------------------------------------ pre-season, from config alone */
 
-test("pre-season: every page renders an empty state, with the next lock and no invented numbers", () => {
-  const pages = buildPages({ cfg, ballots, now: "2026-11-29T12:00", builtAt: "2026-11-29T12:00" });
-  assert.deepEqual(Object.keys(pages).sort(), ["floor-report.html", "index.html", "rules.html", "the-record.html", "the-wire.html"]);
-  assert.match(pages["index.html"], /Pre-season/);
-  assert.match(pages["index.html"], /Next price lock/);
-  assert.match(pages["index.html"], /2026-12-11 23:59/);
-  assert.match(pages["index.html"], /No delegates yet/);
-  assert.match(pages["the-wire.html"], /gdeltproject\.org/);
-  assert.doesNotMatch(pages["index.html"], /ƒ0\.0/);
-});
-
-test("every page has the nav, the Pledge Card link, the GENERATED marker and no external request", () => {
-  for (const [name, html] of Object.entries(full())) {
-    for (const n of NAV) assert.ok(html.includes(`href="${n.href}"`), `${name} links ${n.href}`);
-    assert.ok(html.includes(PLEDGE_HREF), `${name} links the Pledge Card`);
-    assert.match(html.split("\n").slice(0, 5).join("\n"), /GENERATED FILE/);
-    assert.doesNotMatch(html, /<(?:script|img|iframe)[^>]+src=["']https?:/i, `${name}: no external script/image`);
-    assert.doesNotMatch(html, /<link[^>]+href=["']https?:/i, `${name}: no external stylesheet or font`);
+test("pre-season: every page renders an empty state with the draft dates from config, and no invented numbers", () => {
+  const pages = preseason();
+  assert.deepEqual(Object.keys(pages).sort(), [...PAGES].sort());
+  const floor = pages["index.html"];
+  const d = draftWindow(cfg.league.calendar);
+  assert.match(floor, /Pre-season/);
+  assert.ok(floor.includes(d.signup_deadline.replace("T", " ")), "the sign-up deadline from config");
+  assert.ok(floor.includes(d.pool_lock.replace("T", " ")), "the draft-pool lock from config");
+  assert.ok(floor.includes(weeks[0].price_lock.replace("T", " ")), "lock 0 from config");
+  assert.match(floor, /No rosters yet/);
+  assert.match(floor, /No waiver run yet/);
+  assert.match(pages["draft.html"], /The board appears here once it has run/);
+  assert.match(pages["the-record.html"], /No ledger yet/);
+  for (const [name, html] of Object.entries(pages)) {
+    assert.doesNotMatch(html, /undefined|NaN|\[object Object\]/, name);
+    if (name !== "rules.html") {
+      assert.doesNotMatch(text(html), RETIRED, `${name} uses the redraft vocabulary`);
+      assert.doesNotMatch(text(html), SLOTS_GONE, `${name} still talks about slots or the snake draft`);
+    }
   }
 });
 
-test("calendarStatus: commit and reveal deadlines while pledging, then the next lock", () => {
-  const s = calendarStatus(ballots, "2026-12-12T09:00");
-  assert.equal(s.phase, "pledging");
-  assert.deepEqual(s.deadlines.map((d) => d.what), ["Commit by", "Reveal by", "Next price lock"]);
-  assert.equal(s.deadlines[0].when, ballots[0].commit_deadline);
-  assert.equal(calendarStatus(ballots, "2026-12-14T09:00").phase, "revealing");
+test("every page has the nav (with the auction board), the My Team link, the GENERATED marker, and no script or external request before the draft pool locks", () => {
+  for (const [name, html] of Object.entries(preseason())) {
+    for (const n of NAV) assert.ok(html.includes(`href="${n.href}"`), `${name} links ${n.href}`);
+    assert.ok(html.includes(`href="${TEAM_HREF}"`), `${name} links My Team`);
+    assert.equal(TEAM_HREF, "../team/index.html");
+    assert.match(html, /GENERATED FILE/);
+    assert.doesNotMatch(html, /<script/i, `${name} is static`);
+    assert.equal(EXTERNAL_REQUEST.exec(html), null, name);
+  }
+  assert.deepEqual(NAV.map((n) => n.href), PAGES);
 });
 
-test("NA renders as a dash with a gap note — never as zero", () => {
-  const html = full()["index.html"];
-  const m2 = /<tr>\s*<td class="rank">—<\/td>\s*<th scope="row">m2[\s\S]*?<\/tr>/.exec(html)?.[0];
-  assert.ok(m2, "m2 is listed, unranked");
-  assert.match(m2, /<th scope="row">m2<\/th>\s*<td class="num"><span class="na"/, "wealth is a dash");
-  assert.match(m2, /<td class="num strong"><span class="na"/, "score is a dash");
-  assert.match(html, /Data gaps/);
-  assert.match(html, /m2: wealth is NA until the Chair rules/);
-  assert.equal(favors(NA), `<span class="na" title="a Favors amount is NA">${NA_TEXT}</span>`);
-  assert.match(cents(undefined), /class="na"/);
+test("calendarStatus: pre-season, draft week, claims open, claims closed, over", () => {
+  const draft = draftWindow(cfg.league.calendar);
+  const s = (now) => calendarStatus(weeks, now, { draft, tradeDeadline: cfg.league.calendar.trade_deadline });
+  assert.equal(s("2026-12-04T12:00").phase, "pre_season");
+  assert.deepEqual(s("2026-12-04T12:00").deadlines.map((x) => x.what), ["Team sign-up closes", "Draft pool locks", "Draft recorded by", "Opening prices"]);
+  assert.equal(s("2027-01-03T12:00").phase, "drafting");
+  const open = s("2027-01-12T12:00");
+  assert.equal(open.phase, "claiming");
+  assert.equal(open.k, 1);
+  assert.equal(open.label, "Week 1 · Claims open");
+  assert.deepEqual(open.deadlines.map((x) => [x.what, x.when]).slice(0, 2), [["Claims close", weeks[1].claim_deadline], ["Weekly lock", weeks[1].price_lock]]);
+  assert.ok(open.deadlines.some((x) => x.what === "Trade deadline"));
+  const shut = s("2027-01-15T22:00");
+  assert.equal(shut.phase, "locked");
+  assert.deepEqual(shut.deadlines.map((x) => x.what).slice(0, 1), ["Weekly lock"]);
+  assert.equal(s(`${weeks[weeks.length - 1].locks_at.slice(0, "YYYY-MM-DD".length)}T12:00`).phase, "over");
 });
 
-test("formatters: Favors to the tick, prices in cents, signs with a real minus", () => {
-  assert.equal(favors(22.4, { tick: 0.1 }), "ƒ22.4");
-  assert.equal(favors(-3.44, { tick: 0.1 }), "−ƒ3.4");
-  assert.equal(favors(2.6, { tick: 0.1, signed: true }), "+ƒ2.6");
-  assert.equal(cents(0.224, { precision: 0.001 }), "22.4¢");
-  assert.equal(cents(0.026, { precision: 0.001, signed: true }), "+2.6¢");
+test("formatters: points to the configured precision with a real minus, FAAB in dollars, prices in cents, NA never zero", () => {
+  const P = cfg.scoring.points.precision;
+  assert.equal(points(340, { precision: P }), "+340");
+  assert.equal(points(-2.5, { precision: P }), "−3", "whole points, half away from zero");
+  assert.equal(points(0, { precision: P }), "0");
+  assert.equal(points(1200, { precision: P, signed: false }), "1,200", "thousands separated");
+  assert.equal(points(-12345, { precision: P }), "−12,345");
+  assert.equal(points(3.4, { precision: 0.1 }), "+3.4", "another precision keeps its decimals");
+  const gaps = [];
+  assert.match(points(NA, { precision: P, note: "m1: NA", gaps }), new RegExp(`class="na"[^>]*>${NA_TEXT}<`));
+  assert.deepEqual(gaps, ["m1: NA"]);
+  assert.equal(faab(14), "$14");
+  assert.match(faab(null, { note: "x" }), /class="na"/);
+  assert.equal(cents(0.224, { precision: cfg.scoring.market.price_precision }), "22.4¢");
+  assert.equal(cents(-0.034, { precision: cfg.scoring.market.price_precision, signed: true }), "−3.4¢");
+  assert.equal(esc(`<b a="1">'`), "&lt;b a=&quot;1&quot;&gt;&#39;");
 });
 
-test("the price board: pool plus held candidates, mark now vs at lock, owner and badges", () => {
-  const model = siteModel({ cfg, ballots, now: "2026-12-20T12:00", locks: { 1: lock }, snapshot, state, wire });
-  const rows = priceBoardRows(model);
-  assert.deepEqual(rows.map((r) => r.id), ["D-ZZALPHA", "R-ZZBRAVO"], "ineligible, unheld candidates are left out");
-  const a = rows[0];
-  assert.equal(a.change, 0.026);
-  assert.deepEqual(a.owners.map((o) => o.manager), ["m1"]);
-  assert.deepEqual(a.badges.map((b) => b.text), ["Declared", "Under review"]);
-  assert.equal(rows[1].change, null, "a missing mark is no change, not zero change");
-  const html = full()["index.html"];
-  assert.match(html, /\+2\.6¢/);
-  assert.match(html, /no display mark for R-ZZBRAVO/);
+test("every number in the format line comes from config: change the config and the page changes", () => {
+  const line = formatLine(cfg);
+  assert.ok(line.includes("every cent the price moves is 100 points"), "10,000 x the price change: 100 points a cent");
+  assert.ok(line.includes(`$${cfg.scoring.draft.budget} to spend in a pre-season auction`));
+  assert.ok(line.includes(rosterRuleText(cfg)));
+  assert.match(line, /paid from the draft money a team did not spend/);
+  const other = structuredClone(cfg);
+  other.scoring.h2h.win_bonus = 360;
+  other.scoring.draft.budget = 250;
+  other.scoring.points.scale = 50;
+  other.league.roster.max = 6;
+  other.league.roster.min_per_party = 2;
+  const floor = buildPages({ cfg: other, now: "2026-12-04T12:00" })["index.html"];
+  assert.match(floor, /has \$250 to spend in a pre-season auction and buys up to 6 candidates, with at least 2 Democrats and 2 Republicans/);
+  assert.match(floor, /earns 360 bonus points/);
+  assert.match(floor, /scores points as its nomination price moves/);
+  assert.match(floor, /every cent the price moves is 1 point,/, "50 x 0.01 = 0.5, shown at whole points");
+  const finer = structuredClone(cfg);
+  finer.scoring.points.scale = 50;
+  finer.scoring.points.precision = 0.1;
+  finer.scoring.h2h.win_bonus = 3.6;
+  assert.match(formatLine(finer), /every cent the price moves is 0\.5 points/);
 });
 
-test("a snapshot older than the lock is not a current mark", () => {
-  const model = siteModel({ cfg, ballots, locks: { 1: lock }, snapshot: { ...snapshot, date: "2026-12-01" }, state });
-  assert.ok(priceBoardRows(model).every((r) => r.mark === null));
+test("the roster rule, the minimum bid and the house rule are stated from config: change the config and the words change", () => {
+  const { max, min_per_party: min } = cfg.league.roster;
+  assert.equal(rosterRuleText(cfg), `up to ${max} candidates, with at least ${min} Democrat${min === 1 ? "" : "s"} and ${min} Republican${min === 1 ? "" : "s"}`);
+  assert.equal(minBidText(cfg), `A candidate's minimum bid is ${Math.round(cfg.scoring.draft.min_bid_fraction * 100)}% of its price × $${cfg.scoring.draft.budget}, rounded up to a whole dollar, and never below $${cfg.scoring.draft.min_bid_floor}.`);
+  assert.equal(minBidText(cfg), "A candidate's minimum bid is 75% of its price × $100, rounded up to a whole dollar, and never below $1.", "the Chair's 75% (2026-12-08)");
+  assert.ok(houseRuleText(cfg).includes(`a ${cfg.scoring.market.window_days}-day trimmed mean`));
+  assert.match(houseRuleText(cfg), /do not trade on Polymarket to move your own candidates' prices, or a free agent's minimum bid/);
+  const other = structuredClone(cfg);
+  other.scoring.draft.budget = 200;
+  other.scoring.draft.min_bid_floor = 2;
+  other.scoring.market.window_days = 5;
+  other.scoring.draft.note = "A fictional note for the test.";
+  other.scoring.draft.min_bid_fraction = 0.6;
+  assert.match(minBidText(other), /60% of its price × \$200, rounded up to a whole dollar, and never below \$2\./);
+  assert.match(houseRuleText(other), /a 5-day trimmed mean/);
+  const pages = buildPages({ cfg: other, now: "2026-12-04T12:00" });
+  assert.match(pages["index.html"], /House rule: do not trade on Polymarket/);
+  assert.match(pages["draft.html"], /House rule: do not trade on Polymarket/);
+  assert.match(pages["draft.html"], /Every team has \$200 to spend/);
+  assert.match(pages["draft.html"], /never below \$2\./);
+  assert.ok(pages["draft.html"].includes("<strong>Draft sheet:</strong> A fictional note for the test."), "the draft-sheet note comes from config");
+  assert.ok(buildPages({ cfg, now: "2026-12-04T12:00" })["draft.html"].includes(esc(cfg.scoring.draft.note)), "the configured draft-sheet note is on the board");
 });
 
-test("the leaderboard falls back to state.js opening wealth before the first ledger", () => {
-  const rows = leaderboardRows(siteModel({ cfg, ballots, state }));
-  assert.deepEqual(rows.map((r) => [r.id, r.rank]), [["m1", null], ["m2", null]]);
-  assert.equal(rows[0].holdings.length, 1);
+/* ------------------------------------------------------------ a league played through the auction and the weekly scripts */
+
+let L;
+let OUT;
+let pages;
+let loaded;
+before(() => {
+  L = buildLeague();
+  OUT = mkdtempSync(join(tmpdir(), "sd-site-out-"));
+  buildSite({ cfg, leagueDir: L.dir, statePath: L.statePath, wirePath: join(L.root, "no-wire.js"), outDir: OUT, now: NOW });
+  pages = Object.fromEntries(PAGES.map((p) => [p, readFileSync(join(OUT, p), "utf8")]));
+  loaded = loadSeason(cfg, { dir: L.dir });
+});
+after(() => {
+  L?.cleanup();
+  if (OUT) rmSync(OUT, { recursive: true, force: true });
 });
 
-test("The Wire: attribution and link, tags, why-moved labelled as context, escaped titles, NA sparkline gaps", () => {
-  const html = full()["the-wire.html"];
-  assert.match(html, /News via the GDELT Project — <a href="https:\/\/www\.gdeltproject\.org\/">/);
-  assert.match(html, /early state travel/);
-  assert.match(html, /Why did it move\?/);
-  assert.match(html, /Context, not cause\./);
+const model = () => siteModel({ ...loadSiteInputs({ cfg, leagueDir: L.dir, statePath: L.statePath, wirePath: join(L.root, "no-wire.js") }), now: NOW, builtAt: NOW });
+
+test("THE COMMITTED site/ IS CURRENT: rebuilt at its own 'Built' minute from today's config and league, every page is byte-identical (run npm run site)", () => {
+  // Each page carries "Built YYYY-MM-DD HH:MM ET"; rebuilding at that same
+  // minute removes the clock, so any difference is a config, league or code
+  // change the committed pages never picked up (e.g. a calibrated bonus).
+  const index = readFileSync(paths.site("index.html"), "utf8");
+  const m = index.match(/Built (\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}) ET/);
+  assert.ok(m, "site/index.html has its Built line");
+  const out = mkdtempSync(join(tmpdir(), "sd-site-fresh-"));
+  try {
+    const r = buildSite({ now: `${m[1]}T${m[2]}`, outDir: out });
+    for (const page of r.pages) {
+      const committed = readFileSync(paths.site(page), "utf8");
+      assert.ok(committed === readFileSync(join(out, page), "utf8"), `site/${page} is stale: run npm run site`);
+    }
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
+});
+
+test("21 builds every page from a played league, with the stylesheets beside them", () => {
+  for (const p of PAGES) assert.ok(pages[p].startsWith("<!doctype html>"), p);
+  assert.ok(readFileSync(join(OUT, "theme.css"), "utf8").includes("--og-blue"));
+  for (const [name, html] of Object.entries(pages)) {
+    assert.doesNotMatch(html, /undefined|NaN|\[object Object\]/, name);
+    if (name !== "rules.html") {
+      assert.doesNotMatch(text(html), RETIRED, `${name} uses the redraft vocabulary`);
+      assert.doesNotMatch(text(html), SLOTS_GONE, `${name} still talks about slots or the snake draft`);
+    }
+    assert.doesNotMatch(html, /<script/i, `${name}: lock 0 has frozen the draft, so even the auction board is static`);
+  }
+});
+
+test("The Floor: standings straight from the latest ledger — totals, moves, dividends, H2H, W–L–T", () => {
+  const led = yaml.load(readFileSync(join(L.dir, "ledger", "week-02.yml"), "utf8"));
+  const rows = standingsRows(model());
+  assert.deepEqual(rows.map((r) => r.id), led.standings.map((e) => e.id));
+  for (const r of rows) {
+    assert.equal(r.total, led.totals[r.id].total);
+    assert.deepEqual(r.record, led.records[r.id]);
+  }
+  const floor = pages["index.html"];
+  assert.match(floor, /After week 2/);
+  const top = rows[0];
+  assert.ok(floor.includes(`${top.record.w}–${top.record.l}–${top.record.t}`));
+  for (const id of TEAMS) assert.ok(floor.includes(TEAM_NAMES[id]), id);
+});
+
+test("The Floor: week 3's matchups from the schedule (the bye meets the league median), with a live projection from the snapshot", () => {
+  const m = model();
+  assert.equal(m.week, 3);
+  const mu = matchupsFor(m, 3);
+  assert.deepEqual(mu, matchupsForWeek(3, { teams: TEAMS, seed: cfg.scoring.h2h.seed }));
+  assert.ok(mu.bye, "seven teams: someone has the bye");
+  const floor = pages["index.html"];
+  assert.match(floor, /<h3>Week 3 /);
+  assert.match(floor, /League median/);
+  const proj = projections(m, 3);
+  assert.ok(proj, "the snapshot is after lock 2");
+  // Every mark is the draft-pool price + 0.010; the projection is scale x (mark - lock 2 price) per roster.
+  const lock2 = loaded.lockRecords[2].doc.candidates;
+  const snap = yaml.load(readFileSync(join(L.dir, "snapshots", "daily", "2027-01-25.yml"), "utf8")).marks;
+  const team = TEAMS[0];
+  const ids = rosterMap(loaded.rosters[3])[team];
+  const expected = Math.round(ids.reduce((s, c) => s + cfg.scoring.points.scale * (snap[c].mid - lock2[c].p), 0) * 10) / 10;
+  assert.equal(proj.get(team), expected);
+  assert.match(floor, /Display only: only the lock scores/);
+});
+
+test("The Floor: last week's results and the High Score award", () => {
+  const led = yaml.load(readFileSync(join(L.dir, "ledger", "week-02.yml"), "utf8"));
+  const floor = pages["index.html"];
+  assert.match(floor, /Week 2 results/);
+  const wins = led.rows.filter((r) => r.kind === "h2h" && r.inputs.result === "win").length;
+  assert.equal((floor.match(/class="badge placard won"/g) ?? []).length, wins);
+  assert.match(floor, /Week 2 awards/);
+  assert.match(floor, /High Score/);
+});
+
+test("The Floor: every roster in force for week 3 — no slots, different sizes, FAAB (leftover draft money, then waivers and trades), prices, points, how each candidate arrived", () => {
+  const cards = rosterCards(model());
+  const doc = loaded.rosters[3];
+  assert.equal(cards.length, TEAMS.length);
+  for (const c of cards) {
+    const t = doc.teams.find((x) => x.team === c.team);
+    assert.equal(c.faab, t.faab);
+    assert.deepEqual(c.candidates.map((x) => x.candidate), t.candidates.map((x) => x.candidate), `${c.team}: roster order`);
+    assert.ok(c.candidates.every((x) => !("slot" in x)), "no slots");
+    assert.ok(c.candidates.length <= cfg.league.roster.max);
+  }
+  assert.ok(new Set(cards.map((c) => c.candidates.length)).size > 1, "rosters differ in size");
+  // Week 1's FAAB is exactly the cash each team kept at the auction.
+  assert.deepEqual(Object.fromEntries(loaded.rosters[1].teams.map((t) => [t.team, t.faab])), L.auction.replay.cash);
+  const floor = pages["index.html"];
+  const won = L.record1.waivers.find((w) => w.status === "won");
+  assert.match(floor, /waiver, week 2/);
+  assert.match(floor, /trade, week 2/);
+  assert.ok(floor.includes(`id="team-${won.team}"`));
+  assert.ok(floor.includes(`FAAB $${doc.teams.find((t) => t.team === won.team).faab}`));
+  const sized = cards[0];
+  assert.ok(floor.includes(`>${sized.candidates.length}/${cfg.league.roster.max}</span>`), "each card shows its count of the most allowed");
+  assert.ok(floor.includes(`Every roster holds ${rosterRuleText(cfg)}, at every moment.`));
+});
+
+test("The Floor: the accepted trade waiting for the week 3 lock, and the latest transactions (an uneven trade, a claim with no drop, minimum bids)", () => {
+  const floor = pages["index.html"];
+  assert.match(floor, /Accepted trades/);
+  assert.ok(floor.includes(`id="pending-${L.trade3.id}"`));
+  assert.match(floor, /Take effect at the week 3 lock/);
+  assert.doesNotMatch(floor.slice(floor.indexOf(`id="pending-${L.trade3.id}"`), floor.indexOf("</li>", floor.indexOf(`id="pending-${L.trade3.id}"`))), /fails at the lock unless/, "the pending trade is legal on the rosters in force");
+  assert.match(floor, /<h3>Week 1 lock<\/h3>/, "the latest run that did something");
+  const won = L.record1.waivers.find((w) => w.status === "won");
+  assert.equal(won.drop, null, "the fixture's winning claim named no drop: the roster had room");
+  assert.ok(floor.includes(`the-record.html#${won.id}`));
+  assert.ok(floor.includes(`for <strong>$${won.bid}</strong> <span class="muted small">(minimum $${won.min_bid})</span></li>`), "a waiver add shows its bid and the minimum, and no drop");
+  assert.ok(floor.includes(`the-record.html#w01:trade:${L.trade1.id}`));
+  const trade = L.record1.trades.find((t) => t.id === L.trade1.id);
+  assert.equal(trade.status, "done");
+  assert.equal(trade.terms.from_gives.candidates.length, 2, "two for one");
+  assert.equal(trade.terms.to_gives.candidates.length, 1);
+  assert.match(floor, /2 claims failed; every claim, bid and reason is on/);
+  assert.match(floor, /A claim needs a bid of at least the candidate's minimum bid at that lock/);
+});
+
+test("The Floor: the free-agent board lists exactly the eligible candidates on no week-3 roster, each with its minimum bid at the lock", () => {
+  const rows = freeAgentRows(model());
+  const rostered = new Set(Object.values(rosterMap(loaded.rosters[3])).flat());
+  const lock2 = loaded.lockRecords[2].doc.candidates;
+  const expected = Object.keys(lock2).filter((id) => lock2[id].eligible && !rostered.has(id)).sort();
+  assert.deepEqual(rows.map((r) => r.id).sort(), expected);
+  assert.ok(rows.every((r) => r.move !== undefined), "every free agent was priced at lock 1 too");
+  for (const r of rows) assert.equal(r.min_bid, lock2[r.id].min_bid, `${r.id}: the sealed min_bid`);
+  const shots = rows.filter((r) => LONG_SHOTS.includes(r.id.slice("D-ZZ".length)));
+  assert.ok(shots.length && shots.every((r) => r.min_bid === cfg.scoring.draft.min_bid_floor), "long shots cost the floor");
+  for (const p of cfg.league.parties) {
+    const mine = rows.filter((r) => r.party === p).map((r) => r.p);
+    assert.deepEqual(mine, [...mine].sort((a, b) => b - a), `${p}: highest price first`);
+  }
+  // An older lock record with no sealed min_bid: computed from the price.
+  const m = model();
+  const id = rows[0].id;
+  delete m.lock.candidates[id].min_bid;
+  assert.equal(freeAgentRows(m).find((r) => r.id === id).min_bid, minBid(lock2[id].p, bidRules(cfg.scoring)));
+  const floor = pages["index.html"];
+  assert.match(floor, /Free agents/);
+  assert.match(floor, /title="The least a waiver claim processed at this lock could bid">Min bid</);
+  assert.match(floor, /The pool has 30 eligible candidates \(D 15, R 15\)\. 7 teams need at least D 7, R 7 to hold each party, and 56 to fill every roster\./);
+  assert.match(floor, /The pool could give each party to 15 teams/);
+  assert.ok(floor.includes(esc(minBidText(cfg))));
+  assert.match(floor, /House rule: do not trade on Polymarket/);
+});
+
+test("The Floor: the delegate count pays the team that rostered the candidate in the contest's week", () => {
+  const c = contestRows(model()).find((x) => x.id === CONTEST.id);
+  assert.equal(c.roster_week, 1);
+  const owner = Object.entries(rosterMap(loaded.rosters[1])).find(([, ids]) => ids.includes("D-ZZALPHA"))[0];
+  const p = c.payouts.find((x) => x.candidate === "D-ZZALPHA");
+  assert.equal(p.team, owner);
+  const row = yaml.load(readFileSync(join(L.dir, "ledger", "week-01.yml"), "utf8")).rows.find((r) => r.id === `w01:${owner}:D-ZZALPHA:dividend:${CONTEST.id}`);
+  assert.equal(p.value, row.value);
+  const by = dividendsByTeam(model());
+  assert.equal(by.find((d) => d.team === owner).items[0].contest, CONTEST.id);
+  const floor = pages["index.html"];
+  assert.match(floor, /<h2 id="dc-h">Delegate count<\/h2>/);
+  assert.ok(floor.includes(CONTEST.label));
+  assert.match(floor, /Pays the week 1 rosters/);
+});
+
+test("the auction board after lock 0: the order, every sale and pass, each team's cash and roster, the unsold candidates with their minimum bids — read-only", () => {
+  const draft = pages["draft.html"];
+  const r = L.auction.replay;
+  assert.match(draft, /<h2>The auction board<\/h2>/);
+  assert.match(draft, /Lock 0 has frozen the draft: this is the record\./);
+  assert.match(draft, /SHA-256 of the sealed draft-pool lock/);
+  assert.match(draft, /<strong>The draft has ended<\/strong>/);
+  assert.ok(draft.includes(`${r.sales.length} sales; ${r.available.length} unsold candidates, now free agents`));
+  assert.doesNotMatch(draft, /id="ab-form"|id="ab-export"|<script/, "no controls and no script once frozen");
+  // The order, seeded by the pool lock's sha256, as the replay has it.
+  const order = [...draft.matchAll(/<ol class="nom-order">([\s\S]*?)<\/ol>/g)][0][1];
+  assert.deepEqual([...order.matchAll(/<li[^>]*>([^<]+)/g)].map((m) => m[1].trim()), r.order.map((t) => TEAM_NAMES[t]));
+  // Every entry is in the log, sales and passes.
+  const log = draft.slice(draft.indexOf('class="auction-log"'));
+  assert.equal((log.match(/<tr class="pass">/g) ?? []).length, r.log.filter((e) => e.pass).length);
+  for (const s of r.sales) assert.ok(log.includes(`<td class="num strong">$${s.price}</td><td class="num">$${s.min_bid}</td>`), `sale ${s.n}`);
+  assert.ok((log.match(/class="badge placard auto"/g) ?? []).length > 0, "absent-manager entries are marked");
+  // Each team's cash (= its FAAB) and roster count.
+  for (const t of r.teams) assert.ok(draft.includes(`<td class="num strong">$${t.cash}</td><td class="num">$${t.spent}</td><td class="num">${t.roster.length}/${cfg.league.roster.max}</td>`), t.team);
+  // The unsold, by price, with their minimum bids.
+  const avail = draft.slice(draft.indexOf('class="available"'));
+  const firstFree = r.available[0];
+  assert.ok(avail.includes(`<td class="num strong">$${firstFree.min_bid}</td>`));
+  assert.ok(draft.includes(esc(cfg.scoring.draft.note)), "the draft-sheet note");
+  // 06 --board renders the same board from the replay alone (read-only, no script).
+  const alone = renderDraftBoard({ board: model().board, league: cfg.league, scoring: cfg.scoring });
+  assert.match(alone, /<strong>The draft has ended<\/strong>/);
+  assert.match(alone, /Read-only: the Chair records the auction on the live board/);
+  assert.doesNotMatch(alone, /undefined|NaN|<script/);
+});
+
+test("The Record: every sealed run (trades, then waivers in processing order with each add's minimum bid, FAAB after, audit), every ledger row, and the auction's sales", () => {
+  const rec = pages["the-record.html"];
+  assert.ok(rec.includes(`id="transactions-week-01"`));
+  assert.ok(rec.includes(`id="transactions-week-02"`));
+  for (const w of L.record1.waivers) assert.ok(rec.includes(`id="${w.id}"`), w.id);
+  assert.ok(rec.includes(`id="w01:trade:${L.trade1.id}"`));
+  assert.match(rec, /already taken/, "a failed claim says why");
+  assert.match(rec, /the bid was below the candidate&#39;s minimum bid at the lock/);
+  assert.match(rec, /no drop: the roster had room/);
+  assert.match(rec, /title="The add's minimum bid at this lock: a lower bid fails">Min bid</);
+  assert.match(rec, /FAAB after the run/);
+  assert.doesNotMatch(rec, /Slot swaps|title="The slot each arrival took"/);
+  const owner = Object.entries(rosterMap(loaded.rosters[1])).find(([, ids]) => ids.includes("D-ZZALPHA"))[0];
+  assert.ok(rec.includes(`id="w01:${owner}:D-ZZALPHA:dividend:${CONTEST.id}"`));
+  assert.match(rec, /Delegate dividend · zz-first-contest revision 1/);
+  assert.match(rec, /Contest results/);
+  assert.match(rec, new RegExp(`${L.auction.replay.sales.length} sales at the auction`));
+  for (const t of L.auction.replay.teams) assert.ok(rec.includes(`spent $${t.spent}, kept $${t.cash} as FAAB`), t.team);
+});
+
+test("The Floor Report renders the week's report with its citation comments dropped", () => {
+  const r = pages["floor-report.html"];
+  assert.match(r, /The Floor Report: Week 2/);
+  assert.doesNotMatch(r, /w02:m1:_:h2h/);
+  assert.match(r, /<strong>\$12<\/strong>/);
+});
+
+/* ------------------------------------------------------------ smaller pieces */
+
+test("NA is a dash with a gap note on The Floor: a free agent with no lock price, a ledger row awaiting a ruling", () => {
+  const lock = {
+    meta: { k: 1, lock_date: "2027-01-15", lock_at: "2027-01-15T23:59", parties: { D: { status: "open" }, R: { status: "open" } } },
+    candidates: { "D-ZZALPHA": { party: "D", label: "Zara Alpha", p: NA, eligible: true }, "R-ZZBRAVO": { party: "R", label: "Zeb Bravo", p: 0.31, eligible: true } },
+  };
+  const ledger = { meta: { week: 1 }, standings: [{ id: "m1", rank: null }], totals: { m1: { total: NA, moves: NA, dividends: 0, h2h: NA } }, records: { m1: { w: 0, l: 0, t: 0 } }, scores: { m1: NA }, rows: [{ id: "w01:m1:R-ZZBRAVO:move", kind: "move", team: "m1", candidate: "R-ZZBRAVO", value: NA, needs_adjudication: true, inputs: { gap: "no price for R-ZZBRAVO at lock 1" } }] };
+  const p = buildPages({ cfg, now: "2027-01-20T12:00", teams: [{ id: "m1", name: "m1" }], locks: { 1: lock }, ledgers: { 1: ledger } });
+  assert.match(p["index.html"], /Data gaps/);
+  assert.match(p["index.html"], /D-ZZALPHA: no reference price at lock 1/);
+  assert.match(p["index.html"], /m1: the season total is NA until the Chair rules/);
+  assert.match(p["the-record.html"], /w01:m1:R-ZZBRAVO:move is NA: no price for R-ZZBRAVO at lock 1/);
+  assert.match(p["the-record.html"], /needs a ruling/);
+});
+
+test("an early contest carries its placard, its own delegate total and each payout's two components", () => {
+  const contest = { id: "zz-early", party: "D", label: "Early contest (fictional)", date: "2027-01-12", source: "x", event: "zz_early",
+    revisions: [{ recorded_at: "2027-01-13T09:00", recorded_by: "the-chair", delegates: { "D-ZZALPHA": 10 }, contest_delegates: 20 }] };
+  const row = { id: "w01:m1:D-ZZALPHA:dividend:zz-early", kind: "dividend", team: "m1", candidate: "D-ZZALPHA", value: 300,
+    inputs: { contest: "zz-early", revision: 0, delegates_won: 10, pledged: 1000, delegate_payout: 0.5, scale: 10000, early: true, contest_delegates: 20, early_state_bonus: 0.05, delegate_component: 50, early_component: 250, value: 300, roster_week: 1 } };
+  const state = { dividends: { contests: [{ id: "zz-early", early: true, event: "zz_early", roster_week: 1, revisions: [{ index: 0, credited_at: 1 }], payouts: [], unrostered: [] }] } };
+  const p = buildPages({ cfg, now: "2027-01-20T12:00", teams: [{ id: "m1", name: "m1" }], ledgers: { 1: { rows: [row], standings: [], totals: {}, records: {} } }, results: { contests: [contest] }, state });
+  assert.match(p["index.html"], /class="badge placard early"/);
+  assert.match(p["index.html"], /20 pledged delegates in this contest: the early-state bonus is split by them/);
+  assert.match(p["index.html"], /delegate dividend <span class="num">50<\/span> \+ early-state bonus <span class="num">250<\/span>/);
+  assert.match(p["the-record.html"], /early-state bonus: 10,000 × 0\.05 × 10 of 20 contest delegates/);
+});
+
+test("The Wire: attribution, tags, why-moved as context, escaped titles, NA sparkline gaps, the owning team", () => {
+  const wire = {
+    meta: { as_of: "2027-01-25", window_days: 30, attribution: { text: "News via the GDELT Project", url: "https://www.gdeltproject.org/" } },
+    candidates: { "D-ZZALPHA": {
+      name: null, off_topic_hidden: 2,
+      feed: [{ title: "Zara Alpha <b>launches</b> a fictional tour", url: "https://a.example/x", domain: "a.example", first_seen: "2027-01-24T10:00:00Z", outlet_count: 3, tag: "early_state_travel" }],
+      badges: { declared: { date: "2026-11-20" }, out: null },
+      attention: [{ date: "2027-01-23", views: 10 }, { date: "2027-01-24", views: NA }, { date: "2027-01-25", views: 30 }],
+      why_moved: { status: "moved", change: 0.04, from: { value: 0.21 }, to: { value: 0.25 }, label: "Context, not cause.", clusters: [] },
+    } },
+  };
+  const doc = { week: 1, teams: [{ team: "m1", faab: 100, candidates: [{ candidate: "D-ZZALPHA", party: "D", since_week: 1, via: "draft" }] }] };
+  const html = buildPages({ cfg, now: "2027-01-25T12:00", teams: [{ id: "m1", name: "Team One" }], rosters: { 1: doc }, wire })["the-wire.html"];
+  assert.match(html, /gdeltproject\.org/);
   assert.match(html, /&lt;b&gt;launches&lt;\/b&gt;/);
-  assert.match(html, /2 stories about something other than the race hidden/);
-  const svg = sparkline(wire.candidates["D-ZZALPHA"].attention);
-  assert.equal((svg.match(/<circle/g) ?? []).length, 2, "the NA day breaks the line");
-  assert.match(svg, /1 day\(s\) missing/);
-});
-
-test("The Record: ballot results with audit lines, ledger rows with NA, the adjudication count", () => {
-  const html = full()["the-record.html"];
-  assert.match(html, /m1 won D-ZZALPHA at ƒ24\.5 = second bid from m2/);
-  assert.match(html, /id="b02:m1:D-ZZALPHA:mark"/);
-  assert.match(html, /needs a ruling/);
-  assert.match(html, /1 row\(s\) await a ruling/);
-  assert.match(html, /no price at the Second Ballot lock/);
-});
-
-test("The Floor Report and Rules: Markdown rendered, citation comments dropped", () => {
-  const pages = full();
-  assert.match(pages["floor-report.html"], /<strong>ƒ24\.5<\/strong>/);
-  assert.doesNotMatch(pages["floor-report.html"], /b01:x = 1/);
-  assert.match(pages["rules.html"], /<table>/);
-  assert.match(markdownHtml("```\nx < y\n```"), /<pre><code>x &lt; y<\/code><\/pre>/);
-  assert.equal(briefingHtml("# T\n\nA <i>b</i>."), "<p>A &lt;i&gt;b&lt;/i&gt;.</p>");
+  assert.match(html, /early state travel/);
+  assert.match(html, /Why did it move\? \+4\.0¢/);
+  assert.match(html, /class="badge placard owner"[^>]*>Team One</);
+  assert.match(sparkline(wire.candidates["D-ZZALPHA"].attention), /1 day\(s\) missing/);
 });
 
 test("a rehearsal build says so on every page", () => {
-  const pages = buildPages({ cfg, ballots, now: "2026-12-20T12:00", rehearsal: true });
-  for (const html of Object.values(pages)) {
-    assert.ok(html.includes(REHEARSAL_TEXT));
-    assert.match(html, /data-rehearsal="true"/);
+  for (const [name, html] of Object.entries(buildPages({ cfg, now: "2026-12-04T12:00", rehearsal: true }))) {
+    assert.ok(html.includes(REHEARSAL_TEXT), name);
+    assert.match(html, /data-rehearsal="true"/, name);
   }
 });
 
-test("the real rulebook renders, and readGeneratedModule reads generated/config.js-style modules", () => {
-  const html = buildPages({ cfg, ballots, now: "2026-12-20T12:00", rulebook: readText(paths.docs("rulebook.md")) })["rules.html"];
-  assert.match(html, /<h2 id="superdelegates-rulebook">/);
-  assert.ok((html.match(/<table>/g) ?? []).length >= 2);
+test("Markdown: the rulebook subset and Floor Report paragraphs", () => {
+  const html = markdownHtml("# Rules\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n- one\n- two\n\n```\ncode <x>\n```\n\nSome **bold** and `code`.");
+  assert.match(html, /<h2 id="rules">Rules<\/h2>/);
+  assert.match(html, /<td>1<\/td><td>2<\/td>/);
+  assert.match(html, /<ul><li>one<\/li><li>two<\/li><\/ul>/);
+  assert.match(html, /<pre><code>code &lt;x&gt;<\/code><\/pre>/);
+  assert.match(html, /<strong>bold<\/strong> and <code>code<\/code>/);
+  assert.equal(briefingHtml("# T\n\n<!-- cite -->\n\nA *b*."), "<p>A <em>b</em>.</p>");
+});
+
+test("the real rulebook renders, and readGeneratedModule reads the generated modules", () => {
+  const html = buildPages({ cfg, now: "2026-12-04T12:00", rulebook: readText(paths.docs("rulebook.md")) })["rules.html"];
+  assert.match(html, /<article class="rulebook">\n<h2 /);
   const state = readGeneratedModule(paths.generated("state.js"), "STATE");
-  assert.ok(Array.isArray(state.managers));
-});
-
-/* ------------------------------------------------------------ delegate dividends */
-
-const FIRST_STATE = "dem-zz-first-state";
-const divResults = {
-  nominees: [],
-  contests: [
-    {
-      id: FIRST_STATE, party: "D", label: "Democratic primary, First State (fictional)",
-      date: new Date(Date.UTC(2028, 0, 22)), // js-yaml reads a bare date as a Date
-      source: "State party release (fictional)",
-      revisions: [
-        { recorded_at: "2028-01-23T10:00", recorded_by: "the-chair", delegates: { "D-ZZALPHA": 14, "D-ZZCHARLIE": 9, "D-ZZDELTA": 0 } },
-        { recorded_at: "2028-02-10T18:00", recorded_by: "the-chair", delegates: { "D-ZZALPHA": 13, "D-ZZCHARLIE": 10 }, source: "Certified results (fictional)", note: "one district re-allocated on certification" },
-      ],
-    },
-    {
-      id: "rep-zz-early", party: "R", label: "Republican caucuses, Early (fictional)", date: "2026-12-05", source: "County returns (fictional)",
-      revisions: [{ recorded_at: "2026-12-06T09:00", recorded_by: "the-chair", delegates: { "R-ZZBRAVO": 20 } }],
-    },
-  ],
-};
-const divInputs = (rev, won, value, before) => ({
-  contest: FIRST_STATE, contest_date: "2028-01-22", party: "D", revision: rev, recorded_at: rev ? "2028-02-10T18:00" : "2028-01-23T10:00",
-  delegates_won: won, pledged: 3949, delegate_payout: 0.5, lot_contracts: 100, lot_id: "D-ZZALPHA", lot_ballot: 6, value, credited_before: before, source: "x",
-});
-const lb = (wealth) => [{ id: "m1", name: "m1", rank: 1, score: wealth, wealth, escrow: 0, premiums_paid: 0, decided_by: "score" }];
-const divLedgers = [
-  { name: "ballot-07.yml", doc: { meta: { ballot: 7, label: "Seventh Ballot", kind: "ballot", lots_ballot: 6 }, leaderboard: lb(70.18), awards: [], rows: [
-    { id: `b07:m1:D-ZZALPHA:dividend:${FIRST_STATE}`, kind: "dividend", manager: "m1", candidate: "D-ZZALPHA", value: 0.18, lot_ballot: 6, inputs: divInputs(0, 14, 0.18, 0) },
-  ] } },
-  { name: "ballot-08.yml", doc: { meta: { ballot: 8, label: "Eighth Ballot", kind: "ballot", lots_ballot: 7 }, leaderboard: lb(71.16), awards: [], rows: [
-    { id: `b08:m1:D-ZZALPHA:dividend_adjustment:${FIRST_STATE}`, kind: "dividend_adjustment", manager: "m1", candidate: "D-ZZALPHA", value: -0.02, lot_ballot: 6, inputs: divInputs(1, 13, 0.16, 0.18) },
-    { id: "b08:m1:D-ZZALPHA:mark", kind: "mark", manager: "m1", candidate: "D-ZZALPHA", value: 1 },
-  ] } },
-];
-const divState = (credited = [7, 8]) => ({
-  ballot: 8,
-  managers: [{ id: "m1", name: "m1", wealth: 71.16, escrow: 0, holdings: [], dividends: 0.16 }],
-  dividends: {
-    totals: { m1: 0.16 },
-    contests: [
-      { id: FIRST_STATE, party: "D", label: "Democratic primary, First State (fictional)", date: "2028-01-22", source: "x", pledged: 3949, holding_ballot: 6, pays_nobody: null,
-        revisions: credited.map((c, index) => ({ index, recorded_at: "", recorded_by: "the-chair", source: "x", credited_at: c })),
-        in_force: 1, delegates: { "D-ZZALPHA": 13, "D-ZZCHARLIE": 10 }, payouts: [], unheld: ["D-ZZCHARLIE"] },
-      { id: "rep-zz-early", party: "R", label: "Republican caucuses, Early (fictional)", date: "2026-12-05", source: "x", pledged: 2429, holding_ballot: null,
-        pays_nobody: "on or before the First Ballot's lock", revisions: [{ index: 0, credited_at: 2 }], in_force: 0, delegates: { "R-ZZBRAVO": 20 }, payouts: [], unheld: [] },
-    ],
-  },
-});
-const divPages = (over = {}) => buildPages({
-  cfg, ballots, now: "2028-03-04T12:00", builtAt: "2028-03-04T12:00", locks: { 1: lock },
-  ledgers: divLedgers, state: divState(), results: divResults, ...over,
-});
-
-test("delegate dividends: ledger rows are gathered and summed per delegate and per lot", () => {
-  const model = siteModel({ cfg, ballots, ledgers: divLedgers, state: divState(), results: divResults, locks: { 1: lock } });
-  assert.deepEqual(dividendLedgerRows(model).map((r) => r.kind), ["dividend", "dividend_adjustment"]);
-  assert.equal(dividendTotals(model).get("m1"), 0.16);
-  const [early, first] = contestRows(model);
-  assert.equal(early.id, "rep-zz-early", "in date order");
-  assert.equal(first.id, FIRST_STATE);
-  assert.equal(first.date, "2028-01-22", "a js-yaml Date becomes a civil day");
-  assert.equal(first.corrected, true);
-  assert.equal(first.latest.index, 1);
-  assert.equal(first.pending, false);
-  assert.deepEqual(first.payouts.map((p) => [p.manager, p.candidate, p.lot_ballot, p.value, p.rows.length]), [["m1", "D-ZZALPHA", 6, 0.16, 2]]);
-  assert.equal(early.pays_nobody, "on or before the First Ballot's lock");
-  assert.deepEqual(dividendsByDelegate(model).map((d) => [d.manager, d.total, d.items.length]), [["m1", 0.16, 1]]);
-});
-
-test("The Floor: a Delegate count panel per party, with D/R letters, corrections, payouts and the sweep line from config", () => {
-  const html = divPages()["index.html"];
-  assert.match(html, /<h2 id="dc-h">Delegate count<\/h2>/);
-  assert.match(html, /<span class="placard party-D" aria-hidden="true">D<\/span> Democratic <span class="muted small">3,949 pledged delegates \(proposed\)/);
-  assert.match(html, /<span class="placard party-R" aria-hidden="true">R<\/span> Republican/);
-  const row = /<tr id="contest-dem-zz-first-state">[\s\S]*?<\/tr>/.exec(html)?.[0];
-  assert.ok(row, "the contest has a row");
-  assert.match(row, /2028-01-22/);
-  assert.match(row, /Zara Zzalpha<\/span> <span class="muted id">D-ZZALPHA<\/span> <strong class="num">13<\/strong>/, "the latest revision, with the candidate's label");
-  assert.doesNotMatch(row, /D-ZZDELTA/, "a candidate who won nothing is not listed");
-  assert.match(row, /Corrected<\/span> revision 2 of 2, recorded 2028-02-10 18:00 ET: one district re-allocated on certification/);
-  assert.match(row, /href="the-record\.html#b08:m1:D-ZZALPHA:dividend_adjustment:dem-zz-first-state">m1<\/a> <strong class="num">\+ƒ0\.16<\/strong>/);
-  assert.match(row, /D-ZZALPHA, Sixth Ballot stake, 2 rows/);
-  assert.match(row, /Paid to nobody \(no stake held\): <span class="id">D-ZZCHARLIE<\/span>/);
-  assert.match(row, /<li><span class="muted id">D-ZZCHARLIE<\/span> <strong class="num">10<\/strong>/, "no label: the id once");
-  assert.match(html, /<tr id="contest-rep-zz-early">[\s\S]*?Nobody: on or before the First Ballot&#39;s lock/);
-  const sweep = formatFavors(cfg.scoring.auction.lot_contracts * cfg.scoring.results.delegate_payout, cfg.scoring.auction.bid_tick);
-  assert.ok(html.includes(`A sweep of every pledged delegate pays ${sweep} per stake`));
-  assert.match(html, /Dividends by delegate/);
-  assert.match(html, /Contest results are recorded facts with a cited source, not news/);
-  assert.doesNotMatch(row, /Early state|early-state bonus/, "a contest that is not early has no placard and no split");
-});
-
-test("the leaderboard shows each delegate's dividends, and the final score counts them", () => {
-  const html = divPages()["index.html"];
-  assert.match(html, /<th scope="col" class="num" title="Delegate dividends credited so far[^"]*">Dividends<\/th>/);
-  const m1 = /<tr>\s*<td class="rank">1<\/td>[\s\S]*?<\/tr>/.exec(html)?.[0];
-  assert.match(m1, /<td class="num">ƒ0\.16<\/td>/);
-  assert.match(html, /cash plus settled stakes plus every delegate dividend/);
-  assert.equal(leaderboardRows(siteModel({ cfg, ballots, state })).every((r) => r.dividends === null), true, "before any ledger: a dash, not a zero");
-});
-
-test("a revision recorded after the last lock is shown as credited at the next lock", () => {
-  const html = divPages({ state: divState([7, null]) })["index.html"];
-  assert.match(html, /Recorded after the last lock: credited at the next lock\./);
-});
-
-test("a stale state.js without dividends still lists the recorded contests and the ledger payouts", () => {
-  const html = divPages({ state })["index.html"];
-  assert.match(html, /Democratic primary, First State \(fictional\)/);
-  assert.match(html, /\+ƒ0\.16/);
-  assert.match(html, /Nobody: on or before the First Ballot&#39;s lock/, "worked out from the calendar");
-});
-
-test("pre-season: the Delegate count panel explains itself and names the next scheduled contest", () => {
-  const html = buildPages({ cfg, ballots, now: "2026-11-29T12:00", builtAt: "2026-11-29T12:00" })["index.html"];
-  assert.match(html, /Delegate count/);
-  assert.match(html, /No Democratic contest recorded yet\./);
-  assert.match(html, /No Republican contest recorded yet\./);
-  assert.doesNotMatch(html, /Dividends by delegate/);
-  // The next scheduled contest carries the Early state placard when its
-  // calendar event is early (read from config, not assumed).
-  const next = siteModel({ cfg, ballots, now: "2026-11-29T12:00" }).events
-    .find((e) => e.kind === "contest" && e.date && e.party === "D" && e.date >= "2026-11-29");
-  assert.ok(next, "a dated Democratic contest is configured");
-  const said = `Next scheduled: ${next.early ? `<span class="badge placard early mini">Early state</span> ` : ""}${esc(next.label)}, ${next.date}.`;
-  assert.ok(html.includes(said), `the panel names ${next.id}${next.early ? " with its placard" : ""}`);
-});
-
-test("The Record: dividend rows say what they paid for, and every contest revision is listed", () => {
-  const html = divPages()["the-record.html"];
-  assert.match(html, /<tr id="b07:m1:D-ZZALPHA:dividend:dem-zz-first-state">/);
-  assert.match(html, /Delegate dividend · dem-zz-first-state revision 1: 14 of 3,949 pledged × 100 contracts × 0\.5/);
-  assert.match(html, /Dividend adjustment · dem-zz-first-state revision 2: 13 of 3,949 pledged[^<]*was ƒ0\.18, now ƒ0\.16 · ballot 6 stake/);
-  assert.match(html, /credits 1 delegate dividend row\b/);
-  assert.match(html, /<h2 id="cr-h">Contest results<\/h2>/);
-  assert.match(html, /\(2 revisions\)/);
-  assert.match(html, /Certified results \(fictional\) <span class="muted">— one district re-allocated on certification/);
-  assert.match(html, /<td>Eighth Ballot<\/td>/, "the revision's crediting lock");
-});
-
-/* ------------------------------------------------------------ the early-state bonus */
-
-// A fictional early contest linked to a configured early event (dem_new_hampshire,
-// 2028-02-08): held over by the Seventh Ballot's stakes, credited at the Eighth.
-const EARLY = "dem-zz-second-state";
-const earlyRecord = (rev = {}) => ({
-  id: EARLY, party: "D", label: "Democratic primary, Second State (fictional)", date: "2028-02-08", event: "dem_new_hampshire",
-  source: "Secretary of state (fictional)",
-  revisions: [{ recorded_at: "2028-02-09T10:00", recorded_by: "the-chair", delegates: { "D-ZZALPHA": 15, "D-ZZCHARLIE": 5 }, contest_delegates: 25, ...rev }],
-});
-// 100 x 0.5 x 15 / 3949 = 0.19 (delegate); 100 x 0.05 x 15 / 25 = 3.00 (early).
-const earlyInputs = {
-  contest: EARLY, contest_date: "2028-02-08", party: "D", revision: 0, recorded_at: "2028-02-09T10:00",
-  delegates_won: 15, pledged: 3949, delegate_payout: 0.5, lot_contracts: 100,
-  event: "dem_new_hampshire", early: true, contest_delegates: 25, early_state_bonus: 0.05,
-  delegate_component: 0.19, early_component: 3, lot_id: "D-ZZALPHA", lot_ballot: 7, value: 3.19, credited_before: 0, source: "x",
-};
-const earlyLedgers = [
-  { name: "ballot-08.yml", doc: { meta: { ballot: 8, label: "Eighth Ballot", kind: "ballot", lots_ballot: 7 }, leaderboard: lb(73.19), awards: [], rows: [
-    { id: `b08:m1:D-ZZALPHA:dividend:${EARLY}`, kind: "dividend", manager: "m1", candidate: "D-ZZALPHA", value: 3.19, lot_ballot: 7, inputs: earlyInputs },
-  ] } },
-];
-const earlyState = {
-  ballot: 8,
-  managers: [{ id: "m1", name: "m1", wealth: 73.19, escrow: 0, holdings: [], dividends: 3.19 }],
-  dividends: {
-    totals: { m1: 3.19 },
-    contests: [{
-      id: EARLY, party: "D", label: "Democratic primary, Second State (fictional)", date: "2028-02-08", source: "x", pledged: 3949,
-      event: "dem_new_hampshire", early: true, contest_delegates: 25, holding_ballot: 7, pays_nobody: null,
-      revisions: [{ index: 0, recorded_at: "2028-02-09T10:00", recorded_by: "the-chair", source: "x", contest_delegates: 25, credited_at: 8 }],
-      in_force: 0, delegates: { "D-ZZALPHA": 15, "D-ZZCHARLIE": 5 },
-      payouts: [{ manager: "m1", candidate: "D-ZZALPHA", lot_id: "D-ZZALPHA", lot_ballot: 7, value: 3.19, delegate_component: 0.19, early_component: 3, rows: [`b08:m1:D-ZZALPHA:dividend:${EARLY}`] }],
-      unheld: ["D-ZZCHARLIE"],
-    }],
-  },
-};
-const earlyInput = (over = {}) => ({
-  cfg, ballots, now: "2028-03-04T12:00", builtAt: "2028-03-04T12:00", locks: { 1: lock },
-  ledgers: earlyLedgers, state: earlyState, results: { nominees: [], contests: [earlyRecord()] }, ...over,
-});
-const earlyRow = (html) => /<tr id="contest-dem-zz-second-state">[\s\S]*?<\/tr>/.exec(html)?.[0];
-
-test("early-state bonus: an early contest carries its event, its own delegates and each payout's two components", () => {
-  const [c] = contestRows(siteModel(earlyInput()));
-  assert.equal(c.early, true);
-  assert.equal(c.event, "dem_new_hampshire");
-  assert.equal(c.contest_delegates, 25);
-  assert.deepEqual(c.payouts.map((p) => [p.manager, p.value, p.delegate_component, p.early_component]), [["m1", 3.19, 0.19, 3]]);
-  assert.equal(dividendsByDelegate(siteModel(earlyInput()))[0].items[0].early, true);
-});
-
-test("The Floor: an early contest has an Early state placard, its own delegate total and the split of each payout", () => {
-  const html = buildPages(earlyInput())["index.html"];
-  const row = earlyRow(html);
-  assert.ok(row, "the contest has a row");
-  assert.match(row, /<th scope="row"><span class="badge placard early">Early state<\/span> Democratic primary, Second State/, "a label, not colour alone");
-  assert.match(row, /25 pledged delegates in this contest: the early-state bonus is split by them\./);
-  assert.match(row, /<strong class="num">\+ƒ3\.19<\/strong>/);
-  assert.match(row, /delegate dividend <span class="num">ƒ0\.19<\/span> \+ early-state bonus <span class="num">ƒ3\.00<\/span><\/span>/);
-  assert.doesNotMatch(row, /in force/, "the components add up to the payout");
-  // The panel states the bonus and the cap from config.
-  assert.ok(html.includes(esc(earlyBonusLine(cfg))), "the early-state bonus sentence");
-  assert.ok(html.includes(esc(dividendCapLine(cfg))), "the cap sentence");
-  const per = formatFavors(earlySweepPayout(cfg.scoring), cfg.scoring.auction.bid_tick);
-  assert.ok(html.includes(`plus ${per} per early contest swept`));
-  assert.ok(html.includes(`sweeping an early state pays ${per} per stake`));
-  // Dividends by delegate marks the early contest too.
-  assert.match(html, /<span class="badge placard early mini">Early state<\/span> <a href="#contest-dem-zz-second-state">/);
-});
-
-test("early-state bonus: with a stale state.js the calendar link still marks the contest early", () => {
-  const html = buildPages(earlyInput({ state }))["index.html"];
-  assert.match(html, /<span class="badge placard early">Early state<\/span> Democratic primary, Second State/);
-  const { event, ...noEvent } = earlyRecord();
-  const row = earlyRow(buildPages(earlyInput({ state, results: { nominees: [], contests: [noEvent] } }))["index.html"]);
-  assert.equal(event, "dem_new_hampshire");
-  assert.doesNotMatch(row, /Early state/, "a record with no event pays no bonus, so it is not marked");
-  assert.match(row, /25 pledged delegates in this contest\./, "contest_delegates is still shown for display");
-});
-
-test("early-state bonus: an early contest with no contest_delegates says its bonus cannot be paid yet", () => {
-  const html = buildPages(earlyInput({ state, ledgers: [], results: { nominees: [], contests: [earlyRecord({ contest_delegates: undefined })] } }))["index.html"];
-  assert.match(html, /The contest's own delegate total is not recorded, so its early-state bonus cannot be paid yet\./);
-});
-
-test("early-state bonus: a payout cut by the wealth floor names the value in force beside its split", () => {
-  const ledgers = [earlyLedgers[0], { name: "ballot-09.yml", doc: { meta: { ballot: 9, label: "Ninth Ballot", kind: "ballot", lots_ballot: 8 }, leaderboard: lb(72), awards: [], rows: [
-    { id: `b09:m1:D-ZZALPHA:dividend_adjustment:${EARLY}`, kind: "dividend_adjustment", manager: "m1", candidate: "D-ZZALPHA", value: -1, lot_ballot: 7,
-      inputs: { ...earlyInputs, revision: 1, delegates_won: 10, delegate_component: 0.13, early_component: 2, value: 2.13, credited_before: 3.19, uncapped: -1.06, forgiven: 0.06 } },
-  ] } }];
-  const [c] = contestRows(siteModel(earlyInput({ ledgers })));
-  assert.deepEqual([c.payouts[0].value, c.payouts[0].delegate_component, c.payouts[0].early_component], [2.19, 0.13, 2]);
-  const html = buildPages(earlyInput({ ledgers }))["index.html"];
-  assert.match(html, /early-state bonus <span class="num">ƒ2\.00<\/span> = ƒ2\.13 in force/);
-});
-
-test("The Record: an early dividend row shows both components, and the contest's revisions show its own delegate total", () => {
-  const html = buildPages(earlyInput())["the-record.html"];
-  assert.match(html, /Delegate dividend · dem-zz-second-state revision 1: 15 of 3,949 pledged × 100 contracts × 0\.5 · early-state bonus: 15 of 25 contest delegates × 100 contracts × 0\.05 · delegate dividend ƒ0\.19 \+ early-state bonus ƒ3\.00/);
-  assert.match(html, /<summary><span class="placard party-D mini">D<\/span> <span class="badge placard early mini">Early state<\/span> 2028-02-08/);
-  assert.match(html, /<span class="id">D-ZZCHARLIE<\/span> 5 <span class="muted">of 25<\/span>/);
+  assert.ok(Array.isArray(state.teams));
+  assert.equal(readGeneratedModule(join(tmpdir(), "sd-no-such-module.js"), "X"), undefined);
 });

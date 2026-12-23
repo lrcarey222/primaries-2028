@@ -5,9 +5,10 @@
    usage: node scripts/12_news_wire.mjs [--now=YYYY-MM-DDTHH:MM] [--out=DIR] [--dry-run]
 
    Daily. NEVER SCORES (docs/design.md section 9): nothing here touches a price,
-   a ledger row or a Favor.
+   a ledger row or a point.
 
-     1. Candidates: the pool from the latest sealed league/prices/ballot-NN.yml,
+     1. Candidates: the free-agent pool from the latest sealed league/prices/week-NN.yml
+        plus every rostered candidate (league/rosters/week-NN.yml),
         with names and Chair-confirmed overrides from league/aliases.yml.
      2. GDELT: one artlist query per pooled candidate, >= news.gdelt_delay_ms
         apart. New articles are merged into league/news/YYYY-MM.yml (GDELT caps a
@@ -22,7 +23,7 @@
      5. Wikimedia pageviews -> league/news/attention.yml (fixtures only while the
         source is needs_verification).
      6. generated/wire.js for the site: per-candidate feeds ranked by outlet
-        count, badges, sparklines, and "why did it move?" for held candidates
+        count, badges, sparklines, and "why did it move?" for rostered candidates
         from the daily display marks. GDELT attribution is in every payload.
 
    FIXTURES NEVER REACH league/. With SKIP_LIVE_DATA=true (the default) the
@@ -34,7 +35,7 @@ import {
   loadConfigs, readYamlIfExists, writeYamlAtomic, writeTextAtomic, listFiles, paths, relative, log,
 } from "./lib/io.js";
 import { validateAll } from "./00_validate_config.mjs";
-import { civilNow } from "./22_current_ballot.mjs";
+import { civilNow } from "./22_current_week.mjs";
 import { GapLog } from "./lib/ingest.js";
 import { modeBanner, skipLiveData } from "./lib/env.js";
 import { classifyBatch, makeClient } from "./lib/anthropic.js";
@@ -45,7 +46,7 @@ import { isMissing, decode } from "../lib/na.js";
 import { parseCivil, addDays, formatCivil } from "../lib/calendar.js";
 import { dedupeStats } from "../lib/cluster.js";
 import {
-  poolFromPriceLock, heldCandidates, aliasFor, queryForCandidate, mergeItems, monthKey,
+  poolFromPriceLock, rosteredCandidates, aliasFor, queryForCandidate, mergeItems, monthKey,
   clusterItems, attachTags, fecBadges, buildWireBundle, GDELT_ATTRIBUTION,
 } from "../lib/wire.js";
 
@@ -58,9 +59,9 @@ const shift = (date, days) => dateOnly(addDays(parseCivil(date), days));
    Reading other modules' files (tolerantly)
    -------------------------------------------------------------------------- */
 
-/** The newest file matching ballot-NN.yml in `dir`, parsed, or null. */
-export function latestBallotFile(dir) {
-  const names = listFiles(dir, { extension: ".yml" }).filter((n) => /^ballot-\d{2,}\.yml$/.test(n));
+/** The newest file matching week-NN.yml in `dir`, parsed, or null. */
+export function latestWeekFile(dir) {
+  const names = listFiles(dir, { extension: ".yml" }).filter((n) => /^week-\d{2,}\.yml$/.test(n));
   if (names.length === 0) return null;
   const name = names[names.length - 1];
   return { name, doc: readYamlIfExists(join(dir, name)) };
@@ -155,11 +156,18 @@ export async function runWire({
   };
 
   /* --- 1. candidates ----------------------------------------------------- */
-  const lock = latestBallotFile(join(leagueDir, "prices"));
+  const lock = latestWeekFile(join(leagueDir, "prices"));
   const aliases = readYamlIfExists(join(leagueDir, "aliases.yml")) ?? {};
   let pool = lock ? poolFromPriceLock(lock.doc) : [];
-  const resolved = latestBallotFile(join(leagueDir, "ballots"));
-  const held = resolved ? heldCandidates(resolved.doc) : [];
+  const rosters = latestWeekFile(join(leagueDir, "rosters"));
+  const held = rosters ? rosteredCandidates(rosters.doc) : [];
+  // Rostered candidates get The Wire too, eligible or not.
+  for (const id of held) {
+    if (pool.some((c) => c.id === id)) continue;
+    const row = lock?.doc?.candidates?.[id];
+    pool.push({ id, name: row?.label ?? null, party: row?.party ?? id.split("-")[0] });
+  }
+  pool = pool.sort((a, b) => a.id.localeCompare(b.id));
 
   const queries = pool.map((c) => {
     const a = aliasFor(aliases, c.id);
@@ -362,7 +370,7 @@ async function main() {
 
   const r = await runWire({ configs, now, leagueDir, generatedDir, dryRun });
   log.heading("The Wire");
-  log.ok(`${r.candidates} pooled candidate(s), ${r.held} held (${r.mode})`);
+  log.ok(`${r.candidates} candidate(s), ${r.held} rostered (${r.mode})`);
   log.ok(`${r.fetched} article(s) fetched, ${r.added} new; ${r.stats.items} in window -> ${r.clusters} cluster(s) (${r.stats.ratio}x)`);
   log.ok(`tagged this run: ${JSON.stringify(r.tagged)}`);
   for (const p of r.written) log.ok(`wrote ${relative(p)}`);

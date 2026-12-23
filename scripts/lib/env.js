@@ -54,7 +54,7 @@ export function apiKeyFor(envName) {
   return k && k.trim() ? k.trim() : null;
 }
 
-/* A Firebase ID token for scripts/34_pull_claims.mjs, which reads the claims
+/* A Firebase ID token for scripts/34_pull_teams.mjs, which reads the signups
    node (readable by verified, email-link sign-ins only). Optional: the Chair can pass a
    console export with --file instead. Short-lived (an hour) and never stored. */
 export function firebaseIdToken() {

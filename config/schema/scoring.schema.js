@@ -5,15 +5,20 @@
    without the validator complaining, someone will eventually write it in code
    instead. Unknown keys are errors: a typo would otherwise silently disable a rule.
 
-   Block owners (docs/design.md):
+   Block owners (docs/design.md section 21):
      market, pool    lib/market.js + scripts/10_price_lock.mjs
-     auction         lib/auction.js + scripts/30_resolve_ballot.mjs
-     economy         lib/economy.js + scripts/11_score_ballot.mjs
-     endgame         lib/settlement.js, lib/leaderboard.js + scripts/31_roll_call.mjs
-     results         lib/dividends.js (delegate dividends) + scripts/11, scripts/31
+     points          lib/season.js + scripts/11_score_week.mjs
+     draft           lib/auction_draft.js + scripts/06_draft.mjs (and the
+                     minimum bid at every lock, lib/market.js)
+     waivers         lib/waivers.js + scripts/30_process_week.mjs
+     trades          lib/trades.js + scripts/30_process_week.mjs
+     h2h             lib/schedule.js + lib/season.js
+     endgame         lib/settlement.js, lib/leaderboard.js
+     results         lib/dividends.js (delegate dividends) + scripts/11
      awards          lib/awards.js
      news            lib/classify.js, lib/cluster.js, scripts/12_news_wire.mjs
      briefing        lib/briefing.js + scripts/20_write_briefing.mjs
+     rulebook        scripts/99_build_rulebook.mjs
      calibration     scripts/05_calibrate.mjs
    ============================================================================ */
 import { S } from "../../lib/schema.js";
@@ -23,10 +28,23 @@ export const NEWS_TAGS = Object.freeze([
   "early_state_travel", "staff", "legal", "withdrawal", "other",
 ]);
 
+/**
+ * Bot managers for the calibrator and the rehearsal (design section 19): the
+ * auction-draft strategy bots of the 2026-12-07 study (stars, depth,
+ * balanced, hedger, idle), plus the earlier weekly-move bots.
+ */
+export const BOTS = Object.freeze(["stars", "depth", "balanced", "hedger", "idle", "autodraft", "chalk", "momentum", "value", "trader"]);
+
 const positive = S.number({ min: 0 });
 const count = (min = 0) => S.number({ integer: true, min });
 const wordRange = S.object({ min: count(1), max: count(1) });
-const band = S.object({ min: S.probability(), max: S.probability() }, { optional: ["min", "max"] });
+// A calibration target: a band on a proportion (min, max), a ceiling as a
+// multiple of the fair share 1/teams (max_ratio_to_fair), or report_only (the
+// calibrator reports it with no pass or fail).
+const band = S.object(
+  { min: S.probability(), max: S.probability(), max_ratio_to_fair: S.number({ min: 0 }), report_only: S.boolean() },
+  { optional: ["min", "max", "max_ratio_to_fair", "report_only"] },
+);
 
 export const schema = S.object({
   meta: S.object({
@@ -50,7 +68,6 @@ export const schema = S.object({
   }),
 
   pool: S.object({
-    pool_floor: S.probability(),
     min_listing_age_days: count(0),
     listing_lookback_days: count(1),
     spread_abs: S.probability(),
@@ -58,29 +75,52 @@ export const schema = S.object({
     min_volume: positive,
   }),
 
-  auction: S.object({
-    lot_contracts: count(1),
-    bid_tick: S.number({ min: 0 }),
+  // Points: move = round_to(scale x (P_k - P_(k-1)), precision). Whole points
+  // since the Chair's decision of 2026-12-08 (scale 10000, precision 1); the
+  // schema does not pin either, only that both are positive.
+  points: S.object({
+    scale: S.number({ min: 0 }),
+    precision: S.number({ min: 0 }),
   }),
 
-  economy: S.object({
-    starting_wealth: positive,
-    stipend: positive,
-    cash_carry_rate: S.number({ min: 0 }),
+  // The auction draft. Whole dollars. Minimum bid =
+  // max(min_bid_floor, ceil(min_bid_fraction x P x budget)).
+  draft: S.object({
+    budget: count(1),
+    min_bid_floor: count(1),
+    // A share of the price in dollars: above 0 (checked below), at most 1.
+    min_bid_fraction: S.number({ min: 0, max: 1 }),
+    // The neutral note on the auction board and in the rulebook.
+    note: S.string({ minLength: 1 }),
+  }),
+
+  // FAAB waivers: the unspent draft money. Whole dollars.
+  waivers: S.object({
+    max_claims: count(1),
+    tiebreak_seed: S.string({ minLength: 1 }),
+  }),
+
+  trades: S.object({
+    max_per_side: count(1),
+  }),
+
+  h2h: S.object({
+    win_bonus: S.number({ min: 0 }),
+    seed: S.string({ minLength: 1 }),
   }),
 
   endgame: S.object({
-    presumptive_threshold: S.probability(),
-    settlement_payout: S.probability(),
+    // Prices, so probabilities: the nominee settles at `nominee`, the rest at `others`.
+    settlement_prices: S.object({ nominee: S.probability(), others: S.probability() }),
     tiebreak_seed: S.string({ minLength: 1 }),
   }),
 
   // Delegate dividends (lib/dividends.js): a sweep of a party's pledged
-  // delegates pays lot_contracts x delegate_payout per stake over the season.
+  // delegates earns points.scale x delegate_payout over the season.
   results: S.object({
     delegate_payout: S.probability(),
     // The early-state bonus: sweeping one early contest (calendar.events
-    // early: true) pays lot_contracts x early_state_bonus per stake.
+    // early: true) earns points.scale x early_state_bonus.
     early_state_bonus: S.probability(),
     // Warnings on league/results.yml contests (config/schema/results.schema.js).
     plausibility: S.object({
@@ -89,11 +129,8 @@ export const schema = S.object({
     }),
   }),
 
-  // Owned by the economy build (lib/awards.js).
-  awards: S.object({
-    dark_horse_reserve_share: S.probability(),
-    floor_fight_min_bids: count(2),
-  }),
+  // lib/awards.js. No award needs a number today; a future one adds its key here.
+  awards: S.object({}),
 
   news: S.object({
     scored: S.boolean(),
@@ -128,22 +165,26 @@ export const schema = S.object({
     }),
   }),
 
+  rulebook: S.object({
+    max_words: count(1),
+  }),
+
   calibration: S.object({
     synthetic_seasons: count(1),
     seed: S.string({ minLength: 1 }),
     daily_sigma_logit: S.number({ min: 0 }),
     simulation: S.object({
       field_size: count(2),
-      late_entrants_per_ballot: S.probability(),
-      dropout_per_ballot: S.probability(),
+      late_entrants_per_week: S.probability(),
+      dropout_per_week: S.probability(),
       initial_spread_logit: positive,
       concentration_end: S.number({ min: 1 }),
       quote_half_spread: S.probability(),
-      bots: S.array(S.enum(["steady", "overbidder", "hoarder", "chalk", "longshot", "idle"]), { min: 1 }),
+      bots: S.array(S.enum([...BOTS]), { min: 1 }),
       // Synthetic primaries and caucuses (scripts/lib/simulate_contests.js).
       contests: S.object({
         schedule: S.record(
-          S.array(S.object({ after_ballot: count(1), days: count(0), share: S.probability() })),
+          S.array(S.object({ after_lock: count(0), days: count(0), share: S.probability() })),
           { keyPattern: /^[DR]$/ },
         ),
         vote_power: positive,
@@ -199,50 +240,50 @@ export function crossChecks(cfg, context = {}) {
     E(`pool.listing_lookback_days (${cfg.pool.listing_lookback_days}) is shorter than min_listing_age_days + market.window_days ` +
       `(${cfg.pool.min_listing_age_days + mk.window_days}): an old market with sparse history would look too new`);
 
-  /* --- the pool floor must sit above the price precision, or it rounds to 0 --- */
-  if (cfg.pool.pool_floor < mk.price_precision)
-    E(`pool.pool_floor (${cfg.pool.pool_floor}) is below market.price_precision (${mk.price_precision})`);
+  /* --- the auction draft: a minimum bid a team can pay --- */
+  const dr = cfg.draft;
+  if (dr.min_bid_floor > dr.budget)
+    E(`draft.min_bid_floor (${dr.min_bid_floor}) exceeds draft.budget (${dr.budget}) — nobody could buy anyone`);
+  if (context.league?.roster && context.league.parties
+    && dr.min_bid_floor * context.league.roster.min_per_party * context.league.parties.length > dr.budget)
+    E(`draft.budget (${dr.budget}) cannot buy roster.min_per_party of each party at draft.min_bid_floor (${dr.min_bid_floor})`);
+  if (!(dr.min_bid_fraction > 0))
+    E(`draft.min_bid_fraction (${dr.min_bid_fraction}) must be above 0 — every candidate would cost the floor, whatever its price`);
+  if (mk.price_precision > 0 && Math.abs(1 / mk.price_precision - Math.round(1 / mk.price_precision)) > 1e-9) // literal-ok: floating-point tolerance
+    E(`market.price_precision (${mk.price_precision}) must divide 1, or the minimum bid's price grid is undefined`);
 
-  /* --- the stipend must keep everyone in the game (design section 6) ---
-     stipend >= 2 x (cheapest plausible reserve + bid_tick), where the cheapest
-     plausible reserve is a lot at the pool floor. */
-  const cheapestReserve = cfg.pool.pool_floor * cfg.auction.lot_contracts;
-  const needed = 2 * (cheapestReserve + cfg.auction.bid_tick); // literal-ok: design section 6, two cheapest lots
-  if (cfg.economy.stipend < needed - 1e-9) // literal-ok: floating-point tolerance
-    E(`economy.stipend (${cfg.economy.stipend}) is below 2 x (pool_floor x lot_contracts + bid_tick) = ` +
-      `${round(needed)} — a delegate wiped out to the stipend could not afford two of the cheapest lots`);
+  /* --- points: a positive scale and precision --- */
+  const pts = cfg.points;
+  if (pts.scale <= 0) E(`points.scale must be positive`);
+  if (pts.precision <= 0) E(`points.precision must be positive`);
 
-  /* --- bid tick must divide sensibly into a lot at the price precision --- */
-  const tickInPrecision = cfg.auction.bid_tick / (mk.price_precision * cfg.auction.lot_contracts);
-  if (cfg.auction.bid_tick <= 0) E(`auction.bid_tick must be positive`);
-  else if (Math.abs(tickInPrecision - Math.round(tickInPrecision)) > 1e-9) // literal-ok: floating-point tolerance
-    W(`auction.bid_tick (${cfg.auction.bid_tick}) is not a whole multiple of one price tick on a lot ` +
-      `(${round(mk.price_precision * cfg.auction.lot_contracts)}); reserves will not land on the bid grid`);
+  /* --- head-to-head: a tie splits the bonus exactly (design section 10) --- */
+  const halves = cfg.h2h.win_bonus / (2 * pts.precision); // literal-ok: a tie splits the bonus in two
+  if (pts.precision > 0 && Math.abs(halves - Math.round(halves)) > 1e-9) // literal-ok: floating-point tolerance
+    E(`h2h.win_bonus (${cfg.h2h.win_bonus}) is not a whole multiple of 2 x points.precision ` +
+      `(${round(2 * pts.precision)}) — a tie could not split it exactly`); // literal-ok: a tie splits the bonus in two
+  if (cfg.h2h.win_bonus === 0)
+    W(`h2h.win_bonus is 0: head-to-head matchups would decide nothing`);
 
-  /* --- economy sanity --- */
-  if (cfg.economy.starting_wealth < cheapestReserve)
-    E(`economy.starting_wealth (${cfg.economy.starting_wealth}) cannot buy even one lot at the pool floor (ƒ${round(cheapestReserve)})`);
-  if (context.league?.holdings) {
-    const lots = context.league.holdings.min;
-    if (cfg.economy.starting_wealth < lots * (cheapestReserve + cfg.auction.bid_tick))
-      E(`economy.starting_wealth (${cfg.economy.starting_wealth}) cannot buy holdings.min (${lots}) of the cheapest lots`);
+  /* --- trades: a side need not give more than a whole roster --- */
+  if (context.league?.roster) {
+    const size = context.league.roster.max;
+    if (cfg.trades.max_per_side > size)
+      W(`trades.max_per_side (${cfg.trades.max_per_side}) exceeds roster.max (${size}); it can never bind`);
   }
-  if (cfg.economy.cash_carry_rate > 1)
-    W(`economy.cash_carry_rate (${cfg.economy.cash_carry_rate}) is above 1: idle cash GROWS between ballots, ` +
-      `which rewards not bidding`);
 
-  /* --- endgame --- */
-  if (cfg.endgame.presumptive_threshold <= 0.5) // literal-ok: a majority is the least a presumptive nominee can be
-    E(`endgame.presumptive_threshold (${cfg.endgame.presumptive_threshold}) must be above 0.5 — two candidates ` +
-      `could both be "presumptive"`);
-  if (cfg.endgame.settlement_payout !== 1)
-    W(`endgame.settlement_payout is ${cfg.endgame.settlement_payout}, not 1.0: a nominee's lot pays less than a ` +
-      `certain contract, so holding to the Roll Call is worth less than the market says`);
+  /* --- settlement prices: the nominee above everyone else --- */
+  const sp = cfg.endgame.settlement_prices;
+  if (sp.nominee <= sp.others)
+    E(`endgame.settlement_prices.nominee (${sp.nominee}) must be above .others (${sp.others}) — settlement would not reward the nominee`);
+  if (sp.nominee !== 1 || sp.others !== 0)
+    W(`endgame.settlement_prices are ${sp.nominee} / ${sp.others}, not 1.0 / 0.0: settlement no longer prices ` +
+      `the nomination as certain`);
 
   /* --- delegate dividends --- */
-  if (cfg.results.delegate_payout > cfg.endgame.settlement_payout)
-    W(`results.delegate_payout (${cfg.results.delegate_payout}) is above endgame.settlement_payout ` +
-      `(${cfg.endgame.settlement_payout}): sweeping the primaries would pay more than winning the nomination`);
+  if (cfg.results.delegate_payout > sp.nominee - sp.others)
+    W(`results.delegate_payout (${cfg.results.delegate_payout}) is above the settlement spread ` +
+      `(${round(sp.nominee - sp.others)}): sweeping the primaries would be worth more than winning the nomination`);
   if (cfg.results.early_state_bonus > cfg.results.delegate_payout)
     W(`results.early_state_bonus (${cfg.results.early_state_bonus}) is above results.delegate_payout ` +
       `(${cfg.results.delegate_payout}): sweeping one early contest would pay more than sweeping every pledged delegate all season`);
@@ -250,7 +291,7 @@ export function crossChecks(cfg, context = {}) {
   /* --- news is context, never points --- */
   if (cfg.news.scored !== false)
     E(`news.scored must be false. The market already prices the news; scoring it would count it twice ` +
-      `(docs/design.md section 9).`);
+      `(docs/design.md section 17).`);
   if (!cfg.news.tags.includes("other"))
     E(`news.tags must include "other", or the tagger is forced to mislabel anything unusual`);
 
@@ -262,8 +303,8 @@ export function crossChecks(cfg, context = {}) {
 
   /* --- calibration targets --- */
   for (const [id, b] of Object.entries(cfg.calibration.targets)) {
-    if (b.min === undefined && b.max === undefined)
-      E(`calibration.targets.${id} has neither min nor max — a target with no band can never pass or fail`);
+    if (b.min === undefined && b.max === undefined && b.max_ratio_to_fair === undefined && b.report_only !== true)
+      E(`calibration.targets.${id} has no min, max or max_ratio_to_fair and is not report_only — a target with no band can never pass or fail`);
     if (b.min !== undefined && b.max !== undefined && b.min > b.max)
       E(`calibration.targets.${id}.min (${b.min}) exceeds .max (${b.max})`);
   }
@@ -275,8 +316,8 @@ export function crossChecks(cfg, context = {}) {
   }
 
   if (!cfg.meta.tuned)
-    W(`scoring.meta.tuned is false. The economy has not been through scripts/05_calibrate.mjs yet — ` +
-      `run it before the First Ballot.`);
+    W(`scoring.meta.tuned is false. The scoring defaults have not been through scripts/05_calibrate.mjs yet — ` +
+      `run it before the draft.`);
 
   return { errors, warnings };
 }

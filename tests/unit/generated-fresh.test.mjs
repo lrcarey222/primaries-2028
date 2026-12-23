@@ -8,8 +8,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { loadConfigs, readText, readTextIfExists, paths, relative } from "../../scripts/lib/io.js";
 import { buildBundle, renderBundle, currentDigest, BUNDLE_PATH } from "../../scripts/01_build_config_bundle.mjs";
-import { renderRulebook, workedExample, EXAMPLE } from "../../scripts/99_build_rulebook.mjs";
-import { buildBallots } from "../../lib/calendar.js";
+import { renderRulebook } from "../../scripts/99_build_rulebook.mjs";
+import { buildWeeks } from "../../lib/calendar.js";
 import { rulesText, RULES_PATH } from "../../scripts/40_firebase_rules.mjs";
 
 const cfg = loadConfigs();
@@ -54,49 +54,11 @@ test("dates in the bundle are plain civil strings, with no timezone suffix", () 
   assert.doesNotMatch(readText(BUNDLE_PATH()), /\d{2}:\d{2}:\d{2}\.\d{3}Z/);
 });
 
-test("the bundle's ballots are lib/calendar's ballots", () => {
+test("the bundle's weeks are lib/calendar's weeks", () => {
   const payload = buildBundle(cfg);
-  assert.deepEqual(payload.season.ballots, buildBallots(cfg.league.calendar));
-  assert.deepEqual(payload.season.last_ballot, { D: 10, R: 10 });
+  assert.deepEqual(payload.season.weeks, buildWeeks(cfg.league.calendar));
   assert.equal(payload.season.events.length, cfg.league.calendar.events.length);
 });
 
-/* ------------------------------------------------------------ the rulebook */
-
-test("the worked example reconciles: the ledger rows sum to the change in wealth", () => {
-  const ex = workedExample(cfg.scoring);
-  assert.equal(ex.reserveA, cfg.scoring.auction.lot_contracts * EXAMPLE.alpha.p_lock);
-  assert.equal(ex.rowsSum, Number((ex.w1 - ex.w0).toFixed(ex.dp)));
-  assert.ok(ex.priceA <= ex.winningBid, "the winner never pays more than their bid");
-  assert.ok(ex.premiumA >= 0);
-});
-
-test("the rulebook quotes the configured numbers, and the computed example", () => {
-  const md = renderRulebook(cfg);
-  const s = cfg.scoring;
-  const ex = workedExample(s);
-  const f = (n) => `ƒ${n.toFixed(ex.dp)}`;
-  assert.match(md, new RegExp(`\\*\\*${s.auction.lot_contracts} contracts\\*\\*`));
-  assert.ok(md.includes(`Everyone starts with **${f(s.economy.starting_wealth)}**`));
-  assert.ok(md.includes(`= **${f(ex.w1)}**`), "next wealth from the example");
-  assert.ok(md.includes(`a premium of **${f(ex.premiumA)}**`));
-  assert.ok(md.includes(`**${s.endgame.presumptive_threshold}**`));
-  assert.ok(md.includes(`up to **${cfg.league.cards.max_bids}** bids`));
-  for (const b of buildBallots(cfg.league.calendar)) assert.ok(md.includes(b.lock_date), `${b.label} missing`);
-});
-
-test("changing a config value changes the rulebook and its example", () => {
-  const bumped = structuredClone(cfg);
-  bumped.scoring.economy.stipend = 7;
-  const md = renderRulebook(bumped);
-  assert.notEqual(md, renderRulebook(cfg));
-  assert.ok(md.includes(`= **ƒ${workedExample(bumped.scoring).w1.toFixed(1)}**`));
-});
-
-test("the rulebook names no blocked source and uses fictional candidates only", () => {
-  const md = renderRulebook(cfg);
-  for (const [id, src] of Object.entries(cfg.sources.sources)) {
-    if (src.status === "blocked") assert.ok(!md.includes(src.label), `rulebook advertises blocked source ${id}`);
-  }
-  assert.ok(md.includes(EXAMPLE.alpha.id));
-});
+/* The rulebook itself (one page, the configured numbers, the worked examples)
+   is tested in rulebook.test.mjs and rulebook-dividends.test.mjs. */

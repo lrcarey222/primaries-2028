@@ -1,14 +1,17 @@
 # =============================================================================
-# THE ROLL CALL — each party's nominee
+# NOMINEES — the end of the season
 # -----------------------------------------------------------------------------
-# docs/design.md section 7. The Chair records a party's nominee here when the
+# docs/design.md section 12. The Chair records a party's nominee here when the
 # nominee is formally nominated at the convention and accepts, citing a source.
-# The nominee's stakes pay lot_contracts x settlement_payout; every other
-# candidate in that party pays 0. scripts/31_roll_call.mjs reads this file and
-# writes league/ledger/roll-call.yml.
+# That party SETTLES at the next weekly lock that sees the record: the nominee
+# is priced at endgame.settlement_prices.nominee (1.0) and every other candidate
+# of the party at endgame.settlement_prices.others (0.0) (config/scoring.yml).
+# That final move scores like any other week for whoever rosters them; settled
+# candidates score nothing after it. The season ends when both parties have
+# settled (lib/settlement.js, read by scripts/10_price_lock.mjs).
 #
-# One record per party. A party with no record is unresolved (its stakes stay
-# awaiting_result), never a loss for everyone.
+# One record per party. A party with no record is unresolved: its candidates
+# keep scoring weekly price moves, never a loss for everyone.
 #
 # Shape is enforced by config/schema/results.schema.js. Example (fictional):
 #
@@ -23,25 +26,24 @@
 # CONTESTS — delegate dividends
 # -----------------------------------------------------------------------------
 # After each primary or caucus the Chair records the PLEDGED delegates each
-# candidate won there, citing a source. Every stake on a candidate held over the
-# contest's date pays lot_contracts x results.delegate_payout x delegates won /
-# the party's pledged total (config/scoring.yml, config/league.yml delegates).
+# candidate won there, citing a source. The team that rostered a candidate in
+# the week containing the contest date (week k = (lock k-1 date, lock k date])
+# earns points.scale x results.delegate_payout x delegates won / the party's
+# pledged total points (config/scoring.yml, config/league.yml delegates).
 # Contest results are recorded facts, not news; the news layer never scores.
 #
 #   id         unique slug, e.g. dem-2028-new-hampshire
 #   party      D or R
 #   label      e.g. "Democratic primary, New Hampshire"
-#   date       the civil day voting ended (ET). Stakes bought at ballot k hold
-#              the contests dated after lock k, up to and including lock k+1's
-#              day; a party's final-ballot stakes hold every later contest. On or
-#              before the First Ballot's lock: pays nobody.
+#   date       the civil day voting ended (ET); it fixes the week whose roster
+#              is credited. On or before the first weekly lock: credits nobody.
 #   event      optional: the config/league.yml calendar.events id this contest
 #              is. When that event is marked early: true, the contest also pays
-#              the EARLY-STATE BONUS: lot_contracts x results.early_state_bonus
-#              x delegates won / contest_delegates per stake (a sweep of one early
-#              contest pays ƒ5 per stake at the defaults, whatever its size). The
-#              event must be a contest of this party (or of both) whose date
-#              covers `date`. No event: no bonus.
+#              the EARLY-STATE BONUS: points.scale x results.early_state_bonus
+#              x delegates won / contest_delegates points (a sweep of one early
+#              contest earns points.scale x early_state_bonus, whatever its
+#              size). The event must be a contest of this party (or of both)
+#              whose date covers `date`. No event: no bonus.
 #   source     required: where the allocation comes from.
 #   revisions  allocations as states certify them, oldest first. Each is
 #              {recorded_at, recorded_by, delegates: {<candidate id>: whole
@@ -52,12 +54,12 @@
 #              REQUIRED on every revision of an early contest, optional (shown
 #              on the site) otherwise.
 #
-# recorded_at is WHEN THE CHAIR RECORDED IT (ET). A revision is credited at the
-# first lock at or after that moment; a later revision is credited as an
-# adjustment at its own lock. Never back-date it: a past ballot's auction is
-# sealed, and a revision landing at an already-resolved lock is refused. A
-# revision a price lock has seen (recorded_at, delegates, contest_delegates and
-# the contest's event) is never edited: record a new revision instead.
+# recorded_at is WHEN THE CHAIR RECORDED IT (ET). A scored week is sealed: a
+# revision is credited at the first lock at or after recorded_at, as a
+# dividend_adjustment if the contest's week has already scored. Never back-date
+# it. A revision a price lock has seen (recorded_at, delegates,
+# contest_delegates and the contest's event) is never edited: record a new
+# revision instead.
 #
 # Example (fictional):
 #

@@ -2,21 +2,21 @@
 /* ============================================================================
    01 — compile the YAML configs into a browser bundle.
    ----------------------------------------------------------------------------
-   The site and the Pledge Card page never parse YAML. They import
+   The site and My Team never parse YAML. They import
    generated/config.js, an ES module with no dependencies. That is what lets the
    browser side stay dependency-free with no build step.
 
    The bundle records a digest of the source configs, and
    tests/unit/generated-fresh.test.mjs fails if the bundle is stale, so a config
-   edit that was never re-bundled cannot reach a pledge window with the page
+   edit that was never re-bundled cannot reach a claim window with the page
    running on yesterday's rules.
 
    config/sources.yml is included in REDACTED form — labels, kinds, roles and
    statuses only. The browser has no business holding endpoints, key names or
    terms notes; it only needs to show which sources are live and which are gaps.
 
-   The calendar is included PRE-DERIVED (lib/calendar.js buildBallots), so the
-   browser never re-implements date arithmetic.
+   The calendar is included PRE-DERIVED (lib/calendar.js buildWeeks and
+   draftWindow), so the browser never re-implements date arithmetic.
 
    config/firebase.yml is included whole. Its web apiKey is a public identifier
    that every visitor's browser receives anyway; the database rules, not the
@@ -24,7 +24,7 @@
    ============================================================================ */
 import { loadConfigs, writeTextAtomic, paths, sha256, relative, log, readText, CONFIG_FILES } from "./lib/io.js";
 import { validateAll } from "./00_validate_config.mjs";
-import { buildBallots, buildEvents, lastBallotByParty } from "../lib/calendar.js";
+import { buildWeeks, buildEvents, draftWindow, tradeDeadlineLock } from "../lib/calendar.js";
 
 export const BUNDLE_PATH = () => paths.generated("config.js");
 
@@ -58,7 +58,7 @@ function toPlain(v) {
 }
 
 export function buildBundle(cfg) {
-  const ballots = buildBallots(cfg.league.calendar);
+  const weeks = buildWeeks(cfg.league.calendar);
   return toPlain({
     league: cfg.league,
     scoring: cfg.scoring,
@@ -66,8 +66,9 @@ export function buildBundle(cfg) {
     firebase: cfg.firebase ?? null,
     season: {
       timezone: cfg.league.calendar.timezone,
-      ballots,
-      last_ballot: lastBallotByParty(ballots, cfg.league.parties),
+      draft: draftWindow(cfg.league.calendar),
+      weeks,
+      trade_deadline_lock: tradeDeadlineLock(weeks)?.k ?? null,
       events: buildEvents(cfg.league.calendar),
     },
   });
@@ -114,7 +115,7 @@ function main() {
   writeTextAtomic(out, renderBundle(payload, digest));
 
   log.heading("Bundle");
-  log.ok(`${relative(out)} (${payload.season.ballots.length} ballots, digest ${digest.slice(0, 12)})`);
+  log.ok(`${relative(out)} (${payload.season.weeks.length} weekly locks, digest ${digest.slice(0, 12)})`);
 }
 
 if (process.argv[1]?.endsWith("01_build_config_bundle.mjs")) {
