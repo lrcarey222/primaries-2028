@@ -1,5 +1,5 @@
 /* site/theme.css — the league's one CONVENTION theme, shared by the site and
-   the Pledge Card: one token set, readable in light and dark, carried by both
+   My Team: one token set, readable in light and dark, carried by both
    single-file bundles. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -7,15 +7,14 @@ import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { paths } from "../../scripts/lib/io.js";
 import { bundleSite, siteStyles } from "../../scripts/24_bundle_site.mjs";
-import { bundlePledge } from "../../scripts/25_bundle_pledge.mjs";
+import { bundleTeam } from "../../scripts/25_bundle_team.mjs";
 import { buildPages, STYLESHEETS } from "../../lib/site.js";
-import { buildBallots } from "../../lib/calendar.js";
 import { loadConfigs } from "../../scripts/lib/io.js";
 
 const read = (p) => readFileSync(join(paths.root, p), "utf8");
 const THEME = read("site/theme.css");
 const SITE = read("site/site.css");
-const PLEDGE = read("pledge/styles.css");
+const TEAM = read("team/styles.css");
 const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 
 /** {name: value} for the custom properties declared directly in a block. */
@@ -58,14 +57,14 @@ test("the dark tokens are the same whether chosen by the OS or forced with data-
   for (const name of Object.keys(DARK_MEDIA)) assert.ok(name in LIGHT, `${name} has a light value too`);
 });
 
-test("one token set: the site and Pledge Card stylesheets use theme tokens, never colour literals", () => {
+test("one token set: the site and My Team stylesheets use theme tokens, never colour literals", () => {
   const literal = /#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(/i;
-  for (const [name, text] of [["site/site.css", SITE], ["pledge/styles.css", PLEDGE]]) {
+  for (const [name, text] of [["site/site.css", SITE], ["team/styles.css", TEAM]]) {
     const lines = stripComments(text).split("\n").filter((l) => literal.test(l));
     assert.deepEqual(lines, [], `${name}: colours belong in site/theme.css`);
   }
-  const defined = new Set([...[THEME, SITE, PLEDGE].join("\n").matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
-  for (const [name, text] of [["site/theme.css", THEME], ["site/site.css", SITE], ["pledge/styles.css", PLEDGE]]) {
+  const defined = new Set([...[THEME, SITE, TEAM].join("\n").matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
+  for (const [name, text] of [["site/theme.css", THEME], ["site/site.css", SITE], ["team/styles.css", TEAM]]) {
     for (const m of stripComments(text).matchAll(/var\((--[\w-]+)(\s*,)?/g)) {
       if (!m[2]) assert.ok(defined.has(m[1]), `${name}: var(${m[1]}) is never defined`);
     }
@@ -73,7 +72,7 @@ test("one token set: the site and Pledge Card stylesheets use theme tokens, neve
 });
 
 test("no gold left over, and no font download", () => {
-  for (const text of [THEME, SITE, PLEDGE]) {
+  for (const text of [THEME, SITE, TEAM]) {
     assert.doesNotMatch(stripComments(text), /gold/i);
     assert.doesNotMatch(text, /@font-face|@import|url\(\s*["']?(?:https?:)?\/\//i);
   }
@@ -120,7 +119,7 @@ test("every page links the theme first, and the site bundle carries it", () => {
   assert.deepEqual([...STYLESHEETS], ["theme.css", "site.css"]);
   for (const s of STYLESHEETS) assert.ok(existsSync(paths.site(s)), s);
   const cfg = loadConfigs();
-  const pages = buildPages({ cfg, ballots: buildBallots(cfg.league.calendar), now: "2026-11-29T12:00" });
+  const pages = buildPages({ cfg, now: "2026-12-04T12:00" });
   for (const [name, html] of Object.entries(pages)) {
     assert.match(html, /<link rel="stylesheet" href="theme\.css">\n<link rel="stylesheet" href="site\.css">/, name);
   }
@@ -129,13 +128,26 @@ test("every page links the theme first, and the site bundle carries it", () => {
   assert.doesNotMatch(html, /<link[^>]+rel="stylesheet"/);
 });
 
-test("the Pledge Card links the same theme, and its bundle inlines both stylesheets", () => {
-  const index = read("pledge/index.html");
+test("My Team links the same theme, and its bundle inlines both stylesheets", () => {
+  const index = read("team/index.html");
   assert.match(index, /<link rel="stylesheet" href="\.\.\/site\/theme\.css">\s*<link rel="stylesheet" href="styles\.css">/);
   const has = (p) => (p === "generated/pool.js" ? false : existsSync(join(paths.root, p)));
-  const { html } = bundlePledge({ read, has });
+  const { html } = bundleTeam({ read, has });
   assert.ok(html.includes(THEME), "theme.css inlined verbatim");
-  assert.ok(html.includes(PLEDGE), "styles.css inlined verbatim");
-  assert.ok(html.indexOf(THEME) < html.indexOf(PLEDGE), "the theme comes first");
+  assert.ok(html.includes(TEAM), "styles.css inlined verbatim");
+  assert.ok(html.indexOf(THEME) < html.indexOf(TEAM), "the theme comes first");
   assert.doesNotMatch(html, /<link[^>]+rel="stylesheet"/);
+});
+
+test("party placards always carry their letter: the site and My Team never mark a party by colour alone", () => {
+  const pages = buildPages({ cfg: loadConfigs(), now: "2026-12-04T12:00" });
+  let seen = 0;
+  for (const html of Object.values(pages)) {
+    for (const m of html.matchAll(/<span class="placard party-([DR])[^"]*"[^>]*>([^<]*)<\/span>/g)) {
+      seen += 1;
+      assert.equal(m[2], m[1], `a ${m[1]} placard reads ${m[2]}`);
+    }
+  }
+  assert.ok(seen > 0, "the pre-season Floor has party placards");
+  assert.match(read("team/team.js"), /h\("span", \{ class: `placard party party-\$\{p\}`, title: PARTY_NAMES\[p\] \?\? p \}, p\)/, "My Team's placard prints the party letter");
 });

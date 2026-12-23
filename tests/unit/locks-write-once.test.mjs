@@ -2,7 +2,8 @@
 
    Two halves. The first proves the sealing mechanism detects tampering, on a
    synthetic record. The second loops over EVERY sealed record in the repo
-   (league/prices/ballot-NN.yml and league/ballots/ballot-NN.yml), so from the
+   (league/prices/draft.yml, league/prices/week-NN.yml and
+   league/transactions/week-NN.yml), so from the
    moment the first price lock is written, `npm test` fails on any later edit to
    any of them. Zero sealed files is a pass: that is the state before the season. */
 import { test } from "node:test";
@@ -17,10 +18,10 @@ import {
 } from "../../scripts/lib/io.js";
 
 const WRITTEN_AT = "2026-12-12T00:00";
-const PATH = "league/prices/ballot-01.yml";
+const PATH = "league/prices/week-01.yml";
 const CONTENT = [
   "# SYNTHETIC price lock. See tests/fixtures/README.md.",
-  "meta: { ballot: 1, locks_at: 2026-12-12T00:00 }",
+  "meta: { k: 1, locks_at: 2026-12-12T00:00 }",
   "candidates:",
   "  - { id: D-ZZALPHA, p_lock: 0.215, eligible: true }",
   "  - { id: R-ZZBRAVO, p_lock: 0.087, eligible: true }",
@@ -32,18 +33,22 @@ const verify = (content, sidecarText) => verifySealed({ path: PATH, content, sid
 
 /* ------------------------------------------------------------- paths */
 
-test("sealed record paths are ballot-NN, two digits, under the kind's directory", () => {
-  assert.equal(sealedRecordPath("prices", 3), "league/prices/ballot-03.yml");
-  assert.equal(sealedRecordPath("ballots", 10), "league/ballots/ballot-10.yml");
-  assert.equal(sidecarPathFor("league/prices/ballot-03.yml"), "league/prices/ballot-03.sha256");
-  assert.deepEqual([...SEALED_DIRS].sort(), ["league/ballots", "league/prices"]);
-  assert.deepEqual(Object.keys(SEALED_KINDS).sort(), ["ballots", "prices"]);
+test("sealed record paths are week-NN (two digits) or draft, under the kind's directory", () => {
+  assert.equal(sealedRecordPath("prices", 3), "league/prices/week-03.yml");
+  assert.equal(sealedRecordPath("prices", 0), "league/prices/week-00.yml", "lock 0 is sealed too");
+  assert.equal(sealedRecordPath("prices", "draft"), "league/prices/draft.yml", "the draft-pool lock");
+  assert.equal(sealedRecordPath("transactions", 10), "league/transactions/week-10.yml");
+  assert.equal(sidecarPathFor("league/prices/week-03.yml"), "league/prices/week-03.sha256");
+  assert.deepEqual([...SEALED_DIRS].sort(), ["league/prices", "league/transactions"]);
+  assert.deepEqual(Object.keys(SEALED_KINDS).sort(), ["prices", "transactions"]);
 });
 
-test("an unknown kind or a bad ballot number is refused", () => {
+test("an unknown kind or a bad lock index is refused", () => {
   assert.throws(() => sealedRecordPath("locks", 1), /unknown sealed record kind/);
-  assert.throws(() => sealedRecordPath("prices", 0), /positive integer/);
-  assert.throws(() => sealedRecordPath("prices", 1.5), /positive integer/);
+  assert.throws(() => sealedRecordPath("prices", -1), /whole number >= 0/);
+  assert.throws(() => sealedRecordPath("prices", 1.5), /whole number >= 0/);
+  assert.throws(() => sealedRecordPath("transactions", 0), /transactions run from lock 1/);
+  assert.throws(() => sealedRecordPath("transactions", "draft"), /transactions run from lock 1/);
 });
 
 /* ------------------------------------------------------------- verification */
@@ -59,7 +64,7 @@ test("EDITING A LOCKED PRICE FAILS", () => {
   const r = verify(CONTENT.replace("p_lock: 0.215", "p_lock: 0.315"), sidecar());
   assert.equal(r.ok, false);
   assert.equal(r.state, "modified");
-  assert.match(r.message, /league\/prices\/ballot-01\.yml has been modified since it was sealed at 2026-12-12T00:00/);
+  assert.match(r.message, /league\/prices\/week-01\.yml has been modified since it was sealed at 2026-12-12T00:00/);
 });
 
 test("even a whitespace-only edit fails", () => {
@@ -75,7 +80,7 @@ test("a record written outside the sealing path is rejected, not trusted", () =>
   const r = verify(CONTENT, undefined);
   assert.equal(r.ok, false);
   assert.equal(r.state, "unsealed");
-  assert.match(r.message, /ballot-01\.sha256 does not/);
+  assert.match(r.message, /week-01\.sha256 does not/);
 });
 
 test("deleting the record but keeping the sidecar is caught", () => {
@@ -110,23 +115,23 @@ test("a sealed record cannot be written twice", () => {
 });
 
 test("pairing finds records, sidecars and orphans, and ignores everything else", () => {
-  const pairs = pairSealedFiles("league/ballots", [
-    "README.md", ".gitkeep", "ballot-01.yml", "ballot-01.sha256", "ballot-02.yml", "ballot-03.sha256", "ballot-1.yml",
+  const pairs = pairSealedFiles("league/prices", [
+    "README.md", ".gitkeep", "week-01.yml", "week-01.sha256", "week-02.yml", "week-03.sha256", "week-1.yml", "draft.yml", "draft.sha256", "ballot-04.yml",
   ]);
-  assert.deepEqual(pairs.map((p) => [p.ballot, p.hasRecord, p.hasSidecar]), [
-    [1, true, true], [2, true, false], [3, false, true],
+  assert.deepEqual(pairs.map((p) => [p.tag, p.k, p.hasRecord, p.hasSidecar]), [
+    ["draft", null, true, true], ["week-01", 1, true, true], ["week-02", 2, true, false], ["week-03", 3, false, true],
   ]);
-  assert.equal(pairs[0].path, "league/ballots/ballot-01.yml");
-  assert.equal(pairs[0].sidecar, "league/ballots/ballot-01.sha256");
+  assert.equal(pairs[1].path, "league/prices/week-01.yml");
+  assert.equal(pairs[1].sidecar, "league/prices/week-01.sha256");
 });
 
 test("writeSealedRecord seals, reads back intact, and refuses a second write", () => {
   // A scratch directory under the repo (writeSealedRecord takes repo-relative
   // paths). The `.tmp-` name is gitignored and the directory is removed after.
-  const rel = `tests/.tmp-sealed-${process.pid}/ballot-01.yml`;
+  const rel = `tests/.tmp-sealed-${process.pid}/week-01.yml`;
   try {
     const written = writeSealedRecord(rel, CONTENT, WRITTEN_AT);
-    assert.equal(written.sidecar, `tests/.tmp-sealed-${process.pid}/ballot-01.sha256`);
+    assert.equal(written.sidecar, `tests/.tmp-sealed-${process.pid}/week-01.sha256`);
     const back = readSealedRecord(rel);
     assert.equal(back.state, "sealed");
     assert.equal(back.content, CONTENT);

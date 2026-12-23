@@ -6,15 +6,16 @@ body:
   - type: markdown
     attributes:
       value: |
-        **Delegate dividends** (docs/design.md section 7a). After each primary or
-        caucus, every stake on a candidate held over the contest's date is paid
-        `lot_contracts × results.delegate_payout × delegates won ÷ the party's
+        **Delegate dividends** (docs/design.md section 11). After each primary or
+        caucus, the team that had a candidate on its roster in the week
+        containing the contest's date earns bonus points:
+        `points.scale × results.delegate_payout × delegates won ÷ the party's
         pledged delegates` (config/scoring.yml, config/league.yml `delegates`).
         A contest result is a recorded fact with a cited source, not news.
 
         **Early-state bonus.** An early contest (a `config/league.yml`
-        `calendar.events` entry marked `early: true`) also pays every stake held
-        over it `lot_contracts × results.early_state_bonus × delegates won ÷ the
+        `calendar.events` entry marked `early: true`) also earns that team
+        `points.scale × results.early_state_bonus × delegates won ÷ the
         delegates that contest awards`, folded into the same dividend. It is paid
         only when the record names that event (`event:`) and every revision
         records `contest_delegates`, the total pledged delegates the contest
@@ -22,8 +23,8 @@ body:
 
         The Chair copies the record into `league/results.yml` under `contests:`
         (shape enforced by `config/schema/results.schema.js`), runs
-        `npm run validate` and commits. The next ballot lock credits it; nothing
-        moves between locks. The full workflow is in `league/README.md`,
+        `npm run validate` and commits. The next weekly lock credits it (and it
+        counts toward that week's matchup); nothing moves between locks. The full workflow is in `league/README.md`,
         *Recording a contest result*.
 
         **A correction is a new revision**, appended to the contest's
@@ -94,8 +95,9 @@ body:
     attributes:
       label: Date voting ended (YYYY-MM-DD, Eastern)
       description: >-
-        Decides whose stakes are paid: the stakes held over this day. A contest
-        on a lock day belongs to the stakes that lock cashes out.
+        Decides which team is paid: the team that rostered the candidate in the
+        week containing this day. A contest on a lock day (a Friday) belongs to
+        the week that lock ends.
       placeholder: "2028-02-07"
     validations:
       required: true

@@ -1,0 +1,193 @@
+name: Weekly run
+
+# The weekly run after each Friday lock (docs/design.md section 2, "The weekly
+# cycle"), in this order:
+#   23_week_plan     -> what is due: the draft-pool lock, a weekly lock, a
+#                       re-run of a lock whose run did not finish, or nothing.
+#                       Two locks: `week` (N, the lock to SEAL when seal is
+#                       true) and `process` (P, the lock whose derived steps
+#                       run: N, or an EARLIER sealed lock whose run never
+#                       finished, so a failed run can never wedge the season)
+#   10_price_lock    -> league/prices/week-NN.yml, sealed write-once and pushed
+#                       at once. The seal needs NOTHING from Firebase, so it
+#                       runs first: a Firebase outage or a refused read can
+#                       never make a lock miss its time
+#   33_pull_moves    -> copies lock P's waiver claims, accepted trades and any
+#                       Firebase vetoes into league/claims/, league/trades/ and
+#                       league/vetoes.yml (only uids bound in league/roster.yml;
+#                       does nothing while Firebase is disabled in
+#                       config/firebase.yml, and files the Chair filed by hand
+#                       are kept: the last submission counts). A failed pull
+#                       skips scoring and processing; the next run retries them
+#   11_score_week    -> league/ledger/week-NN.yml (moves, dividends, head-to-head
+#                       bonuses, standings) and generated/state.js
+#   30_process_week  -> trades first, then waivers: the sealed
+#                       league/transactions/week-PP.yml and the week-(PP+1)
+#                       rosters league/rosters/week-(PP+1).yml
+#   20_write_briefing (pushed on its own: it cannot be rebuilt), 03_export_pool,
+#   21_build_site
+#
+# Lock times are computed from civil Eastern Time by the scripts, never from
+# this cron: 10_price_lock refuses to run before the lock and refuses again
+# once it is sealed, so the schedule only has to be "soon after". The afternoon
+# run catches up when the early one failed (or a lock was missed): each run
+# seals the earliest lock that is due, and processes the earliest sealed lock
+# whose run did not finish. After the season's final lock (both parties
+# settled) nothing more is sealed or processed. A manual run may name a lock,
+# or "draft" for the draft-pool lock.
+on:
+  workflow_dispatch:
+    inputs:
+      week:
+        description: "Lock number (blank: whatever is due; draft: the draft-pool lock)"
+        required: false
+        type: string
+  schedule:
+    - cron: "15 6 * * 6" # Saturday 01:15 / 02:15 ET, just after a Friday lock
+    - cron: "15 18 * * 6" # Saturday afternoon: the catch-up run
+
+permissions:
+  contents: write
+
+concurrency:
+  group: weekly-run
+  cancel-in-progress: false
+
+jobs:
+  week:
+    runs-on: ubuntu-latest
+    env:
+      SKIP_LIVE_DATA: "false"
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - name: What is due?
+        id: plan
+        env:
+          INPUT_WEEK: ${{ inputs.week }}
+        run: |
+          case "$INPUT_WEEK" in
+            "") args="" ;;
+            draft) args="--draft" ;;
+            *) args="--week=$INPUT_WEEK" ;;
+          esac
+          plan=$(node scripts/23_week_plan.mjs $args)
+          echo "$plan"
+          field() { node -e 'const p = JSON.parse(process.argv[1]); const v = p[process.argv[2]]; console.log(v === null ? "" : String(v))' "$plan" "$1"; }
+          for k in mode week seal process pull; do echo "$k=$(field $k)" >> "$GITHUB_OUTPUT"; done
+      - name: Git identity
+        if: steps.plan.outputs.mode != 'none'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      # ---------------------------------------------------------------- draft pool
+      # The lock seals league/results.yml as it stands, valid or not (a lock never
+      # misses its time). Validate first, never blocking, so a broken record shows
+      # up in the run summary before scoring stops on it.
+      - name: Validate before the draft-pool lock (never blocks it)
+        if: steps.plan.outputs.mode == 'draft' && steps.plan.outputs.seal == 'true'
+        continue-on-error: true
+        run: npm run validate
+      - name: Draft-pool lock (sealed)
+        if: steps.plan.outputs.mode == 'draft' && steps.plan.outputs.seal == 'true'
+        run: node scripts/10_price_lock.mjs --draft
+      # Every seal is pushed ON ITS OWN, right after it is written and before
+      # anything that may fail: a lock thrown away with the runner could only be
+      # retaken later against different live quotes, which would quietly break
+      # write-once (GUARDRAIL 5).
+      - name: Push the sealed draft-pool lock
+        if: steps.plan.outputs.mode == 'draft' && steps.plan.outputs.seal == 'true'
+        run: |
+          bash .github/scripts/push-with-retry.sh "Draft pool: sealed price lock" "" league/prices league/aliases.yml
+
+      # ---------------------------------------------------------------- weekly lock
+      - name: Validate before the lock (never blocks it)
+        if: steps.plan.outputs.mode == 'week' && steps.plan.outputs.seal == 'true'
+        continue-on-error: true
+        run: npm run validate
+      - name: Price lock (sealed)
+        if: steps.plan.outputs.mode == 'week' && steps.plan.outputs.seal == 'true'
+        env:
+          WEEK: ${{ steps.plan.outputs.week }}
+        run: node scripts/10_price_lock.mjs --week="$WEEK"
+      - name: Push the sealed price lock
+        if: steps.plan.outputs.mode == 'week' && steps.plan.outputs.seal == 'true'
+        env:
+          WEEK: ${{ steps.plan.outputs.week }}
+        run: |
+          bash .github/scripts/push-with-retry.sh "Week ${WEEK}: sealed price lock" "" league/prices league/aliases.yml
+      # After the seal: claims and offers are publicly readable after the claim
+      # deadline, so the reads are unauthenticated. Nothing is written to
+      # Firebase. No continue-on-error: a failed pull must skip 11 and 30, so no
+      # run is ever processed without its moves (the next run retries).
+      - name: Pull claims, trades and vetoes from Firebase
+        if: steps.plan.outputs.mode == 'week' && steps.plan.outputs.pull == 'true'
+        env:
+          PROCESS: ${{ steps.plan.outputs.process }}
+        run: node scripts/33_pull_moves.mjs --week="$PROCESS"
+      - name: Push the pulled moves
+        if: steps.plan.outputs.mode == 'week' && steps.plan.outputs.pull == 'true'
+        env:
+          PROCESS: ${{ steps.plan.outputs.process }}
+        run: |
+          bash .github/scripts/push-with-retry.sh "Week ${PROCESS}: claims and trades pulled from Firebase" "" league/claims league/trades league/vetoes.yml
+      # 11 must run before 30: the waiver tiebreak uses the standings published
+      # after the previous week, and 30 refuses while that ledger is stale.
+      - name: Score the week
+        if: steps.plan.outputs.mode == 'week'
+        env:
+          PROCESS: ${{ steps.plan.outputs.process }}
+        run: |
+          if [ "$PROCESS" -ge 1 ]; then node scripts/11_score_week.mjs --week="$PROCESS"; else node scripts/11_score_week.mjs; fi
+      # Lock 0 runs no transactions: 30 --week=0 writes the week-1 rosters from the draft.
+      - name: Process trades, then waivers (sealed)
+        if: steps.plan.outputs.mode == 'week'
+        env:
+          PROCESS: ${{ steps.plan.outputs.process }}
+        run: node scripts/30_process_week.mjs --week="$PROCESS"
+      - name: Push the sealed transactions and the new rosters
+        if: steps.plan.outputs.mode == 'week'
+        env:
+          PROCESS: ${{ steps.plan.outputs.process }}
+        run: |
+          bash .github/scripts/push-with-retry.sh "Week ${PROCESS}: sealed transactions and rosters" "" league/transactions league/rosters
+      # The Floor Report is written by an API call that the derived-files
+      # rebuild below cannot repeat, so it is pushed as a record (no rebuild
+      # command: a conflict fails loudly instead of silently dropping it).
+      - name: The Floor Report
+        if: steps.plan.outputs.mode == 'week' && steps.plan.outputs.process != '0'
+        continue-on-error: true
+        run: node scripts/20_write_briefing.mjs
+      - name: Push the Floor Report
+        if: steps.plan.outputs.mode == 'week' && steps.plan.outputs.process != '0'
+        continue-on-error: true
+        env:
+          PROCESS: ${{ steps.plan.outputs.process }}
+        run: |
+          bash .github/scripts/push-with-retry.sh "Week ${PROCESS}: Floor Report" "" league/briefings
+
+      # ---------------------------------------------------------------- derived
+      - name: Export the pool for My Team
+        if: steps.plan.outputs.mode != 'none'
+        run: node scripts/03_export_pool.mjs
+      - name: Build the site
+        if: steps.plan.outputs.mode != 'none'
+        run: node scripts/21_build_site.mjs
+      # Derived files: if another workflow pushed meanwhile, push-with-retry.sh
+      # rebuilds them on top of the remote instead of leaving a rebase stuck.
+      - name: Commit the derived files
+        if: steps.plan.outputs.mode != 'none'
+        env:
+          WEEK: ${{ steps.plan.outputs.process }}
+          MODE: ${{ steps.plan.outputs.mode }}
+        run: |
+          label="Week ${WEEK}"
+          if [ "$MODE" = "draft" ]; then label="Draft pool"; fi
+          bash .github/scripts/push-with-retry.sh "${label}: ledger, state, pool and site" \
+            "node scripts/11_score_week.mjs && node scripts/03_export_pool.mjs && node scripts/21_build_site.mjs" \
+            league/ledger generated/state.js generated/pool.js site

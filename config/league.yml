@@ -1,12 +1,16 @@
 # =============================================================================
 # SUPERDELEGATES — league constitution
 # -----------------------------------------------------------------------------
-# A private fantasy league for the 2028 US presidential nominations, both parties.
-# Delegates (managers) buy stakes in candidates through sealed-bid auctions held
-# once per ballot, priced off live prediction-market odds. Virtual currency only.
+# A private fantasy league for the 2028 US presidential nominations, both
+# parties, run like a season-long fantasy football league: teams buy a roster
+# of candidates once, in an auction draft, keep it all season, and score the
+# weekly moves of each candidate's prediction-market price, plus delegate
+# dividends and a weekly head-to-head bonus. Free agents come through FAAB
+# waivers (paid from the draft money a team did not spend); teams can trade.
+# Virtual points only.
 #
-# Everything structural lives here: the season lifecycle, the seat range, the
-# holding rules and the calendar. Every number the scorer needs lives in
+# Everything structural lives here: the season lifecycle, the team range, the
+# roster rules and the calendar. Every number the scorer needs lives in
 # config/scoring.yml. docs/design.md is the specification this file implements.
 #
 # GUARDRAIL 1: this file names no candidate and asserts nothing about one.
@@ -19,16 +23,15 @@ league:
 
   # Season lifecycle. A SEASON-level state, changed by hand by the Chair:
   #
-  #   setup     before the First Ballot's price lock. Configs may still change.
-  #   active    from the First Ballot's lock until both parties have closed
-  #             (docs/design.md section 7). Ballots run on the calendar below.
-  #   settling  both parties closed; waiting for the Roll Call (each nominee
-  #             recorded in league/results.yml).
-  #   settled   both nominees recorded and final scores written. Nothing changes.
+  #   setup     before the draft-pool lock. Configs may still change.
+  #   drafting  the draft-pool lock is sealed; the auction draft is being run
+  #             and recorded in league/draft.yml (design section 5).
+  #   active    from lock 0 until both parties have settled (design section 12).
+  #   settled   both parties settled and the final week scored. Nothing changes.
   #
-  # Where a ballot stands (pledging, revealing, holding) is NOT stored here. It
-  # is derived from the calendar by lib/calendar.js currentBallot(), so nobody has
-  # to remember to flip a flag twice a month.
+  # Where a week stands (claiming, locked) is NOT stored here. It is derived
+  # from the calendar by lib/calendar.js currentWeek(), so nobody has to
+  # remember to flip a flag every Friday.
   status: setup
 
   commissioner_title: the Chair
@@ -36,30 +39,44 @@ league:
   commissioner: null
 
 # -----------------------------------------------------------------------------
-# Delegates (managers)
+# Teams
 # -----------------------------------------------------------------------------
-# Only the SHAPE of the league is configured. Delegates are not named here.
+# Only the SHAPE of the league is configured. Teams are registered in
+# league/roster.yml (the team register), never named here. The team set is
+# fixed at the draft.
 #
-# max 9 is checked at every price lock against the pool: managers x holdings.min
-# lots must be on offer overall, and managers x holdings.party_min per open party
-# (docs/design.md section 4). That is a RUNTIME check in scripts/10_price_lock.mjs,
-# because pool supply depends on live prices; config/schema/league.schema.js
-# exports requiredLots() for it.
+# 6 to 8 teams: the Chair's decision of 2026-12-07, from the auction-draft
+# strategy study (docs/design.md section 5). At 10 teams one draft strategy
+# (buying the favourites when the room lets them sell cheaply) won about 0.30
+# of seasons against a fair 0.20; at 6 and 8 the largest gap from fair was
+# 0.04-0.06 when favourites go cheap and 0.02-0.03 when they are contested.
+# 4 and 5 teams were not tested.
+#
+# Every lock runs the supply check (lib/rosters.js supplyCheck, design
+# section 4): with M teams, at least M x roster.min_per_party eligible
+# candidates of each party (an error at the draft-pool lock: some team could
+# never hold the party), and M x roster.max eligible in all (a warning: not
+# every roster could fill up). The Polymarket field the strategy study used
+# (2026-12-06) listed 41 Democratic and 38 Republican markets: 79 in all,
+# enough for 8 full rosters of 8 (64) and far more than 8 of each party. The
+# market-quality checks will remove some; the draft-pool lock reports the
+# real count.
 # -----------------------------------------------------------------------------
-managers:
+teams:
   min: 6
-  max: 9
+  max: 8
   expected: 8
 
-# The two nominations. A party is "open" until it closes (design section 7).
+# The two nominations. A party is open until it settles (design section 12).
 parties: [D, R]
 
 # -----------------------------------------------------------------------------
 # Pledged delegates per party — the size of a delegate dividend
 # -----------------------------------------------------------------------------
-# A stake's dividend for one contest is lot_contracts x results.delegate_payout
-# x (pledged delegates its candidate won there) / `pledged` below
-# (config/scoring.yml, lib/dividends.js). The validator rejects a results file
+# A candidate's dividend for one contest is points.scale x
+# results.delegate_payout x (pledged delegates won there) / `pledged` below
+# (config/scoring.yml, lib/dividends.js), paid to the team that rostered the
+# candidate in the week of the contest. The validator rejects a results file
 # whose contests hand out more pledged delegates than a party has.
 #
 # Both totals are the 2024 figures until the Chair confirms the 2028 ones.
@@ -75,42 +92,31 @@ delegates:
     note: "bound delegates; 2024 figure; the Chair confirms once the 2028 rules and state allocations are final"
 
 # -----------------------------------------------------------------------------
-# Holdings per delegate per ballot
+# Rosters (design section 6) — the Chair's decision of 2026-12-07
 # -----------------------------------------------------------------------------
-# At least `min` and at most `max` stakes, with at least `party_min` from each
-# OPEN party. After a party closes, party_min applies only to the open one.
+# No slots. A roster holds UP TO `max` candidates, and at every moment after
+# the draft at least `min_per_party` of each party. Every rostered candidate
+# scores every week. A draft purchase, waiver claim or trade that would break
+# either rule is refused (lib/auction_draft.js, lib/waivers.js, lib/trades.js;
+# lib/rosters.js rosterProblem).
 # -----------------------------------------------------------------------------
-holdings:
-  min: 2
-  max: 3
-  party_min: 1
-
-# Pledge Cards: the sealed bid sheet each delegate submits per ballot.
-cards:
-  # Bids per card, ordered by preference.
-  max_bids: 8
+roster:
+  max: 8
+  min_per_party: 1
 
 # -----------------------------------------------------------------------------
-# Calendar
+# Calendar (design section 13)
 # -----------------------------------------------------------------------------
-# An explicit list of ballots. A rogue New Hampshire or Iowa date is a config
-# edit here, never a code change. lib/calendar.js buildBallots() reads this and
-# derives every window; nothing else computes a date.
+# All dates are civil America/New_York. lib/calendar.js derives every lock and
+# window from this block (buildWeeks, draftWindow); nothing else computes a
+# date. A holiday move is a config edit (weeks.moves), never a code change.
 #
-# price_lock is a civil DATE in America/New_York. The lock is the END of that
-# day (23:59:59 ET): a price dated that day counts, the next day's does not.
-# A datetime (YYYY-MM-DDTHH:MM) may be given instead to lock at a specific time.
+# A lock date is the END of that day (Friday 23:59:59 ET): a price dated that
+# day counts, the next day's does not. Lock 0 fixes the opening prices and
+# scores nothing; week k (k >= 1) is (lock k-1, lock k]. The claim deadline is
+# claim_time on each lock day: claims and trade acceptances close then.
 #
-# commit_deadline / reveal_deadline may be omitted for a ballot, in which case
-# they are derived from `defaults`: commit = lock day + 2 days at 21:00, reveal =
-# commit + 1 day at 21:00. They are written out below so the Chair can read the
-# whole season in one place.
-#
-# `parties` on a ballot marks it as that party's LAST scheduled ballot (a party
-# may close earlier on the presumptive threshold, design section 7). A party not
-# marked anywhere closes at the final ballot in the list.
-#
-# Every ballot is `proposed` until the Chair confirms it.
+# Every entry is `proposed` until the Chair confirms it.
 # -----------------------------------------------------------------------------
 calendar:
   timezone: America/New_York
@@ -118,75 +124,36 @@ calendar:
   # not an error, because a holiday move is legitimate.
   lock_weekday: friday
 
-  defaults:
-    commit_after_lock_days: 2
-    commit_time: "21:00"
-    reveal_after_commit_days: 1
-    reveal_time: "21:00"
+  # The draft. The draft-pool lock seals league/prices/draft.yml: who can be
+  # bought, each candidate's minimum bid, and the auction board's prices (they
+  # score nothing). Team ids are claimed before signup_deadline, so the register
+  # is closed before anyone can know the nomination order. The auction is run
+  # live on a call and recorded in league/draft.yml by held_by, before lock 0.
+  draft:
+    pool_lock: 2027-01-01
+    signup_deadline: 2027-01-01T21:00
+    held_by: 2027-01-07T21:00
+    status: proposed
 
-  ballots:
-    # Season opener, before an early-January announcement window.
-    - label: First Ballot
-      price_lock: 2026-12-11
-      commit_deadline: 2026-12-13T21:00
-      reveal_deadline: 2026-12-14T21:00
-      status: proposed
-    # After the year-end FEC reports (due Jan 31).
-    - label: Second Ballot
-      price_lock: 2027-02-12
-      commit_deadline: 2027-02-14T21:00
-      reveal_deadline: 2027-02-15T21:00
-      status: proposed
-    # After the Q1 FEC reports (Apr 15).
-    - label: Third Ballot
-      price_lock: 2027-04-23
-      commit_deadline: 2027-04-25T21:00
-      reveal_deadline: 2027-04-26T21:00
-      status: proposed
-    # After the Q2 FEC reports (Jul 15); around the likely first debates.
-    - label: Fourth Ballot
-      price_lock: 2027-07-23
-      commit_deadline: 2027-07-25T21:00
-      reveal_deadline: 2027-07-26T21:00
-      status: proposed
-    # After the Q3 FEC reports (Oct 15); the first dropouts.
-    - label: Fifth Ballot
-      price_lock: 2027-10-22
-      commit_deadline: 2027-10-24T21:00
-      reveal_deadline: 2027-10-25T21:00
-      status: proposed
-    # Before the Republican Iowa caucuses and the Democratic South Carolina primary.
-    - label: Sixth Ballot
-      price_lock: 2028-01-07
-      commit_deadline: 2028-01-09T21:00
-      reveal_deadline: 2028-01-10T21:00
-      status: proposed
-    # After Iowa (R), South Carolina (D) and Nevada (D).
-    - label: Seventh Ballot
-      price_lock: 2028-02-04
-      commit_deadline: 2028-02-06T21:00
-      reveal_deadline: 2028-02-07T21:00
-      status: proposed
-    # Super Tuesday eve.
-    - label: Eighth Ballot
-      price_lock: 2028-03-03
-      commit_deadline: 2028-03-05T21:00
-      reveal_deadline: 2028-03-06T21:00
-      status: proposed
-    # After the March contests.
-    - label: Ninth Ballot
-      price_lock: 2028-03-24
-      commit_deadline: 2028-03-26T21:00
-      reveal_deadline: 2028-03-27T21:00
-      status: proposed
-    # Last scheduled ballot for both parties. Stakes bought here are held to the
-    # Roll Call rather than cashed out.
-    - label: Tenth Ballot
-      price_lock: 2028-05-19
-      commit_deadline: 2028-05-21T21:00
-      reveal_deadline: 2028-05-22T21:00
-      status: proposed
-      parties: [D, R]
+  # The weekly locks: first_lock is lock 0; then one every every_days days up
+  # to last_lock (a guard: extend it if a party is still unsettled). Lock
+  # indexes must fit the two-digit file tag (k <= 99). `moves` moves a lock to
+  # another day and keeps its index, e.g.
+  #   moves:
+  #     - {lock: 51, price_lock: 2027-12-30}
+  # (a move may also set claim_deadline; by default it is claim_time on the
+  # moved day).
+  weeks:
+    first_lock: 2027-01-08
+    every_days: 7
+    claim_time: "21:00"
+    last_lock: 2028-09-29
+    moves: []
+    status: proposed
+
+  # The last lock that processes trades: the Friday before Super Tuesday
+  # (2028-03-07). Must be a lock day. Proposed, like the weeks above.
+  trade_deadline: 2028-03-03
 
   # ---------------------------------------------------------------------------
   # Contest calendar — context for the site and the Floor Report, not itself scored.
@@ -196,7 +163,9 @@ calendar:
   # league/results.yml contest linked to it by `event` also pays the early-state
   # bonus (config/scoring.yml results.early_state_bonus) — the one way an event
   # here bears on scoring.
-  # The Roll Call follows each party's convention (design section 7).
+  # A party settles at the first lock after its nominee is recorded, normally
+  # just after its convention (design section 12); the weekly calendar must
+  # reach past both conventions.
   # ---------------------------------------------------------------------------
   events:
     - id: dem_south_carolina

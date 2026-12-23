@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import yaml from "js-yaml";
 import {
-  GDELT_ATTRIBUTION, WHY_MOVED_LABEL, poolFromPriceLock, heldCandidates, aliasFor, queryForCandidate,
+  GDELT_ATTRIBUTION, WHY_MOVED_LABEL, poolFromPriceLock, rosteredCandidates, aliasFor, queryForCandidate,
   mergeItems, monthKey, clusterItems, attachTags, feedFor, whyMoved, markOnOrBefore, fecBadges,
   attentionSeries, buildWireBundle,
 } from "../../lib/wire.js";
@@ -19,7 +19,7 @@ import {
 } from "../../scripts/ingesters/gdelt.mjs";
 import { fec as fecIngester, fetchFec, normaliseFec } from "../../scripts/ingesters/fec.mjs";
 import { pageviews, normalisePageviews, apiStamp, parseStamp, articleUrl } from "../../scripts/ingesters/wikipedia_pageviews.mjs";
-import { runWire, marksFromSnapshot, loadMarks, monthsBetween, latestBallotFile, renderWireModule } from "../../scripts/12_news_wire.mjs";
+import { runWire, marksFromSnapshot, loadMarks, monthsBetween, latestWeekFile, renderWireModule } from "../../scripts/12_news_wire.mjs";
 import { loadConfigs, paths } from "../../scripts/lib/io.js";
 
 const CFG = loadConfigs();
@@ -54,9 +54,10 @@ test("the pool is read from a price lock, list or record, and excludes ineligibl
   assert.deepEqual(poolFromPriceLock(null), []);
 });
 
-test("held candidates come from a resolved ballot's sold lots", () => {
-  const doc = { lots: [{ candidate: "D-ZZALPHA", winner: "m1" }, { candidate: "R-ZZBRAVO", winner: null }, { candidate: "D-ZZALPHA", winner: "m2" }] };
-  assert.deepEqual(heldCandidates(doc), ["D-ZZALPHA"]);
+test("rostered candidates come from the latest roster file", () => {
+  const doc = { week: 3, teams: [{ team: "m1", candidates: [{ candidate: "D-ZZALPHA" }] }, { team: "m2", candidates: [] }] };
+  assert.deepEqual(rosteredCandidates(doc), ["D-ZZALPHA"]);
+  assert.deepEqual(rosteredCandidates(null), []);
 });
 
 test("ONLY A CHAIR-CONFIRMED ALIAS SUPPLIES AN FEC ID, AN ARTICLE OR A QUERY OVERRIDE", () => {
@@ -86,7 +87,7 @@ test("aliasFor reads the league/aliases.yml schema (lib/aliases.js): label, fec 
 });
 
 test("the pool reads lib/market.js's lock record: candidates keyed by id with label and eligible", () => {
-  const pool = poolFromPriceLock({ meta: { ballot: 1 }, candidates: {
+  const pool = poolFromPriceLock({ meta: { k: 1 }, candidates: {
     "D-ZZALPHA": { party: "D", label: "Zara Alpha", p: 0.22, eligible: true },
     "R-ZZBRAVO": { party: "R", label: "Zeke Bravo", p: { __na: true }, eligible: false },
   } });
@@ -364,7 +365,7 @@ const put = (dir, rel, data) => {
   writeFileSync(full, typeof data === "string" ? data : yaml.dump(data));
 };
 function seedLeague(dir) {
-  put(dir, "league/prices/ballot-01.yml", { meta: { ballot: 1 }, candidates: {
+  put(dir, "league/prices/week-01.yml", { meta: { k: 1 }, candidates: {
     "D-ZZALPHA": { party: "D", label: "Zara Alpha", eligible: true },
     "R-ZZBRAVO": { party: "R", label: "Zeke Bravo", eligible: true },
     "D-ZZCHARLIE": { party: "D", label: "Zoe Charlie", eligible: true },
@@ -375,7 +376,7 @@ function seedLeague(dir) {
     "R-ZZBRAVO": { party: "R", label: "Zeke Bravo", confirmed: true, fec: { candidate_id: "P00ZZ0002", confirmed: true }, news_query: '"Zeke Bravo" AND president' },
     "D-ZZCHARLIE": { party: "D", label: "Zoe Charlie", confirmed: false, fec: { candidate_id: "P00ZZ0003", confirmed: false } },
   } });
-  put(dir, "league/ballots/ballot-01.yml", { meta: { ballot: 1 }, lots: [{ lot_id: "L1", candidate: "D-ZZALPHA", winner: "m1" }, { lot_id: "L2", candidate: "R-ZZBRAVO", winner: null }] });
+  put(dir, "league/rosters/week-01.yml", { week: 1, teams: [{ team: "m1", faab: 100, candidates: [{ candidate: "D-ZZALPHA", party: "D", slot: "D", since_week: 1, via: "draft" }] }] });
   put(dir, "league/snapshots/daily/2026-12-03.yml", { date: "2026-12-03", marks: { "D-ZZALPHA": { mid: 0.22 }, "R-ZZBRAVO": { mid: 0.1 } } });
   put(dir, "league/snapshots/daily/2026-12-10.yml", { date: "2026-12-10", candidates: [{ id: "D-ZZALPHA", mark: 0.25 }, { candidate: "R-ZZBRAVO", mark: { __na: true } }] });
 }
@@ -471,7 +472,7 @@ test("a dry run writes nothing", async () => {
     assert.deepEqual(r.written, []);
     assert.equal(existsSync(join(dir, "league/news")), false);
     assert.equal(existsSync(join(dir, "generated")), false);
-    assert.equal(latestBallotFile(join(dir, "league/prices")).name, "ballot-01.yml");
+    assert.equal(latestWeekFile(join(dir, "league/prices")).name, "week-01.yml");
     assert.deepEqual(Object.keys(loadMarks(join(dir, "league/snapshots/daily"), "2026-12-01")).sort(), ["D-ZZALPHA", "R-ZZBRAVO"]);
   } finally {
     rmSync(dir, { recursive: true, force: true });

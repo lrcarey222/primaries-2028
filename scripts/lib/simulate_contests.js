@@ -5,14 +5,14 @@
    to scripts/lib/simulate.js (the market world and the bot delegates). It
    writes CONTEST RECORDS in exactly the shape the Chair records them in
    league/results.yml `contests` (config/schema/results.schema.js), and nothing
-   else: the dividend itself is paid by the real lib/economy.js scoreSeason()
+   else: the dividend itself is paid by the real lib/season.js scoreSeason()
    from those records (lib/dividends.js), so there is no second implementation
    of the payout here.
 
    THE SCHEDULE (config/scoring.yml calibration.simulation.contests.schedule).
-   Per party, a list of contests placed relative to the configured ballots:
-   `after_ballot: k, days: d` is lock_date(k) + d days (d = 0 is ON lock k's
-   day, so it belongs to the window that lock closes), and `share` is the
+   Per party, a list of contests placed relative to the weekly locks:
+   `after_lock: k, days: d` is lock_date(k) + d days (d = 0 is ON lock k's
+   day, so it belongs to the week that lock closes), and `share` is the
    fraction of the party's pledged delegates (config/league.yml delegates) at
    stake there, floored to whole delegates (at least one). Shares sum to at
    most 1.
@@ -47,12 +47,12 @@
    certification follows `revision_after_days` later that moves
    max(1, round(revision_shift x delegates)) delegates from one recipient to
    another live candidate, so dividend_adjustment rows (and the wealth floor on
-   a clawback) are exercised too.
+   a negative adjustment) are exercised too.
 
    Everything is FICTIONAL (ZZ candidates, synthetic contest ids). Deterministic:
    every draw comes from rngFor(seed). Pure: no IO.
    ============================================================================ */
-import { parseCivil, addDays, formatCivil, compareCivil } from "../../lib/calendar.js";
+import { parseCivil, addDays, formatCivil, compareCivil, weekAt } from "../../lib/calendar.js";
 import { rngFor } from "./simulate.js";
 
 const PARTY_WORD = { D: "Democratic", R: "Republican" };
@@ -86,9 +86,9 @@ export function earlyCounts(cfg) {
  * The synthetic contest calendar: [{id, event, party, label, date, total,
  * early}], in date order within each party. The first earlyCounts(cfg)[party]
  * of a party are early. Throws on a schedule that cannot be placed.
- * @param {object} args {cfg, calendar: buildBallots()}
+ * @param {object} args {cfg, weeks: buildWeeks()}
  */
-export function contestSchedule({ cfg, calendar }) {
+export function contestSchedule({ cfg, weeks }) {
   const { schedule } = knobs(cfg);
   const early = earlyCounts(cfg);
   const out = [];
@@ -100,8 +100,8 @@ export function contestSchedule({ cfg, calendar }) {
     if (shares > 1 + Number.EPSILON * list.length)
       throw new Error(`calibration.simulation.contests.schedule.${party}: shares sum to ${shares}, more than 1`);
     const placed = list.map((e) => {
-      const b = calendar[e.after_ballot - 1];
-      if (!b) throw new Error(`calibration.simulation.contests.schedule.${party}: after_ballot ${e.after_ballot} is not a configured ballot`);
+      const b = weekAt(weeks, e.after_lock);
+      if (!b) throw new Error(`calibration.simulation.contests.schedule.${party}: after_lock ${e.after_lock} is not a configured weekly lock`);
       const total = Math.floor(e.share * pledged);
       if (total < 1)
         throw new Error(`calibration.simulation.contests.schedule.${party}: share ${e.share} of ${pledged} is less than one whole delegate`);
@@ -132,10 +132,10 @@ export function contestSchedule({ cfg, calendar }) {
  * The synthetic schedule as config/league.yml `calendar.events` entries (kind
  * contest, one per synthetic contest, `early: true` on the early ones), in the
  * raw config shape buildEvents() reads.
- * @param {object} args {cfg, calendar: buildBallots()}
+ * @param {object} args {cfg, weeks: buildWeeks()}
  */
-export function contestEvents({ cfg, calendar }) {
-  return contestSchedule({ cfg, calendar }).map((s) => ({
+export function contestEvents({ cfg, weeks }) {
+  return contestSchedule({ cfg, weeks }).map((s) => ({
     id: s.event, label: s.label, kind: "contest", party: s.party, date: s.date, status: "confirmed",
     ...(s.early ? { early: true } : {}),
   }));
@@ -143,14 +143,17 @@ export function contestEvents({ cfg, calendar }) {
 
 /**
  * `cfg` with the synthetic contest events (contestEvents) IN PLACE OF the
- * configured calendar.events: the synthetic world has its own calendar, and the
- * scorer (lib/economy.js reads league.calendar.events) and the results.yml
+ * configured contest events: the synthetic world has its own primaries, and the
+ * scorer (lib/season.js reads league.calendar.events) and the results.yml
  * cross-checks (resultsContext) then resolve each simulated contest's `event`
- * link, and so its early-state bonus, from it. The ballots are untouched.
- * @param {object} args {cfg, calendar: buildBallots(cfg.league.calendar)}
+ * link, and so its early-state bonus, from it. The configured events that are
+ * not contests (the conventions, which date the nominations) are kept. The
+ * weeks are untouched.
+ * @param {object} args {cfg, weeks: buildWeeks(cfg.league.calendar)}
  */
-export function withContestEvents({ cfg, calendar }) {
-  const events = contestEvents({ cfg, calendar });
+export function withContestEvents({ cfg, weeks }) {
+  const kept = (cfg.league.calendar.events ?? []).filter((e) => e.kind !== "contest");
+  const events = [...contestEvents({ cfg, weeks }), ...kept];
   return { ...cfg, league: { ...cfg.league, calendar: { ...cfg.league.calendar, events } } };
 }
 
@@ -199,7 +202,7 @@ function liveField(world, party, t) {
  *
  * @param {object} args
  *   cfg       {league, scoring}
- *   calendar  buildBallots(league.calendar)
+ *   weeks     buildWeeks(league.calendar)
  *   world     scripts/lib/simulate.js makeWorld() output
  *   seed      string
  *   scripted  optional {revise: [contest ids]}: these contests always get a
@@ -209,7 +212,7 @@ function liveField(world, party, t) {
  *   contest_delegates, delegates, note?}]}]; `event` is the contest's
  *   contestEvents() id, and contest_delegates its whole total, on every revision
  */
-export function simulateContests({ cfg, calendar, world, seed, scripted = {} }) {
+export function simulateContests({ cfg, weeks, world, seed, scripted = {} }) {
   const k = knobs(cfg);
   const rng = rngFor(`${seed}:contests`);
   const revise = new Set(scripted.revise ?? []);
@@ -222,7 +225,7 @@ export function simulateContests({ cfg, calendar, world, seed, scripted = {} }) 
   };
   const keep = (alloc) => Object.fromEntries(Object.entries(alloc).filter(([, n]) => n > 0).sort(([a], [b]) => byId(a, b)));
   const out = [];
-  for (const s of contestSchedule({ cfg, calendar })) {
+  for (const s of contestSchedule({ cfg, weeks })) {
     const t = worldIndex(world, s.date);
     const field = t < 0 ? [] : liveField(world, s.party, t);
     const votes = field.map(([id, p]) => [id, p ** k.vote_power * Math.exp(k.vote_noise_logit * rng.normal())]);
@@ -264,12 +267,35 @@ export function simulateContests({ cfg, calendar, world, seed, scripted = {} }) 
 /**
  * The contests as the Chair would have recorded them by `moment` (an ET civil
  * datetime): only revisions recorded at or before it, and only contests with at
- * least one. Feeding scoreSeason() this at each lock keeps a simulated season
- * honest about what was known when each auction ran.
+ * least one. Sealing this into each lock (meta.contest_revisions) keeps a
+ * simulated season honest about what was known when each lock ran.
  */
 export function contestsKnownAt(contests, moment) {
   const at = parseCivil(moment);
   return contests
     .map((c) => ({ ...c, revisions: c.revisions.filter((r) => compareCivil(parseCivil(r.recorded_at), at) <= 0) }))
     .filter((c) => c.revisions.length);
+}
+
+/**
+ * The delegate midpoint: the first synthetic contest date by which every party
+ * has had at least half of its scheduled delegate share allocated (the last
+ * date of the schedule if none reaches half). The world's volatility peaks
+ * there (scripts/lib/simulate.js makeWorld peakDay): by then the primaries
+ * have usually picked the nominee.
+ * @param {object} args {cfg, weeks}
+ * @returns {string|null} a civil date
+ */
+export function peakDay({ cfg, weeks }) {
+  const all = contestSchedule({ cfg, weeks });
+  if (!all.length) return null;
+  const HALF = 0.5;
+  const dates = [...new Set(all.map((c) => c.date))].sort();
+  const parties = [...new Set(all.map((c) => c.party))];
+  const total = Object.fromEntries(parties.map((p) => [p, all.filter((c) => c.party === p).reduce((a, c) => a + c.total, 0)]));
+  for (const d of dates) {
+    const done = parties.every((p) => all.filter((c) => c.party === p && c.date <= d).reduce((a, c) => a + c.total, 0) >= HALF * total[p]);
+    if (done) return d;
+  }
+  return dates[dates.length - 1];
 }

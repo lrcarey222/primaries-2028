@@ -3,7 +3,7 @@
 
    GUARDRAIL 1 (docs/design.md section 10.1): no candidate-id-shaped token
    (D-ABC..., R-ABC...) except the fixture prefix ZZ, and no percent-like literal,
-   in lib/, hand-written config/*.yml, or browser code (site/, pledge/). Fixtures
+   in lib/, hand-written config/*.yml, or browser code (site/, team/). Fixtures
    may only use ZZ candidate ids. Generated files are exempt: they are written
    from ingested data, which is where real names belong. */
 import { test } from "node:test";
@@ -202,7 +202,11 @@ function walk(dir, exts) {
 }
 
 const CONFIG_YML = readdirSync(paths.config()).filter((f) => f.endsWith(".yml")).map((f) => paths.config(f));
-const BROWSER_DIRS = ["site", "pledge"].map((d) => paths.from(d));
+const BROWSER_DIRS = ["site", "team"].map((d) => paths.from(d));
+
+test("every browser dir the guardrails scan exists (a renamed folder cannot drop out of the scan)", () => {
+  for (const d of BROWSER_DIRS) assert.ok(existsSync(d), d);
+});
 const BROWSER_CODE = BROWSER_DIRS.flatMap((d) => walk(d, [".js", ".mjs", ".html"]))
   .filter((f) => !isGenerated(readText(f)));
 const FIXTURES = walk(paths.fixtures(), [".yml", ".yaml", ".json"]);

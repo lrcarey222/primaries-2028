@@ -119,10 +119,14 @@ test("matchPredictit: an ambiguous surname is not matched", () => {
   assert.equal(unmatched.length, 1);
 });
 
-test("the shipped league/aliases.yml template is valid and empty", () => {
+test("the shipped league/aliases.yml is valid and every confirmed entry is signed off", () => {
+  // The daily job and the price lock add live proposals (confirmed: false), so
+  // the file is not empty once the league is running; only the Chair confirms.
   const doc = readYaml(paths.league("aliases.yml"));
   assert.ok(validate(aliasesSchema, doc).ok);
-  assert.equal(doc.candidates, null);
+  for (const [id, entry] of Object.entries(doc.candidates ?? {})) {
+    if (entry.confirmed) assert.ok(entry.confirmed_by && entry.confirmed_at, `${id} is confirmed without a sign-off`);
+  }
 });
 
 test("aliasesSchema rejects unknown keys, bad ids and a non-boolean confirmed", () => {

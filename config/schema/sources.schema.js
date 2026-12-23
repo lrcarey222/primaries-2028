@@ -100,13 +100,13 @@ export function crossChecks(cfg, context = {}) {
   const verifiedScoring = entries.filter(([, s]) => s.status === "verified" && s.kind === "probability" && s.role === "scoring");
   if (verifiedScoring.length === 0)
     E(`no verified probability source has role "scoring", so no reference price can be computed and no ` +
-      `ballot can lock.`);
+      `weekly price lock can be sealed.`);
 
-  /* --- the Roll Call needs a results source --- */
+  /* --- settlement (recording a party's nominee) needs a results source --- */
   const results = entries.filter(([, s]) => s.kind === "results" && s.status === "verified");
   if (results.length === 0)
-    E(`no results source is verified. The Roll Call cannot settle without one — commissioner_manual is the ` +
-      `always-available backstop and should stay verified.`);
+    E(`no results source is verified. A party cannot settle (the Chair recording its nominee) without one — ` +
+      `commissioner_manual is the always-available backstop and should stay verified.`);
 
   /* --- cross-references from scoring.yml --- */
   const scoring = context.scoring;

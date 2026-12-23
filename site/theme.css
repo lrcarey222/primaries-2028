@@ -1,10 +1,10 @@
 /* ============================================================================
    Superdelegates — the CONVENTION theme. One token set for the whole league.
    ----------------------------------------------------------------------------
-   Loaded first by every site page (then site/site.css) and by the Pledge Card
-   (pledge/index.html links ../site/theme.css, then pledge/styles.css). Both
-   single-file bundles inline it, so the site and the Pledge Card cannot drift
-   apart. Every colour in the league lives HERE: site.css and pledge/styles.css
+   Loaded first by every site page (then site/site.css) and by the My Team page
+   (team/index.html links ../site/theme.css, then team/styles.css). Both
+   single-file bundles inline it, so the site and the My Team page cannot drift
+   apart. Every colour in the league lives HERE: site.css and team/styles.css
    use var(--…) only (tests/unit/theme.test.mjs).
 
    A national-convention floor: white paper, Old Glory Blue and Old Glory Red,
@@ -186,7 +186,7 @@ a:hover { color: var(--link-hover); }
 code { font-family: var(--mono); font-size: .88em; overflow-wrap: anywhere; }
 
 /* ---------------------------------------------------------------- warnings (off-theme) */
-/* The rehearsal banner (site) and the DEMO banner (Pledge Card): caution
+/* The rehearsal banner (site) and the DEMO banner (My Team page): caution
    yellow between two hazard-striped edges, the same in both modes. */
 .rehearsal-banner, .banner.demo {
   color: var(--caution-ink);

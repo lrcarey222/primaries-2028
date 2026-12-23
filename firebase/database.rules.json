@@ -3,19 +3,19 @@
     ".read": false,
     ".write": false,
     "superdelegates": {
-      "claimed_ids": {
+      "team_ids": {
         ".read": "auth != null && auth.token.email_verified === true",
-        "$id": {
-          ".write": "auth != null && auth.token.email_verified === true && !data.exists() && newData.exists() && now < 1797213600000",
-          ".validate": "newData.isString() && newData.val() === auth.uid && $id.matches(/^[A-Za-z][A-Za-z0-9_-]*$/) && $id.length <= 32 && newData.parent().parent().child('claims').child(auth.uid).child('id').val() === $id"
+        "$team": {
+          ".write": "auth != null && auth.token.email_verified === true && !data.exists() && newData.exists() && now < 1798855200000",
+          ".validate": "newData.isString() && newData.val() === auth.uid && $team.matches(/^[A-Za-z][A-Za-z0-9_-]*$/) && $team.length <= 32 && newData.parent().parent().child('signups').child(auth.uid).child('team').val() === $team"
         }
       },
-      "claims": {
+      "signups": {
         ".read": "auth != null && auth.token.email_verified === true",
         "$uid": {
-          ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && !data.exists() && newData.exists() && now < 1797213600000",
-          ".validate": "newData.hasChildren(['id', 'name', 'at']) && newData.parent().parent().child('claimed_ids').child(newData.child('id').val()).val() === $uid",
-          "id": {
+          ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && !data.exists() && newData.exists() && now < 1798855200000",
+          ".validate": "newData.hasChildren(['team', 'name', 'at']) && newData.parent().parent().child('team_ids').child(newData.child('team').val()).val() === $uid",
+          "team": {
             ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z][A-Za-z0-9_-]*$/) && newData.val().length <= 32"
           },
           "name": {
@@ -29,490 +29,101 @@
           }
         }
       },
-      "ballots": {
-        "b01": {
-          "commits": {
-            ".read": true,
-            "$uid": {
-              ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && newData.exists() && now >= 1797051600000 && now < 1797213600000",
-              ".validate": "newData.hasChildren(['manager', 'commitment', 'at']) && newData.child('manager').val() === root.child('superdelegates').child('claims').child($uid).child('id').val()",
-              "manager": {
-                ".validate": "newData.isString()"
-              },
-              "commitment": {
-                ".validate": "newData.isString() && newData.val().length === 64 && newData.val().matches(/^[0-9a-f]+$/)"
-              },
-              "at": {
-                ".validate": "newData.val() === now"
-              },
-              "$other": {
-                ".validate": false
-              }
+      "waivers": {
+        "$week": {
+          ".read": "($week === 'w01' && now >= 1800064800000) || ($week === 'w02' && now >= 1800669600000) || ($week === 'w03' && now >= 1801274400000) || ($week === 'w04' && now >= 1801879200000) || ($week === 'w05' && now >= 1802484000000) || ($week === 'w06' && now >= 1803088800000) || ($week === 'w07' && now >= 1803693600000) || ($week === 'w08' && now >= 1804298400000) || ($week === 'w09' && now >= 1804903200000) || ($week === 'w10' && now >= 1805504400000) || ($week === 'w11' && now >= 1806109200000) || ($week === 'w12' && now >= 1806714000000) || ($week === 'w13' && now >= 1807318800000) || ($week === 'w14' && now >= 1807923600000) || ($week === 'w15' && now >= 1808528400000) || ($week === 'w16' && now >= 1809133200000) || ($week === 'w17' && now >= 1809738000000) || ($week === 'w18' && now >= 1810342800000) || ($week === 'w19' && now >= 1810947600000) || ($week === 'w20' && now >= 1811552400000) || ($week === 'w21' && now >= 1812157200000) || ($week === 'w22' && now >= 1812762000000) || ($week === 'w23' && now >= 1813366800000) || ($week === 'w24' && now >= 1813971600000) || ($week === 'w25' && now >= 1814576400000) || ($week === 'w26' && now >= 1815181200000) || ($week === 'w27' && now >= 1815786000000) || ($week === 'w28' && now >= 1816390800000) || ($week === 'w29' && now >= 1816995600000) || ($week === 'w30' && now >= 1817600400000) || ($week === 'w31' && now >= 1818205200000) || ($week === 'w32' && now >= 1818810000000) || ($week === 'w33' && now >= 1819414800000) || ($week === 'w34' && now >= 1820019600000) || ($week === 'w35' && now >= 1820624400000) || ($week === 'w36' && now >= 1821229200000) || ($week === 'w37' && now >= 1821834000000) || ($week === 'w38' && now >= 1822438800000) || ($week === 'w39' && now >= 1823043600000) || ($week === 'w40' && now >= 1823648400000) || ($week === 'w41' && now >= 1824253200000) || ($week === 'w42' && now >= 1824858000000) || ($week === 'w43' && now >= 1825462800000) || ($week === 'w44' && now >= 1826071200000) || ($week === 'w45' && now >= 1826676000000) || ($week === 'w46' && now >= 1827280800000) || ($week === 'w47' && now >= 1827885600000) || ($week === 'w48' && now >= 1828490400000) || ($week === 'w49' && now >= 1829095200000) || ($week === 'w50' && now >= 1829700000000) || ($week === 'w51' && now >= 1830304800000) || ($week === 'w52' && now >= 1830909600000) || ($week === 'w53' && now >= 1831514400000) || ($week === 'w54' && now >= 1832119200000) || ($week === 'w55' && now >= 1832724000000) || ($week === 'w56' && now >= 1833328800000) || ($week === 'w57' && now >= 1833933600000) || ($week === 'w58' && now >= 1834538400000) || ($week === 'w59' && now >= 1835143200000) || ($week === 'w60' && now >= 1835748000000) || ($week === 'w61' && now >= 1836352800000) || ($week === 'w62' && now >= 1836954000000) || ($week === 'w63' && now >= 1837558800000) || ($week === 'w64' && now >= 1838163600000) || ($week === 'w65' && now >= 1838768400000) || ($week === 'w66' && now >= 1839373200000) || ($week === 'w67' && now >= 1839978000000) || ($week === 'w68' && now >= 1840582800000) || ($week === 'w69' && now >= 1841187600000) || ($week === 'w70' && now >= 1841792400000) || ($week === 'w71' && now >= 1842397200000) || ($week === 'w72' && now >= 1843002000000) || ($week === 'w73' && now >= 1843606800000) || ($week === 'w74' && now >= 1844211600000) || ($week === 'w75' && now >= 1844816400000) || ($week === 'w76' && now >= 1845421200000) || ($week === 'w77' && now >= 1846026000000) || ($week === 'w78' && now >= 1846630800000) || ($week === 'w79' && now >= 1847235600000) || ($week === 'w80' && now >= 1847840400000) || ($week === 'w81' && now >= 1848445200000) || ($week === 'w82' && now >= 1849050000000) || ($week === 'w83' && now >= 1849654800000) || ($week === 'w84' && now >= 1850259600000) || ($week === 'w85' && now >= 1850864400000) || ($week === 'w86' && now >= 1851469200000) || ($week === 'w87' && now >= 1852074000000) || ($week === 'w88' && now >= 1852678800000) || ($week === 'w89' && now >= 1853283600000) || ($week === 'w90' && now >= 1853888400000)",
+          "$uid": {
+            ".read": "auth != null && auth.token.email_verified === true && auth.uid === $uid",
+            ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && newData.exists() && (($week === 'w01' && now >= 1799470800000 && now < 1800064800000) || ($week === 'w02' && now >= 1800075600000 && now < 1800669600000) || ($week === 'w03' && now >= 1800680400000 && now < 1801274400000) || ($week === 'w04' && now >= 1801285200000 && now < 1801879200000) || ($week === 'w05' && now >= 1801890000000 && now < 1802484000000) || ($week === 'w06' && now >= 1802494800000 && now < 1803088800000) || ($week === 'w07' && now >= 1803099600000 && now < 1803693600000) || ($week === 'w08' && now >= 1803704400000 && now < 1804298400000) || ($week === 'w09' && now >= 1804309200000 && now < 1804903200000) || ($week === 'w10' && now >= 1804914000000 && now < 1805504400000) || ($week === 'w11' && now >= 1805515200000 && now < 1806109200000) || ($week === 'w12' && now >= 1806120000000 && now < 1806714000000) || ($week === 'w13' && now >= 1806724800000 && now < 1807318800000) || ($week === 'w14' && now >= 1807329600000 && now < 1807923600000) || ($week === 'w15' && now >= 1807934400000 && now < 1808528400000) || ($week === 'w16' && now >= 1808539200000 && now < 1809133200000) || ($week === 'w17' && now >= 1809144000000 && now < 1809738000000) || ($week === 'w18' && now >= 1809748800000 && now < 1810342800000) || ($week === 'w19' && now >= 1810353600000 && now < 1810947600000) || ($week === 'w20' && now >= 1810958400000 && now < 1811552400000) || ($week === 'w21' && now >= 1811563200000 && now < 1812157200000) || ($week === 'w22' && now >= 1812168000000 && now < 1812762000000) || ($week === 'w23' && now >= 1812772800000 && now < 1813366800000) || ($week === 'w24' && now >= 1813377600000 && now < 1813971600000) || ($week === 'w25' && now >= 1813982400000 && now < 1814576400000) || ($week === 'w26' && now >= 1814587200000 && now < 1815181200000) || ($week === 'w27' && now >= 1815192000000 && now < 1815786000000) || ($week === 'w28' && now >= 1815796800000 && now < 1816390800000) || ($week === 'w29' && now >= 1816401600000 && now < 1816995600000) || ($week === 'w30' && now >= 1817006400000 && now < 1817600400000) || ($week === 'w31' && now >= 1817611200000 && now < 1818205200000) || ($week === 'w32' && now >= 1818216000000 && now < 1818810000000) || ($week === 'w33' && now >= 1818820800000 && now < 1819414800000) || ($week === 'w34' && now >= 1819425600000 && now < 1820019600000) || ($week === 'w35' && now >= 1820030400000 && now < 1820624400000) || ($week === 'w36' && now >= 1820635200000 && now < 1821229200000) || ($week === 'w37' && now >= 1821240000000 && now < 1821834000000) || ($week === 'w38' && now >= 1821844800000 && now < 1822438800000) || ($week === 'w39' && now >= 1822449600000 && now < 1823043600000) || ($week === 'w40' && now >= 1823054400000 && now < 1823648400000) || ($week === 'w41' && now >= 1823659200000 && now < 1824253200000) || ($week === 'w42' && now >= 1824264000000 && now < 1824858000000) || ($week === 'w43' && now >= 1824868800000 && now < 1825462800000) || ($week === 'w44' && now >= 1825473600000 && now < 1826071200000) || ($week === 'w45' && now >= 1826082000000 && now < 1826676000000) || ($week === 'w46' && now >= 1826686800000 && now < 1827280800000) || ($week === 'w47' && now >= 1827291600000 && now < 1827885600000) || ($week === 'w48' && now >= 1827896400000 && now < 1828490400000) || ($week === 'w49' && now >= 1828501200000 && now < 1829095200000) || ($week === 'w50' && now >= 1829106000000 && now < 1829700000000) || ($week === 'w51' && now >= 1829710800000 && now < 1830304800000) || ($week === 'w52' && now >= 1830315600000 && now < 1830909600000) || ($week === 'w53' && now >= 1830920400000 && now < 1831514400000) || ($week === 'w54' && now >= 1831525200000 && now < 1832119200000) || ($week === 'w55' && now >= 1832130000000 && now < 1832724000000) || ($week === 'w56' && now >= 1832734800000 && now < 1833328800000) || ($week === 'w57' && now >= 1833339600000 && now < 1833933600000) || ($week === 'w58' && now >= 1833944400000 && now < 1834538400000) || ($week === 'w59' && now >= 1834549200000 && now < 1835143200000) || ($week === 'w60' && now >= 1835154000000 && now < 1835748000000) || ($week === 'w61' && now >= 1835758800000 && now < 1836352800000) || ($week === 'w62' && now >= 1836363600000 && now < 1836954000000) || ($week === 'w63' && now >= 1836964800000 && now < 1837558800000) || ($week === 'w64' && now >= 1837569600000 && now < 1838163600000) || ($week === 'w65' && now >= 1838174400000 && now < 1838768400000) || ($week === 'w66' && now >= 1838779200000 && now < 1839373200000) || ($week === 'w67' && now >= 1839384000000 && now < 1839978000000) || ($week === 'w68' && now >= 1839988800000 && now < 1840582800000) || ($week === 'w69' && now >= 1840593600000 && now < 1841187600000) || ($week === 'w70' && now >= 1841198400000 && now < 1841792400000) || ($week === 'w71' && now >= 1841803200000 && now < 1842397200000) || ($week === 'w72' && now >= 1842408000000 && now < 1843002000000) || ($week === 'w73' && now >= 1843012800000 && now < 1843606800000) || ($week === 'w74' && now >= 1843617600000 && now < 1844211600000) || ($week === 'w75' && now >= 1844222400000 && now < 1844816400000) || ($week === 'w76' && now >= 1844827200000 && now < 1845421200000) || ($week === 'w77' && now >= 1845432000000 && now < 1846026000000) || ($week === 'w78' && now >= 1846036800000 && now < 1846630800000) || ($week === 'w79' && now >= 1846641600000 && now < 1847235600000) || ($week === 'w80' && now >= 1847246400000 && now < 1847840400000) || ($week === 'w81' && now >= 1847851200000 && now < 1848445200000) || ($week === 'w82' && now >= 1848456000000 && now < 1849050000000) || ($week === 'w83' && now >= 1849060800000 && now < 1849654800000) || ($week === 'w84' && now >= 1849665600000 && now < 1850259600000) || ($week === 'w85' && now >= 1850270400000 && now < 1850864400000) || ($week === 'w86' && now >= 1850875200000 && now < 1851469200000) || ($week === 'w87' && now >= 1851480000000 && now < 1852074000000) || ($week === 'w88' && now >= 1852084800000 && now < 1852678800000) || ($week === 'w89' && now >= 1852689600000 && now < 1853283600000) || ($week === 'w90' && now >= 1853294400000 && now < 1853888400000))",
+            ".validate": "newData.hasChildren(['team', 'claims', 'at']) && root.child('superdelegates').child('team_ids').child(newData.child('team').val()).val() === $uid",
+            "team": {
+              ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z][A-Za-z0-9_-]*$/) && newData.val().length <= 32"
+            },
+            "claims": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 1504"
+            },
+            "at": {
+              ".validate": "newData.val() === now"
+            },
+            "$other": {
+              ".validate": false
             }
-          },
-          "reveals": {
-            ".read": "now >= 1797300000000",
-            "$uid": {
-              ".read": "auth != null && auth.token.email_verified === true && auth.uid === $uid",
-              ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && newData.exists() && now >= 1797213600000 && now < 1797300000000",
-              ".validate": "newData.hasChildren(['manager', 'card', 'salt', 'at']) && newData.child('manager').val() === root.child('superdelegates').child('claims').child($uid).child('id').val() && root.child('superdelegates').child('ballots').child('b01').child('commits').child($uid).exists()",
-              "manager": {
-                ".validate": "newData.isString()"
-              },
-              "card": {
-                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 1120"
-              },
-              "salt": {
-                ".validate": "newData.isString() && newData.val().length === 32 && newData.val().matches(/^[0-9a-f]+$/)"
-              },
-              "at": {
-                ".validate": "newData.val() === now"
-              },
-              "$other": {
-                ".validate": false
-              }
-            }
-          },
-          "$other": {
-            ".read": false,
-            ".write": false
           }
-        },
-        "b02": {
-          "commits": {
-            ".read": true,
-            "$uid": {
-              ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && newData.exists() && now >= 1802494800000 && now < 1802656800000",
-              ".validate": "newData.hasChildren(['manager', 'commitment', 'at']) && newData.child('manager').val() === root.child('superdelegates').child('claims').child($uid).child('id').val()",
-              "manager": {
-                ".validate": "newData.isString()"
+        }
+      },
+      "offers": {
+        "$week": {
+          ".read": "($week === 'w01' && now >= 1800064800000) || ($week === 'w02' && now >= 1800669600000) || ($week === 'w03' && now >= 1801274400000) || ($week === 'w04' && now >= 1801879200000) || ($week === 'w05' && now >= 1802484000000) || ($week === 'w06' && now >= 1803088800000) || ($week === 'w07' && now >= 1803693600000) || ($week === 'w08' && now >= 1804298400000) || ($week === 'w09' && now >= 1804903200000) || ($week === 'w10' && now >= 1805504400000) || ($week === 'w11' && now >= 1806109200000) || ($week === 'w12' && now >= 1806714000000) || ($week === 'w13' && now >= 1807318800000) || ($week === 'w14' && now >= 1807923600000) || ($week === 'w15' && now >= 1808528400000) || ($week === 'w16' && now >= 1809133200000) || ($week === 'w17' && now >= 1809738000000) || ($week === 'w18' && now >= 1810342800000) || ($week === 'w19' && now >= 1810947600000) || ($week === 'w20' && now >= 1811552400000) || ($week === 'w21' && now >= 1812157200000) || ($week === 'w22' && now >= 1812762000000) || ($week === 'w23' && now >= 1813366800000) || ($week === 'w24' && now >= 1813971600000) || ($week === 'w25' && now >= 1814576400000) || ($week === 'w26' && now >= 1815181200000) || ($week === 'w27' && now >= 1815786000000) || ($week === 'w28' && now >= 1816390800000) || ($week === 'w29' && now >= 1816995600000) || ($week === 'w30' && now >= 1817600400000) || ($week === 'w31' && now >= 1818205200000) || ($week === 'w32' && now >= 1818810000000) || ($week === 'w33' && now >= 1819414800000) || ($week === 'w34' && now >= 1820019600000) || ($week === 'w35' && now >= 1820624400000) || ($week === 'w36' && now >= 1821229200000) || ($week === 'w37' && now >= 1821834000000) || ($week === 'w38' && now >= 1822438800000) || ($week === 'w39' && now >= 1823043600000) || ($week === 'w40' && now >= 1823648400000) || ($week === 'w41' && now >= 1824253200000) || ($week === 'w42' && now >= 1824858000000) || ($week === 'w43' && now >= 1825462800000) || ($week === 'w44' && now >= 1826071200000) || ($week === 'w45' && now >= 1826676000000) || ($week === 'w46' && now >= 1827280800000) || ($week === 'w47' && now >= 1827885600000) || ($week === 'w48' && now >= 1828490400000) || ($week === 'w49' && now >= 1829095200000) || ($week === 'w50' && now >= 1829700000000) || ($week === 'w51' && now >= 1830304800000) || ($week === 'w52' && now >= 1830909600000) || ($week === 'w53' && now >= 1831514400000) || ($week === 'w54' && now >= 1832119200000) || ($week === 'w55' && now >= 1832724000000) || ($week === 'w56' && now >= 1833328800000) || ($week === 'w57' && now >= 1833933600000) || ($week === 'w58' && now >= 1834538400000) || ($week === 'w59' && now >= 1835143200000) || ($week === 'w60' && now >= 1835748000000) || ($week === 'w61' && now >= 1836352800000) || ($week === 'w62' && now >= 1836954000000) || ($week === 'w63' && now >= 1837558800000) || ($week === 'w64' && now >= 1838163600000) || ($week === 'w65' && now >= 1838768400000) || ($week === 'w66' && now >= 1839373200000) || ($week === 'w67' && now >= 1839978000000) || ($week === 'w68' && now >= 1840582800000) || ($week === 'w69' && now >= 1841187600000) || ($week === 'w70' && now >= 1841792400000) || ($week === 'w71' && now >= 1842397200000) || ($week === 'w72' && now >= 1843002000000) || ($week === 'w73' && now >= 1843606800000) || ($week === 'w74' && now >= 1844211600000) || ($week === 'w75' && now >= 1844816400000) || ($week === 'w76' && now >= 1845421200000) || ($week === 'w77' && now >= 1846026000000) || ($week === 'w78' && now >= 1846630800000) || ($week === 'w79' && now >= 1847235600000) || ($week === 'w80' && now >= 1847840400000) || ($week === 'w81' && now >= 1848445200000) || ($week === 'w82' && now >= 1849050000000) || ($week === 'w83' && now >= 1849654800000) || ($week === 'w84' && now >= 1850259600000) || ($week === 'w85' && now >= 1850864400000) || ($week === 'w86' && now >= 1851469200000) || ($week === 'w87' && now >= 1852074000000) || ($week === 'w88' && now >= 1852678800000) || ($week === 'w89' && now >= 1853283600000) || ($week === 'w90' && now >= 1853888400000)",
+          "$to": {
+            ".read": "auth != null && auth.token.email_verified === true && root.child('superdelegates').child('team_ids').child($to).val() === auth.uid",
+            "$id": {
+              ".read": "auth != null && auth.token.email_verified === true && root.child('superdelegates').child('team_ids').child(data.child('from').val()).val() === auth.uid",
+              ".write": "auth != null && auth.token.email_verified === true && !data.exists() && newData.exists() && (($week === 'w01' && now >= 1799470800000 && now < 1800064800000) || ($week === 'w02' && now >= 1800075600000 && now < 1800669600000) || ($week === 'w03' && now >= 1800680400000 && now < 1801274400000) || ($week === 'w04' && now >= 1801285200000 && now < 1801879200000) || ($week === 'w05' && now >= 1801890000000 && now < 1802484000000) || ($week === 'w06' && now >= 1802494800000 && now < 1803088800000) || ($week === 'w07' && now >= 1803099600000 && now < 1803693600000) || ($week === 'w08' && now >= 1803704400000 && now < 1804298400000) || ($week === 'w09' && now >= 1804309200000 && now < 1804903200000) || ($week === 'w10' && now >= 1804914000000 && now < 1805504400000) || ($week === 'w11' && now >= 1805515200000 && now < 1806109200000) || ($week === 'w12' && now >= 1806120000000 && now < 1806714000000) || ($week === 'w13' && now >= 1806724800000 && now < 1807318800000) || ($week === 'w14' && now >= 1807329600000 && now < 1807923600000) || ($week === 'w15' && now >= 1807934400000 && now < 1808528400000) || ($week === 'w16' && now >= 1808539200000 && now < 1809133200000) || ($week === 'w17' && now >= 1809144000000 && now < 1809738000000) || ($week === 'w18' && now >= 1809748800000 && now < 1810342800000) || ($week === 'w19' && now >= 1810353600000 && now < 1810947600000) || ($week === 'w20' && now >= 1810958400000 && now < 1811552400000) || ($week === 'w21' && now >= 1811563200000 && now < 1812157200000) || ($week === 'w22' && now >= 1812168000000 && now < 1812762000000) || ($week === 'w23' && now >= 1812772800000 && now < 1813366800000) || ($week === 'w24' && now >= 1813377600000 && now < 1813971600000) || ($week === 'w25' && now >= 1813982400000 && now < 1814576400000) || ($week === 'w26' && now >= 1814587200000 && now < 1815181200000) || ($week === 'w27' && now >= 1815192000000 && now < 1815786000000) || ($week === 'w28' && now >= 1815796800000 && now < 1816390800000) || ($week === 'w29' && now >= 1816401600000 && now < 1816995600000) || ($week === 'w30' && now >= 1817006400000 && now < 1817600400000) || ($week === 'w31' && now >= 1817611200000 && now < 1818205200000) || ($week === 'w32' && now >= 1818216000000 && now < 1818810000000) || ($week === 'w33' && now >= 1818820800000 && now < 1819414800000) || ($week === 'w34' && now >= 1819425600000 && now < 1820019600000) || ($week === 'w35' && now >= 1820030400000 && now < 1820624400000) || ($week === 'w36' && now >= 1820635200000 && now < 1821229200000) || ($week === 'w37' && now >= 1821240000000 && now < 1821834000000) || ($week === 'w38' && now >= 1821844800000 && now < 1822438800000) || ($week === 'w39' && now >= 1822449600000 && now < 1823043600000) || ($week === 'w40' && now >= 1823054400000 && now < 1823648400000) || ($week === 'w41' && now >= 1823659200000 && now < 1824253200000) || ($week === 'w42' && now >= 1824264000000 && now < 1824858000000) || ($week === 'w43' && now >= 1824868800000 && now < 1825462800000) || ($week === 'w44' && now >= 1825473600000 && now < 1826071200000) || ($week === 'w45' && now >= 1826082000000 && now < 1826676000000) || ($week === 'w46' && now >= 1826686800000 && now < 1827280800000) || ($week === 'w47' && now >= 1827291600000 && now < 1827885600000) || ($week === 'w48' && now >= 1827896400000 && now < 1828490400000) || ($week === 'w49' && now >= 1828501200000 && now < 1829095200000) || ($week === 'w50' && now >= 1829106000000 && now < 1829700000000) || ($week === 'w51' && now >= 1829710800000 && now < 1830304800000) || ($week === 'w52' && now >= 1830315600000 && now < 1830909600000) || ($week === 'w53' && now >= 1830920400000 && now < 1831514400000) || ($week === 'w54' && now >= 1831525200000 && now < 1832119200000) || ($week === 'w55' && now >= 1832130000000 && now < 1832724000000) || ($week === 'w56' && now >= 1832734800000 && now < 1833328800000) || ($week === 'w57' && now >= 1833339600000 && now < 1833933600000) || ($week === 'w58' && now >= 1833944400000 && now < 1834538400000) || ($week === 'w59' && now >= 1834549200000 && now < 1835143200000) || ($week === 'w60' && now >= 1835154000000 && now < 1835748000000)) && root.child('superdelegates').child('team_ids').child(newData.child('from').val()).val() === auth.uid",
+              ".validate": "newData.hasChildren(['from', 'to', 'terms', 'by', 'at']) && newData.child('to').val() === $to && newData.child('from').val() !== $to && $id.beginsWith(newData.child('from').val() + '-') && $id.matches(/-[0-9a-f]+$/) && $id.length === newData.child('from').val().length + 9 && newData.parent().parent().parent().parent().child('sent').child($week).child(newData.child('from').val()).child($id).val() === $to",
+              "from": {
+                ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z][A-Za-z0-9_-]*$/) && newData.val().length <= 32"
               },
-              "commitment": {
-                ".validate": "newData.isString() && newData.val().length === 64 && newData.val().matches(/^[0-9a-f]+$/)"
+              "to": {
+                ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z][A-Za-z0-9_-]*$/) && newData.val().length <= 32"
+              },
+              "terms": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 688"
+              },
+              "by": {
+                ".validate": "newData.val() === auth.uid"
               },
               "at": {
                 ".validate": "newData.val() === now"
+              },
+              "withdrawn_at": {
+                ".write": "auth != null && auth.token.email_verified === true && !data.exists() && newData.exists() && data.parent().exists() && (($week === 'w01' && now >= 1799470800000 && now < 1800064800000) || ($week === 'w02' && now >= 1800075600000 && now < 1800669600000) || ($week === 'w03' && now >= 1800680400000 && now < 1801274400000) || ($week === 'w04' && now >= 1801285200000 && now < 1801879200000) || ($week === 'w05' && now >= 1801890000000 && now < 1802484000000) || ($week === 'w06' && now >= 1802494800000 && now < 1803088800000) || ($week === 'w07' && now >= 1803099600000 && now < 1803693600000) || ($week === 'w08' && now >= 1803704400000 && now < 1804298400000) || ($week === 'w09' && now >= 1804309200000 && now < 1804903200000) || ($week === 'w10' && now >= 1804914000000 && now < 1805504400000) || ($week === 'w11' && now >= 1805515200000 && now < 1806109200000) || ($week === 'w12' && now >= 1806120000000 && now < 1806714000000) || ($week === 'w13' && now >= 1806724800000 && now < 1807318800000) || ($week === 'w14' && now >= 1807329600000 && now < 1807923600000) || ($week === 'w15' && now >= 1807934400000 && now < 1808528400000) || ($week === 'w16' && now >= 1808539200000 && now < 1809133200000) || ($week === 'w17' && now >= 1809144000000 && now < 1809738000000) || ($week === 'w18' && now >= 1809748800000 && now < 1810342800000) || ($week === 'w19' && now >= 1810353600000 && now < 1810947600000) || ($week === 'w20' && now >= 1810958400000 && now < 1811552400000) || ($week === 'w21' && now >= 1811563200000 && now < 1812157200000) || ($week === 'w22' && now >= 1812168000000 && now < 1812762000000) || ($week === 'w23' && now >= 1812772800000 && now < 1813366800000) || ($week === 'w24' && now >= 1813377600000 && now < 1813971600000) || ($week === 'w25' && now >= 1813982400000 && now < 1814576400000) || ($week === 'w26' && now >= 1814587200000 && now < 1815181200000) || ($week === 'w27' && now >= 1815192000000 && now < 1815786000000) || ($week === 'w28' && now >= 1815796800000 && now < 1816390800000) || ($week === 'w29' && now >= 1816401600000 && now < 1816995600000) || ($week === 'w30' && now >= 1817006400000 && now < 1817600400000) || ($week === 'w31' && now >= 1817611200000 && now < 1818205200000) || ($week === 'w32' && now >= 1818216000000 && now < 1818810000000) || ($week === 'w33' && now >= 1818820800000 && now < 1819414800000) || ($week === 'w34' && now >= 1819425600000 && now < 1820019600000) || ($week === 'w35' && now >= 1820030400000 && now < 1820624400000) || ($week === 'w36' && now >= 1820635200000 && now < 1821229200000) || ($week === 'w37' && now >= 1821240000000 && now < 1821834000000) || ($week === 'w38' && now >= 1821844800000 && now < 1822438800000) || ($week === 'w39' && now >= 1822449600000 && now < 1823043600000) || ($week === 'w40' && now >= 1823054400000 && now < 1823648400000) || ($week === 'w41' && now >= 1823659200000 && now < 1824253200000) || ($week === 'w42' && now >= 1824264000000 && now < 1824858000000) || ($week === 'w43' && now >= 1824868800000 && now < 1825462800000) || ($week === 'w44' && now >= 1825473600000 && now < 1826071200000) || ($week === 'w45' && now >= 1826082000000 && now < 1826676000000) || ($week === 'w46' && now >= 1826686800000 && now < 1827280800000) || ($week === 'w47' && now >= 1827291600000 && now < 1827885600000) || ($week === 'w48' && now >= 1827896400000 && now < 1828490400000) || ($week === 'w49' && now >= 1828501200000 && now < 1829095200000) || ($week === 'w50' && now >= 1829106000000 && now < 1829700000000) || ($week === 'w51' && now >= 1829710800000 && now < 1830304800000) || ($week === 'w52' && now >= 1830315600000 && now < 1830909600000) || ($week === 'w53' && now >= 1830920400000 && now < 1831514400000) || ($week === 'w54' && now >= 1831525200000 && now < 1832119200000) || ($week === 'w55' && now >= 1832130000000 && now < 1832724000000) || ($week === 'w56' && now >= 1832734800000 && now < 1833328800000) || ($week === 'w57' && now >= 1833339600000 && now < 1833933600000) || ($week === 'w58' && now >= 1833944400000 && now < 1834538400000) || ($week === 'w59' && now >= 1834549200000 && now < 1835143200000) || ($week === 'w60' && now >= 1835154000000 && now < 1835748000000)) && root.child('superdelegates').child('team_ids').child(data.parent().child('from').val()).val() === auth.uid && !root.child('superdelegates').child('accepted').child($week).child($id).exists()",
+                ".validate": "newData.val() === now && data.parent().exists()"
+              },
+              "declined_at": {
+                ".write": "auth != null && auth.token.email_verified === true && !data.exists() && newData.exists() && data.parent().exists() && (($week === 'w01' && now >= 1799470800000 && now < 1800064800000) || ($week === 'w02' && now >= 1800075600000 && now < 1800669600000) || ($week === 'w03' && now >= 1800680400000 && now < 1801274400000) || ($week === 'w04' && now >= 1801285200000 && now < 1801879200000) || ($week === 'w05' && now >= 1801890000000 && now < 1802484000000) || ($week === 'w06' && now >= 1802494800000 && now < 1803088800000) || ($week === 'w07' && now >= 1803099600000 && now < 1803693600000) || ($week === 'w08' && now >= 1803704400000 && now < 1804298400000) || ($week === 'w09' && now >= 1804309200000 && now < 1804903200000) || ($week === 'w10' && now >= 1804914000000 && now < 1805504400000) || ($week === 'w11' && now >= 1805515200000 && now < 1806109200000) || ($week === 'w12' && now >= 1806120000000 && now < 1806714000000) || ($week === 'w13' && now >= 1806724800000 && now < 1807318800000) || ($week === 'w14' && now >= 1807329600000 && now < 1807923600000) || ($week === 'w15' && now >= 1807934400000 && now < 1808528400000) || ($week === 'w16' && now >= 1808539200000 && now < 1809133200000) || ($week === 'w17' && now >= 1809144000000 && now < 1809738000000) || ($week === 'w18' && now >= 1809748800000 && now < 1810342800000) || ($week === 'w19' && now >= 1810353600000 && now < 1810947600000) || ($week === 'w20' && now >= 1810958400000 && now < 1811552400000) || ($week === 'w21' && now >= 1811563200000 && now < 1812157200000) || ($week === 'w22' && now >= 1812168000000 && now < 1812762000000) || ($week === 'w23' && now >= 1812772800000 && now < 1813366800000) || ($week === 'w24' && now >= 1813377600000 && now < 1813971600000) || ($week === 'w25' && now >= 1813982400000 && now < 1814576400000) || ($week === 'w26' && now >= 1814587200000 && now < 1815181200000) || ($week === 'w27' && now >= 1815192000000 && now < 1815786000000) || ($week === 'w28' && now >= 1815796800000 && now < 1816390800000) || ($week === 'w29' && now >= 1816401600000 && now < 1816995600000) || ($week === 'w30' && now >= 1817006400000 && now < 1817600400000) || ($week === 'w31' && now >= 1817611200000 && now < 1818205200000) || ($week === 'w32' && now >= 1818216000000 && now < 1818810000000) || ($week === 'w33' && now >= 1818820800000 && now < 1819414800000) || ($week === 'w34' && now >= 1819425600000 && now < 1820019600000) || ($week === 'w35' && now >= 1820030400000 && now < 1820624400000) || ($week === 'w36' && now >= 1820635200000 && now < 1821229200000) || ($week === 'w37' && now >= 1821240000000 && now < 1821834000000) || ($week === 'w38' && now >= 1821844800000 && now < 1822438800000) || ($week === 'w39' && now >= 1822449600000 && now < 1823043600000) || ($week === 'w40' && now >= 1823054400000 && now < 1823648400000) || ($week === 'w41' && now >= 1823659200000 && now < 1824253200000) || ($week === 'w42' && now >= 1824264000000 && now < 1824858000000) || ($week === 'w43' && now >= 1824868800000 && now < 1825462800000) || ($week === 'w44' && now >= 1825473600000 && now < 1826071200000) || ($week === 'w45' && now >= 1826082000000 && now < 1826676000000) || ($week === 'w46' && now >= 1826686800000 && now < 1827280800000) || ($week === 'w47' && now >= 1827291600000 && now < 1827885600000) || ($week === 'w48' && now >= 1827896400000 && now < 1828490400000) || ($week === 'w49' && now >= 1828501200000 && now < 1829095200000) || ($week === 'w50' && now >= 1829106000000 && now < 1829700000000) || ($week === 'w51' && now >= 1829710800000 && now < 1830304800000) || ($week === 'w52' && now >= 1830315600000 && now < 1830909600000) || ($week === 'w53' && now >= 1830920400000 && now < 1831514400000) || ($week === 'w54' && now >= 1831525200000 && now < 1832119200000) || ($week === 'w55' && now >= 1832130000000 && now < 1832724000000) || ($week === 'w56' && now >= 1832734800000 && now < 1833328800000) || ($week === 'w57' && now >= 1833339600000 && now < 1833933600000) || ($week === 'w58' && now >= 1833944400000 && now < 1834538400000) || ($week === 'w59' && now >= 1834549200000 && now < 1835143200000) || ($week === 'w60' && now >= 1835154000000 && now < 1835748000000)) && root.child('superdelegates').child('team_ids').child($to).val() === auth.uid && !root.child('superdelegates').child('accepted').child($week).child($id).exists()",
+                ".validate": "newData.val() === now && data.parent().exists()"
               },
               "$other": {
                 ".validate": false
               }
             }
-          },
-          "reveals": {
-            ".read": "now >= 1802743200000",
-            "$uid": {
-              ".read": "auth != null && auth.token.email_verified === true && auth.uid === $uid",
-              ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && newData.exists() && now >= 1802656800000 && now < 1802743200000",
-              ".validate": "newData.hasChildren(['manager', 'card', 'salt', 'at']) && newData.child('manager').val() === root.child('superdelegates').child('claims').child($uid).child('id').val() && root.child('superdelegates').child('ballots').child('b02').child('commits').child($uid).exists()",
-              "manager": {
-                ".validate": "newData.isString()"
-              },
-              "card": {
-                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 1120"
-              },
-              "salt": {
-                ".validate": "newData.isString() && newData.val().length === 32 && newData.val().matches(/^[0-9a-f]+$/)"
-              },
-              "at": {
-                ".validate": "newData.val() === now"
-              },
-              "$other": {
-                ".validate": false
-              }
-            }
-          },
-          "$other": {
-            ".read": false,
-            ".write": false
           }
-        },
-        "b03": {
-          "commits": {
-            ".read": true,
-            "$uid": {
-              ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && newData.exists() && now >= 1808539200000 && now < 1808701200000",
-              ".validate": "newData.hasChildren(['manager', 'commitment', 'at']) && newData.child('manager').val() === root.child('superdelegates').child('claims').child($uid).child('id').val()",
-              "manager": {
-                ".validate": "newData.isString()"
-              },
-              "commitment": {
-                ".validate": "newData.isString() && newData.val().length === 64 && newData.val().matches(/^[0-9a-f]+$/)"
-              },
-              "at": {
-                ".validate": "newData.val() === now"
-              },
-              "$other": {
-                ".validate": false
-              }
+        }
+      },
+      "sent": {
+        "$week": {
+          ".read": "($week === 'w01' && now >= 1800064800000) || ($week === 'w02' && now >= 1800669600000) || ($week === 'w03' && now >= 1801274400000) || ($week === 'w04' && now >= 1801879200000) || ($week === 'w05' && now >= 1802484000000) || ($week === 'w06' && now >= 1803088800000) || ($week === 'w07' && now >= 1803693600000) || ($week === 'w08' && now >= 1804298400000) || ($week === 'w09' && now >= 1804903200000) || ($week === 'w10' && now >= 1805504400000) || ($week === 'w11' && now >= 1806109200000) || ($week === 'w12' && now >= 1806714000000) || ($week === 'w13' && now >= 1807318800000) || ($week === 'w14' && now >= 1807923600000) || ($week === 'w15' && now >= 1808528400000) || ($week === 'w16' && now >= 1809133200000) || ($week === 'w17' && now >= 1809738000000) || ($week === 'w18' && now >= 1810342800000) || ($week === 'w19' && now >= 1810947600000) || ($week === 'w20' && now >= 1811552400000) || ($week === 'w21' && now >= 1812157200000) || ($week === 'w22' && now >= 1812762000000) || ($week === 'w23' && now >= 1813366800000) || ($week === 'w24' && now >= 1813971600000) || ($week === 'w25' && now >= 1814576400000) || ($week === 'w26' && now >= 1815181200000) || ($week === 'w27' && now >= 1815786000000) || ($week === 'w28' && now >= 1816390800000) || ($week === 'w29' && now >= 1816995600000) || ($week === 'w30' && now >= 1817600400000) || ($week === 'w31' && now >= 1818205200000) || ($week === 'w32' && now >= 1818810000000) || ($week === 'w33' && now >= 1819414800000) || ($week === 'w34' && now >= 1820019600000) || ($week === 'w35' && now >= 1820624400000) || ($week === 'w36' && now >= 1821229200000) || ($week === 'w37' && now >= 1821834000000) || ($week === 'w38' && now >= 1822438800000) || ($week === 'w39' && now >= 1823043600000) || ($week === 'w40' && now >= 1823648400000) || ($week === 'w41' && now >= 1824253200000) || ($week === 'w42' && now >= 1824858000000) || ($week === 'w43' && now >= 1825462800000) || ($week === 'w44' && now >= 1826071200000) || ($week === 'w45' && now >= 1826676000000) || ($week === 'w46' && now >= 1827280800000) || ($week === 'w47' && now >= 1827885600000) || ($week === 'w48' && now >= 1828490400000) || ($week === 'w49' && now >= 1829095200000) || ($week === 'w50' && now >= 1829700000000) || ($week === 'w51' && now >= 1830304800000) || ($week === 'w52' && now >= 1830909600000) || ($week === 'w53' && now >= 1831514400000) || ($week === 'w54' && now >= 1832119200000) || ($week === 'w55' && now >= 1832724000000) || ($week === 'w56' && now >= 1833328800000) || ($week === 'w57' && now >= 1833933600000) || ($week === 'w58' && now >= 1834538400000) || ($week === 'w59' && now >= 1835143200000) || ($week === 'w60' && now >= 1835748000000) || ($week === 'w61' && now >= 1836352800000) || ($week === 'w62' && now >= 1836954000000) || ($week === 'w63' && now >= 1837558800000) || ($week === 'w64' && now >= 1838163600000) || ($week === 'w65' && now >= 1838768400000) || ($week === 'w66' && now >= 1839373200000) || ($week === 'w67' && now >= 1839978000000) || ($week === 'w68' && now >= 1840582800000) || ($week === 'w69' && now >= 1841187600000) || ($week === 'w70' && now >= 1841792400000) || ($week === 'w71' && now >= 1842397200000) || ($week === 'w72' && now >= 1843002000000) || ($week === 'w73' && now >= 1843606800000) || ($week === 'w74' && now >= 1844211600000) || ($week === 'w75' && now >= 1844816400000) || ($week === 'w76' && now >= 1845421200000) || ($week === 'w77' && now >= 1846026000000) || ($week === 'w78' && now >= 1846630800000) || ($week === 'w79' && now >= 1847235600000) || ($week === 'w80' && now >= 1847840400000) || ($week === 'w81' && now >= 1848445200000) || ($week === 'w82' && now >= 1849050000000) || ($week === 'w83' && now >= 1849654800000) || ($week === 'w84' && now >= 1850259600000) || ($week === 'w85' && now >= 1850864400000) || ($week === 'w86' && now >= 1851469200000) || ($week === 'w87' && now >= 1852074000000) || ($week === 'w88' && now >= 1852678800000) || ($week === 'w89' && now >= 1853283600000) || ($week === 'w90' && now >= 1853888400000)",
+          "$from": {
+            ".read": "auth != null && auth.token.email_verified === true && root.child('superdelegates').child('team_ids').child($from).val() === auth.uid",
+            "$id": {
+              ".write": "auth != null && auth.token.email_verified === true && !data.exists() && newData.exists() && (($week === 'w01' && now >= 1799470800000 && now < 1800064800000) || ($week === 'w02' && now >= 1800075600000 && now < 1800669600000) || ($week === 'w03' && now >= 1800680400000 && now < 1801274400000) || ($week === 'w04' && now >= 1801285200000 && now < 1801879200000) || ($week === 'w05' && now >= 1801890000000 && now < 1802484000000) || ($week === 'w06' && now >= 1802494800000 && now < 1803088800000) || ($week === 'w07' && now >= 1803099600000 && now < 1803693600000) || ($week === 'w08' && now >= 1803704400000 && now < 1804298400000) || ($week === 'w09' && now >= 1804309200000 && now < 1804903200000) || ($week === 'w10' && now >= 1804914000000 && now < 1805504400000) || ($week === 'w11' && now >= 1805515200000 && now < 1806109200000) || ($week === 'w12' && now >= 1806120000000 && now < 1806714000000) || ($week === 'w13' && now >= 1806724800000 && now < 1807318800000) || ($week === 'w14' && now >= 1807329600000 && now < 1807923600000) || ($week === 'w15' && now >= 1807934400000 && now < 1808528400000) || ($week === 'w16' && now >= 1808539200000 && now < 1809133200000) || ($week === 'w17' && now >= 1809144000000 && now < 1809738000000) || ($week === 'w18' && now >= 1809748800000 && now < 1810342800000) || ($week === 'w19' && now >= 1810353600000 && now < 1810947600000) || ($week === 'w20' && now >= 1810958400000 && now < 1811552400000) || ($week === 'w21' && now >= 1811563200000 && now < 1812157200000) || ($week === 'w22' && now >= 1812168000000 && now < 1812762000000) || ($week === 'w23' && now >= 1812772800000 && now < 1813366800000) || ($week === 'w24' && now >= 1813377600000 && now < 1813971600000) || ($week === 'w25' && now >= 1813982400000 && now < 1814576400000) || ($week === 'w26' && now >= 1814587200000 && now < 1815181200000) || ($week === 'w27' && now >= 1815192000000 && now < 1815786000000) || ($week === 'w28' && now >= 1815796800000 && now < 1816390800000) || ($week === 'w29' && now >= 1816401600000 && now < 1816995600000) || ($week === 'w30' && now >= 1817006400000 && now < 1817600400000) || ($week === 'w31' && now >= 1817611200000 && now < 1818205200000) || ($week === 'w32' && now >= 1818216000000 && now < 1818810000000) || ($week === 'w33' && now >= 1818820800000 && now < 1819414800000) || ($week === 'w34' && now >= 1819425600000 && now < 1820019600000) || ($week === 'w35' && now >= 1820030400000 && now < 1820624400000) || ($week === 'w36' && now >= 1820635200000 && now < 1821229200000) || ($week === 'w37' && now >= 1821240000000 && now < 1821834000000) || ($week === 'w38' && now >= 1821844800000 && now < 1822438800000) || ($week === 'w39' && now >= 1822449600000 && now < 1823043600000) || ($week === 'w40' && now >= 1823054400000 && now < 1823648400000) || ($week === 'w41' && now >= 1823659200000 && now < 1824253200000) || ($week === 'w42' && now >= 1824264000000 && now < 1824858000000) || ($week === 'w43' && now >= 1824868800000 && now < 1825462800000) || ($week === 'w44' && now >= 1825473600000 && now < 1826071200000) || ($week === 'w45' && now >= 1826082000000 && now < 1826676000000) || ($week === 'w46' && now >= 1826686800000 && now < 1827280800000) || ($week === 'w47' && now >= 1827291600000 && now < 1827885600000) || ($week === 'w48' && now >= 1827896400000 && now < 1828490400000) || ($week === 'w49' && now >= 1828501200000 && now < 1829095200000) || ($week === 'w50' && now >= 1829106000000 && now < 1829700000000) || ($week === 'w51' && now >= 1829710800000 && now < 1830304800000) || ($week === 'w52' && now >= 1830315600000 && now < 1830909600000) || ($week === 'w53' && now >= 1830920400000 && now < 1831514400000) || ($week === 'w54' && now >= 1831525200000 && now < 1832119200000) || ($week === 'w55' && now >= 1832130000000 && now < 1832724000000) || ($week === 'w56' && now >= 1832734800000 && now < 1833328800000) || ($week === 'w57' && now >= 1833339600000 && now < 1833933600000) || ($week === 'w58' && now >= 1833944400000 && now < 1834538400000) || ($week === 'w59' && now >= 1834549200000 && now < 1835143200000) || ($week === 'w60' && now >= 1835154000000 && now < 1835748000000)) && root.child('superdelegates').child('team_ids').child($from).val() === auth.uid",
+              ".validate": "newData.isString() && newData.parent().parent().parent().parent().child('offers').child($week).child(newData.val()).child($id).child('from').val() === $from"
             }
-          },
-          "reveals": {
-            ".read": "now >= 1808787600000",
-            "$uid": {
-              ".read": "auth != null && auth.token.email_verified === true && auth.uid === $uid",
-              ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && newData.exists() && now >= 1808701200000 && now < 1808787600000",
-              ".validate": "newData.hasChildren(['manager', 'card', 'salt', 'at']) && newData.child('manager').val() === root.child('superdelegates').child('claims').child($uid).child('id').val() && root.child('superdelegates').child('ballots').child('b03').child('commits').child($uid).exists()",
-              "manager": {
-                ".validate": "newData.isString()"
-              },
-              "card": {
-                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 1120"
-              },
-              "salt": {
-                ".validate": "newData.isString() && newData.val().length === 32 && newData.val().matches(/^[0-9a-f]+$/)"
-              },
-              "at": {
-                ".validate": "newData.val() === now"
-              },
-              "$other": {
-                ".validate": false
-              }
-            }
-          },
-          "$other": {
-            ".read": false,
-            ".write": false
           }
-        },
-        "b04": {
-          "commits": {
-            ".read": true,
-            "$uid": {
-              ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && newData.exists() && now >= 1816401600000 && now < 1816563600000",
-              ".validate": "newData.hasChildren(['manager', 'commitment', 'at']) && newData.child('manager').val() === root.child('superdelegates').child('claims').child($uid).child('id').val()",
-              "manager": {
-                ".validate": "newData.isString()"
-              },
-              "commitment": {
-                ".validate": "newData.isString() && newData.val().length === 64 && newData.val().matches(/^[0-9a-f]+$/)"
-              },
-              "at": {
-                ".validate": "newData.val() === now"
-              },
-              "$other": {
-                ".validate": false
-              }
+        }
+      },
+      "accepted": {
+        ".read": true,
+        "$week": {
+          "$id": {
+            ".write": "auth != null && auth.token.email_verified === true && !data.exists() && newData.exists() && (($week === 'w01' && now >= 1799470800000 && now < 1800064800000) || ($week === 'w02' && now >= 1800075600000 && now < 1800669600000) || ($week === 'w03' && now >= 1800680400000 && now < 1801274400000) || ($week === 'w04' && now >= 1801285200000 && now < 1801879200000) || ($week === 'w05' && now >= 1801890000000 && now < 1802484000000) || ($week === 'w06' && now >= 1802494800000 && now < 1803088800000) || ($week === 'w07' && now >= 1803099600000 && now < 1803693600000) || ($week === 'w08' && now >= 1803704400000 && now < 1804298400000) || ($week === 'w09' && now >= 1804309200000 && now < 1804903200000) || ($week === 'w10' && now >= 1804914000000 && now < 1805504400000) || ($week === 'w11' && now >= 1805515200000 && now < 1806109200000) || ($week === 'w12' && now >= 1806120000000 && now < 1806714000000) || ($week === 'w13' && now >= 1806724800000 && now < 1807318800000) || ($week === 'w14' && now >= 1807329600000 && now < 1807923600000) || ($week === 'w15' && now >= 1807934400000 && now < 1808528400000) || ($week === 'w16' && now >= 1808539200000 && now < 1809133200000) || ($week === 'w17' && now >= 1809144000000 && now < 1809738000000) || ($week === 'w18' && now >= 1809748800000 && now < 1810342800000) || ($week === 'w19' && now >= 1810353600000 && now < 1810947600000) || ($week === 'w20' && now >= 1810958400000 && now < 1811552400000) || ($week === 'w21' && now >= 1811563200000 && now < 1812157200000) || ($week === 'w22' && now >= 1812168000000 && now < 1812762000000) || ($week === 'w23' && now >= 1812772800000 && now < 1813366800000) || ($week === 'w24' && now >= 1813377600000 && now < 1813971600000) || ($week === 'w25' && now >= 1813982400000 && now < 1814576400000) || ($week === 'w26' && now >= 1814587200000 && now < 1815181200000) || ($week === 'w27' && now >= 1815192000000 && now < 1815786000000) || ($week === 'w28' && now >= 1815796800000 && now < 1816390800000) || ($week === 'w29' && now >= 1816401600000 && now < 1816995600000) || ($week === 'w30' && now >= 1817006400000 && now < 1817600400000) || ($week === 'w31' && now >= 1817611200000 && now < 1818205200000) || ($week === 'w32' && now >= 1818216000000 && now < 1818810000000) || ($week === 'w33' && now >= 1818820800000 && now < 1819414800000) || ($week === 'w34' && now >= 1819425600000 && now < 1820019600000) || ($week === 'w35' && now >= 1820030400000 && now < 1820624400000) || ($week === 'w36' && now >= 1820635200000 && now < 1821229200000) || ($week === 'w37' && now >= 1821240000000 && now < 1821834000000) || ($week === 'w38' && now >= 1821844800000 && now < 1822438800000) || ($week === 'w39' && now >= 1822449600000 && now < 1823043600000) || ($week === 'w40' && now >= 1823054400000 && now < 1823648400000) || ($week === 'w41' && now >= 1823659200000 && now < 1824253200000) || ($week === 'w42' && now >= 1824264000000 && now < 1824858000000) || ($week === 'w43' && now >= 1824868800000 && now < 1825462800000) || ($week === 'w44' && now >= 1825473600000 && now < 1826071200000) || ($week === 'w45' && now >= 1826082000000 && now < 1826676000000) || ($week === 'w46' && now >= 1826686800000 && now < 1827280800000) || ($week === 'w47' && now >= 1827291600000 && now < 1827885600000) || ($week === 'w48' && now >= 1827896400000 && now < 1828490400000) || ($week === 'w49' && now >= 1828501200000 && now < 1829095200000) || ($week === 'w50' && now >= 1829106000000 && now < 1829700000000) || ($week === 'w51' && now >= 1829710800000 && now < 1830304800000) || ($week === 'w52' && now >= 1830315600000 && now < 1830909600000) || ($week === 'w53' && now >= 1830920400000 && now < 1831514400000) || ($week === 'w54' && now >= 1831525200000 && now < 1832119200000) || ($week === 'w55' && now >= 1832130000000 && now < 1832724000000) || ($week === 'w56' && now >= 1832734800000 && now < 1833328800000) || ($week === 'w57' && now >= 1833339600000 && now < 1833933600000) || ($week === 'w58' && now >= 1833944400000 && now < 1834538400000) || ($week === 'w59' && now >= 1834549200000 && now < 1835143200000) || ($week === 'w60' && now >= 1835154000000 && now < 1835748000000)) && root.child('superdelegates').child('team_ids').child(newData.child('to').val()).val() === auth.uid",
+            ".validate": "newData.hasChildren(['to', 'terms', 'by', 'at']) && root.child('superdelegates').child('offers').child($week).child(newData.child('to').val()).child($id).child('terms').val() === newData.child('terms').val() && !root.child('superdelegates').child('offers').child($week).child(newData.child('to').val()).child($id).child('withdrawn_at').exists() && !root.child('superdelegates').child('offers').child($week).child(newData.child('to').val()).child($id).child('declined_at').exists()",
+            "to": {
+              ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z][A-Za-z0-9_-]*$/) && newData.val().length <= 32"
+            },
+            "terms": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 688"
+            },
+            "by": {
+              ".validate": "newData.val() === auth.uid"
+            },
+            "at": {
+              ".validate": "newData.val() === now"
+            },
+            "$other": {
+              ".validate": false
             }
-          },
-          "reveals": {
-            ".read": "now >= 1816650000000",
-            "$uid": {
-              ".read": "auth != null && auth.token.email_verified === true && auth.uid === $uid",
-              ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && newData.exists() && now >= 1816563600000 && now < 1816650000000",
-              ".validate": "newData.hasChildren(['manager', 'card', 'salt', 'at']) && newData.child('manager').val() === root.child('superdelegates').child('claims').child($uid).child('id').val() && root.child('superdelegates').child('ballots').child('b04').child('commits').child($uid).exists()",
-              "manager": {
-                ".validate": "newData.isString()"
-              },
-              "card": {
-                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 1120"
-              },
-              "salt": {
-                ".validate": "newData.isString() && newData.val().length === 32 && newData.val().matches(/^[0-9a-f]+$/)"
-              },
-              "at": {
-                ".validate": "newData.val() === now"
-              },
-              "$other": {
-                ".validate": false
-              }
-            }
-          },
-          "$other": {
-            ".read": false,
-            ".write": false
           }
-        },
-        "b05": {
-          "commits": {
-            ".read": true,
-            "$uid": {
-              ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && newData.exists() && now >= 1824264000000 && now < 1824426000000",
-              ".validate": "newData.hasChildren(['manager', 'commitment', 'at']) && newData.child('manager').val() === root.child('superdelegates').child('claims').child($uid).child('id').val()",
-              "manager": {
-                ".validate": "newData.isString()"
-              },
-              "commitment": {
-                ".validate": "newData.isString() && newData.val().length === 64 && newData.val().matches(/^[0-9a-f]+$/)"
-              },
-              "at": {
-                ".validate": "newData.val() === now"
-              },
-              "$other": {
-                ".validate": false
-              }
-            }
-          },
-          "reveals": {
-            ".read": "now >= 1824512400000",
-            "$uid": {
-              ".read": "auth != null && auth.token.email_verified === true && auth.uid === $uid",
-              ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && newData.exists() && now >= 1824426000000 && now < 1824512400000",
-              ".validate": "newData.hasChildren(['manager', 'card', 'salt', 'at']) && newData.child('manager').val() === root.child('superdelegates').child('claims').child($uid).child('id').val() && root.child('superdelegates').child('ballots').child('b05').child('commits').child($uid).exists()",
-              "manager": {
-                ".validate": "newData.isString()"
-              },
-              "card": {
-                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 1120"
-              },
-              "salt": {
-                ".validate": "newData.isString() && newData.val().length === 32 && newData.val().matches(/^[0-9a-f]+$/)"
-              },
-              "at": {
-                ".validate": "newData.val() === now"
-              },
-              "$other": {
-                ".validate": false
-              }
-            }
-          },
-          "$other": {
-            ".read": false,
-            ".write": false
-          }
-        },
-        "b06": {
-          "commits": {
-            ".read": true,
-            "$uid": {
-              ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && newData.exists() && now >= 1830920400000 && now < 1831082400000",
-              ".validate": "newData.hasChildren(['manager', 'commitment', 'at']) && newData.child('manager').val() === root.child('superdelegates').child('claims').child($uid).child('id').val()",
-              "manager": {
-                ".validate": "newData.isString()"
-              },
-              "commitment": {
-                ".validate": "newData.isString() && newData.val().length === 64 && newData.val().matches(/^[0-9a-f]+$/)"
-              },
-              "at": {
-                ".validate": "newData.val() === now"
-              },
-              "$other": {
-                ".validate": false
-              }
-            }
-          },
-          "reveals": {
-            ".read": "now >= 1831168800000",
-            "$uid": {
-              ".read": "auth != null && auth.token.email_verified === true && auth.uid === $uid",
-              ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && newData.exists() && now >= 1831082400000 && now < 1831168800000",
-              ".validate": "newData.hasChildren(['manager', 'card', 'salt', 'at']) && newData.child('manager').val() === root.child('superdelegates').child('claims').child($uid).child('id').val() && root.child('superdelegates').child('ballots').child('b06').child('commits').child($uid).exists()",
-              "manager": {
-                ".validate": "newData.isString()"
-              },
-              "card": {
-                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 1120"
-              },
-              "salt": {
-                ".validate": "newData.isString() && newData.val().length === 32 && newData.val().matches(/^[0-9a-f]+$/)"
-              },
-              "at": {
-                ".validate": "newData.val() === now"
-              },
-              "$other": {
-                ".validate": false
-              }
-            }
-          },
-          "$other": {
-            ".read": false,
-            ".write": false
-          }
-        },
-        "b07": {
-          "commits": {
-            ".read": true,
-            "$uid": {
-              ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && newData.exists() && now >= 1833339600000 && now < 1833501600000",
-              ".validate": "newData.hasChildren(['manager', 'commitment', 'at']) && newData.child('manager').val() === root.child('superdelegates').child('claims').child($uid).child('id').val()",
-              "manager": {
-                ".validate": "newData.isString()"
-              },
-              "commitment": {
-                ".validate": "newData.isString() && newData.val().length === 64 && newData.val().matches(/^[0-9a-f]+$/)"
-              },
-              "at": {
-                ".validate": "newData.val() === now"
-              },
-              "$other": {
-                ".validate": false
-              }
-            }
-          },
-          "reveals": {
-            ".read": "now >= 1833588000000",
-            "$uid": {
-              ".read": "auth != null && auth.token.email_verified === true && auth.uid === $uid",
-              ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && newData.exists() && now >= 1833501600000 && now < 1833588000000",
-              ".validate": "newData.hasChildren(['manager', 'card', 'salt', 'at']) && newData.child('manager').val() === root.child('superdelegates').child('claims').child($uid).child('id').val() && root.child('superdelegates').child('ballots').child('b07').child('commits').child($uid).exists()",
-              "manager": {
-                ".validate": "newData.isString()"
-              },
-              "card": {
-                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 1120"
-              },
-              "salt": {
-                ".validate": "newData.isString() && newData.val().length === 32 && newData.val().matches(/^[0-9a-f]+$/)"
-              },
-              "at": {
-                ".validate": "newData.val() === now"
-              },
-              "$other": {
-                ".validate": false
-              }
-            }
-          },
-          "$other": {
-            ".read": false,
-            ".write": false
-          }
-        },
-        "b08": {
-          "commits": {
-            ".read": true,
-            "$uid": {
-              ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && newData.exists() && now >= 1835758800000 && now < 1835920800000",
-              ".validate": "newData.hasChildren(['manager', 'commitment', 'at']) && newData.child('manager').val() === root.child('superdelegates').child('claims').child($uid).child('id').val()",
-              "manager": {
-                ".validate": "newData.isString()"
-              },
-              "commitment": {
-                ".validate": "newData.isString() && newData.val().length === 64 && newData.val().matches(/^[0-9a-f]+$/)"
-              },
-              "at": {
-                ".validate": "newData.val() === now"
-              },
-              "$other": {
-                ".validate": false
-              }
-            }
-          },
-          "reveals": {
-            ".read": "now >= 1836007200000",
-            "$uid": {
-              ".read": "auth != null && auth.token.email_verified === true && auth.uid === $uid",
-              ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && newData.exists() && now >= 1835920800000 && now < 1836007200000",
-              ".validate": "newData.hasChildren(['manager', 'card', 'salt', 'at']) && newData.child('manager').val() === root.child('superdelegates').child('claims').child($uid).child('id').val() && root.child('superdelegates').child('ballots').child('b08').child('commits').child($uid).exists()",
-              "manager": {
-                ".validate": "newData.isString()"
-              },
-              "card": {
-                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 1120"
-              },
-              "salt": {
-                ".validate": "newData.isString() && newData.val().length === 32 && newData.val().matches(/^[0-9a-f]+$/)"
-              },
-              "at": {
-                ".validate": "newData.val() === now"
-              },
-              "$other": {
-                ".validate": false
-              }
-            }
-          },
-          "$other": {
-            ".read": false,
-            ".write": false
-          }
-        },
-        "b09": {
-          "commits": {
-            ".read": true,
-            "$uid": {
-              ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && newData.exists() && now >= 1837569600000 && now < 1837731600000",
-              ".validate": "newData.hasChildren(['manager', 'commitment', 'at']) && newData.child('manager').val() === root.child('superdelegates').child('claims').child($uid).child('id').val()",
-              "manager": {
-                ".validate": "newData.isString()"
-              },
-              "commitment": {
-                ".validate": "newData.isString() && newData.val().length === 64 && newData.val().matches(/^[0-9a-f]+$/)"
-              },
-              "at": {
-                ".validate": "newData.val() === now"
-              },
-              "$other": {
-                ".validate": false
-              }
-            }
-          },
-          "reveals": {
-            ".read": "now >= 1837818000000",
-            "$uid": {
-              ".read": "auth != null && auth.token.email_verified === true && auth.uid === $uid",
-              ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && newData.exists() && now >= 1837731600000 && now < 1837818000000",
-              ".validate": "newData.hasChildren(['manager', 'card', 'salt', 'at']) && newData.child('manager').val() === root.child('superdelegates').child('claims').child($uid).child('id').val() && root.child('superdelegates').child('ballots').child('b09').child('commits').child($uid).exists()",
-              "manager": {
-                ".validate": "newData.isString()"
-              },
-              "card": {
-                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 1120"
-              },
-              "salt": {
-                ".validate": "newData.isString() && newData.val().length === 32 && newData.val().matches(/^[0-9a-f]+$/)"
-              },
-              "at": {
-                ".validate": "newData.val() === now"
-              },
-              "$other": {
-                ".validate": false
-              }
-            }
-          },
-          "$other": {
-            ".read": false,
-            ".write": false
-          }
-        },
-        "b10": {
-          "commits": {
-            ".read": true,
-            "$uid": {
-              ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && newData.exists() && now >= 1842408000000 && now < 1842570000000",
-              ".validate": "newData.hasChildren(['manager', 'commitment', 'at']) && newData.child('manager').val() === root.child('superdelegates').child('claims').child($uid).child('id').val()",
-              "manager": {
-                ".validate": "newData.isString()"
-              },
-              "commitment": {
-                ".validate": "newData.isString() && newData.val().length === 64 && newData.val().matches(/^[0-9a-f]+$/)"
-              },
-              "at": {
-                ".validate": "newData.val() === now"
-              },
-              "$other": {
-                ".validate": false
-              }
-            }
-          },
-          "reveals": {
-            ".read": "now >= 1842656400000",
-            "$uid": {
-              ".read": "auth != null && auth.token.email_verified === true && auth.uid === $uid",
-              ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && newData.exists() && now >= 1842570000000 && now < 1842656400000",
-              ".validate": "newData.hasChildren(['manager', 'card', 'salt', 'at']) && newData.child('manager').val() === root.child('superdelegates').child('claims').child($uid).child('id').val() && root.child('superdelegates').child('ballots').child('b10').child('commits').child($uid).exists()",
-              "manager": {
-                ".validate": "newData.isString()"
-              },
-              "card": {
-                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 1120"
-              },
-              "salt": {
-                ".validate": "newData.isString() && newData.val().length === 32 && newData.val().matches(/^[0-9a-f]+$/)"
-              },
-              "at": {
-                ".validate": "newData.val() === now"
-              },
-              "$other": {
-                ".validate": false
-              }
-            }
-          },
-          "$other": {
-            ".read": false,
-            ".write": false
-          }
-        },
-        "$other": {
-          ".read": false,
-          ".write": false
         }
       },
       "$other": {

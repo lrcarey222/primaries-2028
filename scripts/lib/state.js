@@ -1,19 +1,19 @@
 /* ============================================================================
    STATE — generated/state.js, the browser's view of the league right now.
    ----------------------------------------------------------------------------
-   The Pledge Card page and the site never parse YAML (AGENTS.md). They import
+   My Team and the site never parse YAML (AGENTS.md). They import
    generated/state.js, an ES module with no dependencies, written here from
-   lib/economy.js buildState():
+   lib/season.js buildState() (docs/design.md section 21):
 
      export const STATE = {
-       ballot,                       the ballot being pledged / held (null pre-season)
-       managers: [{ id, name, wealth, escrow, cash?, holdings: [
-                    { candidate, party, price_paid, p_lock, ballot, status } ] }],
-       pool_ref,                     repo path of the price lock the pool came from
-       pool_sha256,                  its content hash
-       as_of,                        the lock's locks_at (civil, league timezone)
-       pool: [{ candidate, party, name, p_lock, reserve, lots, needs_review }],
-       parties: { D: { open, final_ballot, reason, provisional }, ... },
+       week, phase, deadlines,       the current week (the next to be scored)
+       teams: [{ id, name, faab, roster: [{ candidate, party, since_week, via,
+                 price, min_bid, week_points }], totals: { total, moves, dividends, h2h },
+                 record: { w, l, t }, rank }],
+       standings, standings_order,
+       matchups: { current, last }, schedule, trades_pending,
+       dividends: { totals, contests }, settlements, final_lock, complete,
+       scored_through, pool_ref, as_of,
      };
 
    NA (GUARDRAIL 2) is written as { "__na": true } — the same encoding as the
@@ -33,9 +33,9 @@ export function encodeDeep(v) {
   return v;
 }
 
-export function renderStateModule(state, { source = "scripts/11_score_ballot.mjs" } = {}) {
+export function renderStateModule(state, { source = "scripts/11_score_week.mjs" } = {}) {
   return `/* GENERATED FILE — DO NOT EDIT.
-   Written by ${source} from league/ (ballots, prices, ledger, overrides).
+   Written by ${source} from league/ (prices, rosters, transactions, results, overrides).
    Re-run \`npm run score\` to refresh. Any edit here is overwritten.
    NA is written as {"__na": true}: a missing value, never zero.
 */

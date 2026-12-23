@@ -1,20 +1,23 @@
-/* lib/market.js — the reference-price recipe, eligibility, lots, supply,
-   party state and the PredictIt cross-check (docs/design.md sections 3, 4, 7).
+/* lib/market.js — the reference-price recipe, eligibility, party state
+   (open / settled), settlement prices, each candidate's minimum bid, the
+   supply check and the PredictIt cross-check (docs/design.md sections 3, 4,
+   5, 12).
    Every expected number below is derived from config/scoring.yml, so a config
    change moves the expectation rather than breaking the test silently. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { loadConfigs } from "../../scripts/lib/io.js";
 import { NA, isNA, decode } from "../../lib/na.js";
-import { buildBallots, lastBallotByParty } from "../../lib/calendar.js";
+import { buildWeeks } from "../../lib/calendar.js";
+import { minBid, bidRules } from "../../lib/auction_draft.js";
 import {
   decimalsOf, roundTo, dailySeries, trimmedMean, referencePrice, activeFilter, bookTop, spreadCheck,
-  listingAge, eligibility, lotsPerParty, partyNeed, supplyCheck, partyStates, inPool, predictitMid, windowMean,
+  listingAge, eligibility, partyStates, inPool, predictitMid, windowMean,
   crossCheck, windowDates, daysBefore, buildLockRecord, REASONS,
 } from "../../lib/market.js";
 
 const cfg = loadConfigs();
-const { market: MK, pool: POOL, auction: AUCTION, endgame: END } = cfg.scoring;
+const { market: MK, pool: POOL, endgame: END } = cfg.scoring;
 const LOCK = "2026-12-11";
 const days = (vals, from = "2026-12-05") =>
   vals.map((p, i) => ({ date: daysBefore(from, -i), p })).filter((x) => x.p !== null);
@@ -147,19 +150,22 @@ test("a candidate passing every rule is eligible with no reasons", () => {
 });
 
 test("every failing rule is listed, not just the first", () => {
-  const c = { ...good(), p: POOL.pool_floor / 2, volume: POOL.min_volume - 1, party_open: false, listing: { ok: false } };
+  const c = { ...good(), volume: POOL.min_volume - 1, party_open: false, listing: { ok: false } };
   const r = eligibility(c, { pool: POOL });
   assert.equal(r.eligible, false);
-  assert.deepEqual(r.reasons, [REASONS.belowFloor, REASONS.tooNew, REASONS.lowVolume, REASONS.partyClosed]);
+  assert.deepEqual(r.reasons, [REASONS.tooNew, REASONS.lowVolume, REASONS.partySettled]);
 });
 
-test("NA price is its own reason (price_na), distinct from below the floor", () => {
+test("NO PRICE FLOOR: a bottom-tick candidate with a real, liquid market is eligible (in the draft pool, claimable)", () => {
+  assert.equal("belowFloor" in REASONS, false, "below_floor is no longer an eligibility reason");
+  const r = eligibility({ ...good(), p: MK.price_precision }, { pool: POOL });
+  assert.deepEqual(r, { eligible: true, reasons: [] });
+});
+
+test("NA price is its own reason (price_na): no price, no eligibility, and no minimum bid", () => {
   const r = eligibility({ ...good(), p: NA }, { pool: POOL });
   assert.deepEqual(r.reasons, [REASONS.priceNA]);
-});
-
-test("the floor is inclusive: P = pool_floor is eligible", () => {
-  assert.equal(eligibility({ ...good(), p: POOL.pool_floor }, { pool: POOL }).eligible, true);
+  assert.equal(minBid(NA, bidRules(cfg.scoring)), null);
 });
 
 test("failed active filter and wide spread are reasons", () => {
@@ -169,99 +175,23 @@ test("failed active filter and wide spread are reasons", () => {
   assert.deepEqual(na.reasons, [REASONS.spreadNA, REASONS.volumeNA]);
 });
 
-/* ------------------------------------------------------------ lots + supply */
-
-const H = cfg.league.holdings;
-
-test("L = max(1, ceil(M x party_min / E_party))", () => {
-  const L = lotsPerParty({ managers: 9, holdings: H, eligibleByParty: { D: 2, R: 12 }, openParties: ["D", "R"] });
-  assert.equal(L.D, Math.ceil((9 * H.party_min) / 2));
-  assert.equal(L.R, 1, "a wide field offers exclusive single lots");
-  assert.equal(lotsPerParty({ managers: 8, holdings: H, eligibleByParty: { D: 0 }, openParties: ["D"] }).D, 0);
-});
-
-test("supply check passes when both open parties cover M x party_min and the total covers M x holdings.min", () => {
-  const L = lotsPerParty({ managers: 8, holdings: H, eligibleByParty: { D: 10, R: 10 }, openParties: ["D", "R"] });
-  const s = supplyCheck({ managers: 8, holdings: H, lotsByParty: L, eligibleByParty: { D: 10, R: 10 }, openParties: ["D", "R"] });
-  assert.equal(s.ok, true);
-  assert.equal(s.total, 20);
-  assert.equal(s.required.total, 8 * H.min);
-  assert.deepEqual(s.errors, []);
-});
-
-test("supply check FAILS when a party has no eligible candidate", () => {
-  const s = supplyCheck({ managers: 8, holdings: H, lotsByParty: { D: 1, R: 0 }, eligibleByParty: { D: 30, R: 0 }, openParties: ["D", "R"] });
-  assert.equal(s.ok, false);
-  assert.ok(s.errors.some((e) => /party R supplies 0/.test(e)));
-});
-
-test("supply check fails when the total falls short of M x holdings.min", () => {
-  const s = supplyCheck({ managers: 8, holdings: H, lotsByParty: { D: 3 }, eligibleByParty: { D: 3 }, openParties: ["D"] });
-  assert.equal(s.total, 9);
-  assert.equal(s.ok, H.min * 8 <= 9);
-  assert.ok(s.warnings.length > 0, "below max demand is reported");
-});
-
-test("once one party has closed, the open party is rationed to cover holdings.min, so the lock still passes", () => {
-  // Integration fix: rationing by party_min alone gave M lots against 2M required.
-  assert.equal(partyNeed(H, 2), H.party_min);
-  assert.equal(partyNeed(H, 1), Math.max(H.party_min, H.min));
-  const L = lotsPerParty({ managers: 8, holdings: H, eligibleByParty: { D: 3 }, openParties: ["D"] });
-  assert.equal(L.D, Math.ceil((8 * H.min) / 3));
-  const s = supplyCheck({ managers: 8, holdings: H, lotsByParty: L, eligibleByParty: { D: 3 }, openParties: ["D"] });
-  assert.equal(s.ok, true);
-  assert.ok(s.total >= 8 * H.min);
-});
-
-test("too few distinct candidates for holdings.min is reported", () => {
-  const s = supplyCheck({ managers: 8, holdings: H, lotsByParty: { D: 16 }, eligibleByParty: { D: 1 }, openParties: ["D"] });
-  assert.ok(s.warnings.some((w) => /one lot per candidate/.test(w)));
-});
-
-test("no open party is a supply error", () => {
-  assert.equal(supplyCheck({ managers: 8, holdings: H, lotsByParty: {}, eligibleByParty: {}, openParties: [] }).ok, false);
-});
-
 /* ------------------------------------------------------------ party state */
 
-const ballots = buildBallots(cfg.league.calendar);
-const LAST = lastBallotByParty(ballots, cfg.league.parties);
-
-test("both parties open at the First Ballot", () => {
-  const s = partyStates({ ballot: 1, parties: ["D", "R"], lastBallot: LAST, current: [{ party: "D", p: 0.3 }], threshold: END.presumptive_threshold });
-  assert.equal(s.D.status, "open");
-  assert.equal(s.R.status, "open");
+test("both parties open before anyone is nominated", () => {
+  const s = partyStates({ k: 3, parties: ["D", "R"] });
+  assert.deepEqual([s.D.status, s.R.status], ["open", "open"]);
   assert.ok(inPool(s.D));
 });
 
-test("a candidate at the presumptive threshold makes THIS ballot the party's final one (still in the pool)", () => {
-  const s = partyStates({ ballot: 7, parties: ["D", "R"], lastBallot: LAST, current: [{ party: "R", p: END.presumptive_threshold }], threshold: END.presumptive_threshold });
-  assert.equal(s.R.status, "final");
-  assert.equal(s.R.reason, "presumptive_threshold");
-  assert.ok(inPool(s.R));
-  assert.equal(s.D.status, "open");
-});
-
-test("after its final ballot a party is closed and leaves the pool", () => {
-  const prior = [{ ballot: 7, candidates: { "R-ZZBRAVO": { party: "R", p: 0.93 } } }];
-  const s = partyStates({ ballot: 8, parties: ["D", "R"], lastBallot: LAST, priorLocks: prior, current: [], threshold: END.presumptive_threshold });
-  assert.equal(s.R.status, "closed");
-  assert.equal(s.R.closed_at, 7);
-  assert.equal(inPool(s.R), false);
-  assert.equal(s.D.status, "open");
-});
-
-test("a recorded party status in a prior lock is honoured, and NA prices never trigger a close", () => {
-  const prior = [{ ballot: 5, parties: { D: { status: "final" } }, candidates: { "D-ZZALPHA": { party: "D", p: { __na: true } } } }];
-  const s = partyStates({ ballot: 6, parties: ["D", "R"], lastBallot: LAST, priorLocks: prior, threshold: END.presumptive_threshold });
-  assert.equal(s.D.status, "closed");
-  assert.equal(s.R.status, "open");
-});
-
-test("the last scheduled ballot is final for its party", () => {
-  const s = partyStates({ ballot: LAST.D, parties: ["D"], lastBallot: LAST, threshold: END.presumptive_threshold });
-  assert.equal(s.D.status, "final");
-  assert.equal(s.D.reason, "last_scheduled_ballot");
+test("a party settles at the lock that first sees its nominee, and stays settled after", () => {
+  const here = partyStates({ k: 83, parties: ["D", "R"], settling: { D: { nominee: "D-ZZALPHA", recorded_at: "2028-08-10T09:00" } } });
+  assert.deepEqual(here.D, { status: "settled", settled_at: 83, nominee: "D-ZZALPHA", recorded_at: "2028-08-10T09:00" });
+  assert.equal(inPool(here.D), false, "a settled party is not claimable");
+  assert.equal(here.R.status, "open");
+  const later = partyStates({ k: 84, parties: ["D", "R"], priorLocks: [{ k: 83, parties: { D: here.D, R: here.R } }] });
+  assert.deepEqual([later.D.status, later.D.settled_at], ["settled", 83]);
+  const draft = partyStates({ k: null, parties: ["D"], settling: { D: { nominee: "D-ZZALPHA" } } });
+  assert.equal(draft.D.status, "open", "the draft-pool lock never settles anyone");
 });
 
 /* ------------------------------------------------------------ cross-check */
@@ -298,8 +228,10 @@ test("windowDates lists the window oldest first, ending at the lock day", () => 
 
 /* ------------------------------------------------------------ the lock record */
 
+const WEEKS = buildWeeks(cfg.league.calendar);
+
 function miniLock(overrides = {}) {
-  const ballot = ballots[0];
+  const lock = { ...WEEKS[3], lock_date: LOCK, price_lock: `${LOCK}T23:59`, locks_at: "2026-12-12T00:00" };
   const mk = (id, party, title, extra = {}) => ({
     market_id: id, party, title, active: true, acceptingOrders: true, bestBid: 0.1, volume: 1e6,
     startDate: "2025-07-11", token_id: `zz-token-${id}`, event_slug: "zz-event", ...extra,
@@ -316,8 +248,8 @@ function miniLock(overrides = {}) {
   const q = (mid) => ({ mid, best_bid: mid - 0.001, best_ask: mid + 0.001, fetched_at: "2026-12-12T00:05" });
   const quotes = { "zz-token-1": q(0.2), "zz-token-2": q(0.3), "zz-token-3": q(0.31) };
   return buildLockRecord({
-    ballot, scoring: cfg.scoring, league: cfg.league, managers: { count: 2, basis: "test" },
-    markets, ids, histories, quotes, lastBallot: LAST,
+    lock, scoring: cfg.scoring, league: cfg.league, teams: { count: 2, basis: "test" },
+    markets, ids, histories, quotes,
     predictit: { status: "run", reason: "test", by_candidate: { "D-ZZALPHA": { mean: 0.5, days: 3, confirmed: false } } },
     ...overrides,
   });
@@ -336,33 +268,100 @@ test("buildLockRecord: placeholders excluded, active duplicate flagged and dropp
   assert.ok(dup.flags.includes("duplicate_title"));
 });
 
-test("buildLockRecord: reserve = lot_contracts x P, lots from the rationing rule, cross-check flags", () => {
+test("buildLockRecord: the reference price, the cross-check flags, no auction fields", () => {
   const { record } = miniLock();
   const a = record.candidates["D-ZZALPHA"];
   assert.equal(a.p, 0.2);
-  assert.equal(a.reserve, AUCTION.lot_contracts * 0.2);
-  assert.equal(a.lots, Math.max(1, Math.ceil((2 * H.party_min) / 1)));
+  assert.equal(a.reserve, undefined, "no reserve: there is no auction");
+  assert.equal(a.lots, undefined, "no lots");
   assert.ok(a.flags.includes("needs_review"), "0.2 vs 0.5 is far outside the band");
   assert.ok(a.flags.includes("crosscheck_unconfirmed_alias"));
   assert.equal(a.source_refs.crosscheck.status, "checked");
   assert.equal(record.candidates["R-ZZBRAVO"].source_refs.crosscheck.status, "no_predictit_data");
   assert.equal(record.meta.crosscheck_status, "run");
   assert.equal(record.meta.recipe.window_days, MK.window_days);
+  assert.deepEqual(record.meta.recipe.settlement_prices, END.settlement_prices);
+  assert.equal(record.meta.k, 3);
 });
 
-test("buildLockRecord: a missing history is NA with a reason, and an NA price has an NA reserve", () => {
+test("buildLockRecord: a missing history is NA with a reason", () => {
   const { record } = miniLock({ histories: {} });
   const a = record.candidates["D-ZZALPHA"];
   assert.deepEqual(a.p, { __na: true });
-  assert.ok(isNA(decode(a.reserve)));
   assert.equal(a.eligible, false);
   assert.equal(a.source_refs.polymarket.price_note, "history_unavailable");
 });
 
-test("buildLockRecord: supply errors surface when nothing is eligible", () => {
-  const { errors, record } = miniLock({ quotes: {} });
-  assert.ok(errors.length > 0);
-  assert.equal(record.meta.supply.ok, false);
+test("buildLockRecord: the supply check (teams x roster.max in all; teams x roster.min_per_party of each party) is REPORTED at a weekly lock", () => {
+  const { errors, warnings, record } = miniLock({ teams: { count: 3, basis: "test" } });
+  const R = cfg.league.roster;
+  assert.deepEqual(errors, [], "a weekly lock never refuses: a lock never misses its time");
+  assert.equal(record.meta.supply.ok, false, "one eligible Democrat cannot give three teams a Democrat each");
+  assert.equal(record.meta.supply.required.total, 3 * R.max);
+  assert.deepEqual(record.meta.supply.required.per_party, { D: 3 * R.min_per_party, R: 3 * R.min_per_party });
+  assert.equal(record.meta.supply.full_rosters, false);
+  assert.equal(record.meta.supply.max_teams, 1, "the pool can give each party to one team");
+  assert.ok(warnings.some((w) => /thin pool \(reported, never blocking\)/.test(w)));
+});
+
+test("buildLockRecord: at the DRAFT-POOL lock a party short for the teams is an ERROR (the lock refuses); too few to fill every roster only WARNS", () => {
+  const draftLock = { k: null, tag: "draft", lock_date: LOCK, price_lock: `${LOCK}T23:59`, locks_at: "2026-12-12T00:00" };
+  const short = miniLock({ kind: "draft", lock: draftLock, teams: { count: 2, basis: "test" } });
+  assert.ok(short.errors.some((e) => /party D has 1 eligible candidates; 2 teams x 1 each need 2/.test(e)), short.errors.join("\n"));
+  assert.equal(short.record.meta.k, null);
+  assert.equal(short.record.meta.tag, "draft");
+  const one = miniLock({ kind: "draft", lock: draftLock, teams: { count: 1, basis: "test" } });
+  assert.deepEqual(one.errors, [], "one team gets the one Democrat and the one Republican");
+  assert.ok(one.warnings.some((w) => /not every roster can fill up/.test(w)), "two eligible candidates cannot fill a roster of 8: a warning only");
+});
+
+test("buildLockRecord: EACH CANDIDATE CARRIES eligible AND min_bid = max($1, ceil(0.75 x P x budget)); the recipe records the budget, floor and fraction (no price floor)", () => {
+  const B = cfg.scoring.draft.budget;
+  const F = cfg.scoring.draft.min_bid_floor;
+  const X = cfg.scoring.draft.min_bid_fraction;
+  const flat = (p) => [{ date: "2026-11-15", p }, ...days([p, p, p, p, p, p, p])];
+  const mkt = (id, party, title) => ({ market_id: id, party, title, active: true, acceptingOrders: true, bestBid: 0.001, volume: 1e6, startDate: "2025-07-11", token_id: `zz-token-${id}` });
+  const q = (mid) => ({ mid, best_bid: Math.max(0, mid - 0.001), best_ask: mid + 0.001, fetched_at: "2026-12-12T00:05" });
+  const tail = MK.price_precision * 2; // a bottom-of-the-book market, still real
+  const { record } = miniLock({
+    markets: [mkt("1", "D", "Zara Zzalpha"), mkt("2", "R", "Zane Zzbravo"), mkt("4", "D", "Zia Zzdelta"), mkt("6", "R", "Zed Zzfoxtrot")],
+    ids: new Map([["1", "D-ZZALPHA"], ["2", "R-ZZBRAVO"], ["4", "D-ZZDELTA"], ["6", "R-ZZFOXTROT"]]),
+    histories: { "zz-token-1": flat(0.123), "zz-token-2": flat(0.12), "zz-token-4": flat(tail), "zz-token-6": flat(0.3) },
+    quotes: { "zz-token-1": q(0.123), "zz-token-2": q(0.12), "zz-token-4": q(tail), "zz-token-6": { mid: 0.3, best_bid: 0.1, best_ask: 0.5, fetched_at: "2026-12-12T00:05" } },
+  });
+  const c = record.candidates;
+  assert.deepEqual([c["D-ZZALPHA"].eligible, c["D-ZZALPHA"].min_bid], [true, 10], "0.123 x 0.75 x $100 = $9.225 opens at $10");
+  assert.deepEqual([c["R-ZZBRAVO"].eligible, c["R-ZZBRAVO"].min_bid], [true, 9], "0.120 opens at exactly $9 (no float dust)");
+  assert.deepEqual([c["D-ZZDELTA"].eligible, c["D-ZZDELTA"].min_bid], [true, F], "a bottom-tick market is eligible at the floor");
+  assert.equal(c["R-ZZFOXTROT"].eligible, false, "a wide spread fails a quality check");
+  assert.equal(c["R-ZZFOXTROT"].min_bid, Math.ceil((300 * X * B) / 1000), "the minimum bid is recorded whatever the eligibility ($23)");
+  assert.ok(c["R-ZZFOXTROT"].reasons.includes(REASONS.spreadWide));
+  for (const row of Object.values(c)) assert.equal("party_slot" in row, false, "no party slots");
+  assert.deepEqual([record.meta.recipe.draft_budget, record.meta.recipe.min_bid_floor, record.meta.recipe.min_bid_fraction], [B, F, X],
+    "the fraction is sealed beside the budget and floor (lib/auction_draft.js draftRulesOf)");
+  assert.deepEqual([record.meta.recipe.roster_max, record.meta.recipe.min_per_party], [cfg.league.roster.max, cfg.league.roster.min_per_party],
+    "the roster rules are sealed too: the draft is replayed under them (lib/auction_draft.js draftRulesOf)");
+  for (const k of ["pool_floor", "party_slot_floor"]) assert.equal(k in record.meta.recipe, false, k);
+  assert.deepEqual([record.meta.parties.D.eligible, record.meta.parties.R.eligible], [2, 1]);
+  assert.deepEqual(record.meta.supply.eligible.by_party, { D: 2, R: 1 }, "the supply check counts eligible candidates per party");
+});
+
+test("buildLockRecord: SETTLEMENT PRICES — the nominee 1.0, every other candidate of the party 0.0, the market price kept", () => {
+  const { record } = miniLock({ settling: { R: { nominee: "R-ZZBRAVO", recorded_at: "2026-12-10T09:00" } } });
+  const b = record.candidates["R-ZZBRAVO"];
+  assert.deepEqual([b.p, b.market_p, b.settled, b.eligible], [END.settlement_prices.nominee, 0.3, true, false]);
+  assert.ok(b.reasons.includes(REASONS.partySettled));
+  const other = record.candidates["R-ZZBRAVO-2"];
+  assert.deepEqual([other.p, other.settled], [END.settlement_prices.others, true]);
+  assert.equal(record.candidates["D-ZZALPHA"].settled, undefined, "the other party is untouched");
+  assert.equal(record.meta.parties.R.status, "settled");
+  assert.equal(record.meta.parties.R.settled_at, 3);
+});
+
+test("buildLockRecord: a rostered candidate no market lists is still in the lock, NA (a ruling), never dropped", () => {
+  const { record } = miniLock({ rostered: ["D-ZZGHOST"] });
+  const g = record.candidates["D-ZZGHOST"];
+  assert.deepEqual([g.p, g.eligible, g.min_bid, g.reasons, g.flags], [{ __na: true }, false, { __na: true }, [REASONS.notListed], ["rostered"]]);
 });
 
 test("buildLockRecord: a not_run cross-check never flags", () => {
@@ -391,10 +390,9 @@ test("scoring.yml market block: every league party has a Polymarket event and a 
 
 /* ------------------------------------------------------------ review findings */
 
-test("A HELD CANDIDATE IS PRICED AT THE NEXT LOCK EVEN WHEN ITS MARKET FAILS THE ACTIVE FILTER (a withdrawal)", () => {
-  // D-ZZECHO was won on the previous ballot; its market has since closed
-  // (active: false) or stopped taking orders. Its stake must still be marked,
-  // or the holder's wealth is NA and the next auction stalls for everyone.
+test("A ROSTERED CANDIDATE IS PRICED AT EVERY LOCK EVEN WHEN ITS MARKET FAILS THE ACTIVE FILTER (a withdrawal)", () => {
+  // D-ZZECHO is on a roster; its market has since closed (active: false) or
+  // stopped taking orders. It still scores for its team, so it must be priced.
   const flat = (p) => [{ date: "2026-11-15", p }, ...days([p, p, p, p, p, p, p])];
   const base = (extra) => {
     const r = miniLock({
@@ -405,19 +403,18 @@ test("A HELD CANDIDATE IS PRICED AT THE NEXT LOCK EVEN WHEN ITS MARKET FAILS THE
       ],
       ids: new Map([["1", "D-ZZALPHA"], ["2", "R-ZZBRAVO"], ["5", "D-ZZECHO"]]),
       histories: { "zz-token-1": flat(0.2), "zz-token-2": flat(0.3), "zz-token-5": flat(0.002) },
-      held: ["D-ZZECHO"],
+      rostered: ["D-ZZECHO"],
     });
     return r.record.candidates["D-ZZECHO"];
   };
   for (const extra of [{ active: false, acceptingOrders: false }, { active: true, acceptingOrders: false, bestBid: null }]) {
     const c = base(extra);
-    assert.ok(c, `held candidate kept in the lock (${JSON.stringify(extra)})`);
+    assert.ok(c, `rostered candidate kept in the lock (${JSON.stringify(extra)})`);
     assert.equal(c.p, 0.002, "priced from its history");
     assert.equal(c.eligible, false, "the active filter still keeps it out of the pool");
-    assert.equal(c.lots, 0);
-    assert.ok(c.flags.includes("held"));
+    assert.ok(c.flags.includes("rostered"));
   }
-  // Not held: an inactive market is still dropped, an active-but-closed one is NA as before.
+  // Not rostered: an inactive market is still dropped.
   const notHeld = miniLock({
     markets: [{ market_id: "5", party: "D", title: "Zoe Zzecho", active: false, startDate: "2025-07-11", token_id: "zz-token-5" }],
     ids: new Map([["5", "D-ZZECHO"]]), histories: {},
