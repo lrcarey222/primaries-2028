@@ -313,8 +313,11 @@ test("loadPriorLocks reads earlier sealed locks only, and stops on a broken seal
 });
 
 test("appendAliasProposals appends new entries as text, keeps the comments, and validates", async () => {
+  // The shipped file's header with no entries: the live file gains real entries
+  // from the daily job, so the test starts from its template, not its contents.
   const path = join(TMP, "aliases.yml");
-  copyFileSync(paths.league("aliases.yml"), path);
+  const live = readFileSync(paths.league("aliases.yml"), "utf8");
+  writeFileSync(path, live.slice(0, live.indexOf("\ncandidates:") + "\ncandidates:\n".length));
   const { proposals } = await fixtureLock();
   const added = lock.appendAliasProposals(proposals, { path, proposedAt: "2026-12-12T00:05", proposedBy: "test" });
   assert.equal(added.length, proposals.length);
