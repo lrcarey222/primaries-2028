@@ -2,8 +2,8 @@
    The Wire: context only, never scored. News via the GDELT Project (https://www.gdeltproject.org/). */
 export const WIRE = {
   "meta": {
-    "as_of": "2026-12-27",
-    "generated_at": "2026-12-27T12:27",
+    "as_of": "2026-12-28",
+    "generated_at": "2026-12-28T16:37",
     "attribution": {
       "text": "News via the GDELT Project",
       "url": "https://www.gdeltproject.org/"
